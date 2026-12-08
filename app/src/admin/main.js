@@ -2,6 +2,7 @@
 // administrator.html: faqat administrator, login bilan kiriladi (body data-mode="admin").
 // Pedagog: oʻz guruhlari, bolalari, natijalar, baholash. Administrator: barcha guruhlar,
 // foydalanuvchilarni tasdiqlash, bekatlar (kontent) va sozlamalar. Ruxsatlarni RLS taʼminlaydi.
+import { inject } from '@vercel/analytics';
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
 import { $, esc, modal, close, ask, toast, page, errText, fdt, fdShort, p2, downloadCsv } from '../lib/util.js';
@@ -9,6 +10,9 @@ import { SND, HER, CRIT, LV, DEF, WELCOME, starsOf, AVATARS, PIN_ICONS, toks, RT
 import { IC, icon, STAR, LOGO } from '../lib/art.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
+
+// Initialize Vercel Web Analytics
+inject();
 
 const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';

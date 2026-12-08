@@ -1,11 +1,15 @@
 // Ota-onalar kabineti (ota-ona.html): farzand natijalari, pedagog bahosi va tavsiyalari.
 // Farzand pedagog bergan 8 belgili kod bilan ulanadi (link_parent). Faqat oʻz farzandlari koʻrinadi (RLS).
+import { inject } from '@vercel/analytics';
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations } from '../lib/supabase.js';
 import { esc, ask, toast, page, errText, fdShort } from '../lib/util.js';
 import { CRIT, LV, starsOf } from '../lib/content.js';
 import { icon, STAR, LOGO, IKAT, mosaic } from '../lib/art.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
+
+// Initialize Vercel Web Analytics
+inject();
 
 const root = document.getElementById('root');
 const S = { user: null, prof: null, kids: [], stations: [], results: [], err: '' };

@@ -1,6 +1,7 @@
 // Oʻyin sahifasi: xarita, bekatlar, mukofot, ustaxona.
 // Oʻyinchi turlari: mehmon (natija shu qurilmada), bola (guruh kodi + rasmli PIN, anonim sessiya),
 // katta (pedagog yoki ota-ona oʻz hisobidan bola nomidan oʻynatadi — play_as).
+import { inject } from '@vercel/analytics';
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, page, errText } from '../lib/util.js';
@@ -9,6 +10,9 @@ import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, mosaic, LOGO, IKAT } from
 import { ac, stopAll, play, playPattern, bell, osc, pluck, flute, brass, bum, tak, clap, stomp, PLAY } from '../lib/audio.js';
 import { voice } from '../lib/voice.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
+
+// Initialize Vercel Web Analytics
+inject();
 
 document.body.innerHTML = `
 <a class="skip" href="#app">Asosiy qismga oʻtish</a>

@@ -21,7 +21,8 @@
     "server:restore": "node server/restore.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0"
+    "@supabase/supabase-js": "^2.120.0",
+    "@vercel/analytics": "^2.0.1"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
