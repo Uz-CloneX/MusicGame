@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
-package-lock.json
+# Allow package-lock.json in subdirectories for Docker builds
+!app/package-lock.json
 
 # Environment variables
 .env
