@@ -1,0 +1,41 @@
+// Supabase mijozi. Kalitlar .env dan (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY) olinadi.
+// Anon/publishable kalit ochiq boʻlishi mumkin: maʼlumotlar RLS qoidalari bilan himoyalangan.
+import { createClient } from '@supabase/supabase-js';
+
+// 'same-origin': API sayt bilan bir manzilda (oʻz kompyuterdagi server, server/gateway.mjs)
+const RAW_URL = import.meta.env.VITE_SUPABASE_URL || '';
+export const SUPABASE_URL = RAW_URL === 'same-origin' ? location.origin : RAW_URL;
+export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+export const configured = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+export const sb = configured
+  ? createClient(SUPABASE_URL, SUPABASE_KEY, {
+      // administrator.html sessiyasini alohida saqlaydi (<html data-auth-key>); pedagog va ota-ona sahifalari umumiy
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: document.documentElement.dataset.authKey || 'mq-auth' }
+    })
+  : null;
+
+// Bazadagi natija qatorini ilova ichidagi koʻrinishga oʻtkazish
+export const mapResult = r => ({
+  student: r.student_id, station: r.station_id, score: r.score, best: r.best, tries: r.tries,
+  ts: r.ts || [], hist: r.hist || [], at: Date.parse(r.updated_at) || Date.now()
+});
+
+export async function getProfile(uid) {
+  const { data, error } = await sb.from('profiles').select('id, role, status, full_name, organization').eq('id', uid).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function loadStations({ all = false } = {}) {
+  let q = sb.from('stations').select('*').order('ord');
+  if (!all) q = q.eq('active', true);
+  const { data, error } = await q;
+  if (error) throw error;
+  return data || [];
+}
+
+export async function loadSettings() {
+  const { data } = await sb.from('settings').select('lock, welcome').eq('id', 1).maybeSingle();
+  return data || {};
+}

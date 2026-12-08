@@ -1,0 +1,189 @@
+// Edge Function «ai»: Claude bilan ishlaydigan barcha imkoniyatlar shu yerda.
+//   tip   — ertak qahramoni bolaning javobiga izoh beradi   (bola sessiyasi yoki pedagog)
+//   kid   — bitta bola natijalari tahlili                    (pedagog / admin)
+//   group — guruh boʻyicha umumlashtirilgan xulosa           (pedagog / admin)
+//   gen   — bekat uchun yangi topshiriqlar                   (admin)
+// ANTHROPIC_API_KEY faqat shu yerda (Supabase secrets) saqlanadi va brauzerga hech qachon chiqmaydi.
+// Maʼlumotlar foydalanuvchining oʻz JWT si bilan oʻqiladi, shuning uchun RLS qoidalari amal qiladi.
+import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { evalAnswer, genPrompt, groupPrompt, kidPrompt, parseTasks, tipPrompt } from "../_shared/prompts.js";
+
+const MODEL = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-opus-5-5";
+const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+class HttpError extends Error {
+  constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
+    super(code);
+  }
+}
+
+// ANTHROPIC_API_KEY (va ixtiyoriy ANTHROPIC_BASE_URL) muhit oʻzgaruvchisidan; birinchi soʻrovda yaratiladi
+let anthropic: Anthropic | null = null;
+function client(): Anthropic {
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) throw new HttpError(500, "ai_not_configured");
+  return (anthropic ??= new Anthropic());
+}
+
+type Effort = "low" | "medium" | "high";
+type Prompt = { system: string; user: string };
+
+function cors(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin") ?? "";
+  const allow = ORIGINS.length === 0 ? "*" : ORIGINS.includes(origin) ? origin : ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allow,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+
+const isUuid = (v: unknown): v is string =>
+  typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+function cleanAssess(a: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (a && typeof a === "object") {
+    for (const [k, v] of Object.entries(a as Record<string, unknown>)) {
+      if (/^c[1-5]$/.test(k) && [1, 2, 3].includes(Number(v))) out[k] = Number(v);
+    }
+  }
+  return out;
+}
+
+const mapResult = (r: Record<string, unknown>) => ({
+  student: r.student_id as string,
+  station: r.station_id as string,
+  score: r.score as number,
+  best: r.best as number,
+  tries: r.tries as number,
+  ts: r.ts as number[],
+});
+
+async function ask(p: Prompt, effort: Effort, maxTokens: number): Promise<string> {
+  const msg = await client().beta.messages.create({
+    model: MODEL,
+    max_tokens: maxTokens,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort },
+    system: p.system,
+    messages: [{ role: "user", content: p.user }],
+  });
+  if (msg.stop_reason === "refusal") throw new HttpError(422, "refused");
+  const text = msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
+  if (!text) throw new HttpError(502, "empty");
+  return text;
+}
+
+Deno.serve(async (req) => {
+  const headers = { ...cors(req), "Content-Type": "application/json" };
+  const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
+  if (req.method !== "POST") return reply(405, { error: "method_not_allowed" });
+
+  try {
+    const auth = req.headers.get("Authorization");
+    if (!auth?.startsWith("Bearer ")) throw new HttpError(401, "auth_required");
+    const raw = await req.text();
+    if (raw.length > 16_000) throw new HttpError(413, "too_large");
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      throw new HttpError(400, "bad_json");
+    }
+
+    const db = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
+      { global: { headers: { Authorization: auth } }, auth: { persistSession: false, autoRefreshToken: false } },
+    );
+
+    // Rol va kunlik limit bazada tekshiriladi (ai_consume)
+    const { data: quota, error: qErr } = await db.rpc("ai_consume");
+    if (qErr) throw new HttpError(401, "auth_required");
+    if (!quota?.ok) {
+      throw quota?.error === "daily_limit"
+        ? new HttpError(429, "daily_limit", { limit: quota.limit })
+        : new HttpError(403, "forbidden");
+    }
+    const role: string = quota.role;
+    const staff = role === "teacher" || role === "admin";
+
+    switch (body.kind) {
+      case "tip": {
+        const stationId = String(body.station ?? "").slice(0, 40), step = Number(body.step);
+        const { data: st } = await db.from("stations").select("id,title,hero,tasks").eq("id", stationId).maybeSingle();
+        const t = st && Array.isArray(st.tasks) && Number.isInteger(step) ? st.tasks[step] : null;
+        if (!t) throw new HttpError(400, "bad_task");
+        const answer = (body.answer ?? {}) as Record<string, unknown>;
+        const text = await ask(tipPrompt(st, t, answer), "low", 4000);
+        return reply(200, { text, score: evalAnswer(t, answer).score });
+      }
+
+      case "kid": {
+        if (!staff) throw new HttpError(403, "forbidden");
+        if (!isUuid(body.student)) throw new HttpError(400, "bad_student");
+        const { data: s } = await db.from("students").select("id,assess").eq("id", body.student).maybeSingle();
+        if (!s) throw new HttpError(404, "not_found"); // RLS: begona bola koʻrinmaydi
+        const [{ data: stations }, { data: res }] = await Promise.all([
+          db.from("stations").select("id,title,tasks").eq("active", true).order("ord"),
+          db.from("results").select("student_id,station_id,score,best,tries,ts").eq("student_id", s.id),
+        ]);
+        const assess = body.assess ? cleanAssess(body.assess) : cleanAssess(s.assess);
+        const text = await ask(kidPrompt(stations ?? [], (res ?? []).map(mapResult), assess), "medium", 8000);
+        return reply(200, { text });
+      }
+
+      case "group": {
+        if (!staff) throw new HttpError(403, "forbidden");
+        let gq = db.from("groups").select("id,name");
+        if (body.group != null) {
+          if (!isUuid(body.group)) throw new HttpError(400, "bad_group");
+          gq = gq.eq("id", body.group);
+        }
+        const { data: groups } = await gq;
+        if (body.group != null && !groups?.length) throw new HttpError(404, "not_found");
+        const gids = (groups ?? []).map((g) => g.id);
+        const [{ data: stations }, { data: students }, { data: res }] = await Promise.all([
+          db.from("stations").select("id,title,tasks").eq("active", true).order("ord"),
+          gids.length ? db.from("students").select("id,group_id,assess").in("group_id", gids).limit(2000) : Promise.resolve({ data: [] }),
+          body.group != null
+            ? db.from("results").select("student_id,station_id,score,best,tries,ts,students!inner(group_id)").eq("students.group_id", body.group).limit(20000)
+            : db.from("results").select("student_id,station_id,score,best,tries,ts").limit(20000),
+        ]);
+        const label = body.group != null ? groups![0].name : "";
+        const p = groupPrompt({ stations: stations ?? [], students: students ?? [], results: (res ?? []).map(mapResult), label });
+        return reply(200, { text: await ask(p, "medium", 8000) });
+      }
+
+      case "gen": {
+        if (role !== "admin") throw new HttpError(403, "forbidden");
+        const type = ["quiz", "sort", "rhythm"].includes(String(body.type)) ? String(body.type) : "quiz";
+        const n = Math.min(5, Math.max(1, Math.round(Number(body.n) || 3)));
+        const topic = String(body.topic ?? "").trim().slice(0, 500);
+        const tasks = parseTasks(await ask(genPrompt(topic, type, n), "medium", 12000), type, n);
+        if (!tasks.length) throw new HttpError(502, "invalid_json");
+        return reply(200, { tasks });
+      }
+
+      default:
+        throw new HttpError(400, "bad_kind");
+    }
+  } catch (e) {
+    if (e instanceof HttpError) return reply(e.status, { error: e.code, ...e.extra });
+    if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.OverloadedError) return reply(503, { error: "busy" });
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
+      console.error("Anthropic kaliti ishlamadi:", e.status);
+      return reply(500, { error: "ai_not_configured" });
+    }
+    if (e instanceof Anthropic.APIError) {
+      console.error("Anthropic API xatosi:", e.status, e.message);
+      return reply(502, { error: "ai_error" });
+    }
+    console.error("Kutilmagan xato:", e instanceof Error ? e.message : e);
+    return reply(500, { error: "internal" });
+  }
+});

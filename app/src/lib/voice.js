@@ -1,0 +1,116 @@
+// Ovoz provayderlari. Tartib .env dagi VITE_VOICE_PROVIDERS bilan belgilanadi (vergul bilan):
+//   claude  — sahifa claude.ai ichida ochilganda Claude ovozi (sinov bosqichi uchun)
+//   remote  — Supabase Edge Function «tts» orqali tashqi ovoz AI (keyinroq ulanadi)
+//   browser — brauzerning oʻz ovozi, faqat oʻzbekcha ovoz oʻrnatilgan boʻlsa
+// Birinchi ishlagani tanlanadi; u ishdan chiqsa, keyingisiga oʻtiladi.
+import { sb, SUPABASE_URL, SUPABASE_KEY } from './supabase.js';
+
+const CLAUDE_VOICE = { aziza: 'airy', zumrad: 'airy', dehqon: 'rounded', bobo: 'rounded', chol: 'rounded', usta: 'buttery' };
+const QUIET = ['rate_limited', 'busy', 'viewer_stopped', 'interrupted', 'replaced', 'cancelled', 'stopped'];
+const fatal = code => Object.assign(new Error(code), { code, fatal: true });
+
+const PROVIDERS = {
+  async claude() {
+    const cl = window.claude;
+    if (!cl || !cl.use) return null;
+    const t = await cl.use('tts');
+    if (!t) return null;
+    return {
+      name: 'claude',
+      async speak(text, hero) {
+        const o = { language: 'uz' };
+        if (CLAUDE_VOICE[hero]) o.voice = CLAUDE_VOICE[hero];
+        for (let k = 0; k < 2; k++) {
+          try { await t.speak(text, o); return; } catch (e) {
+            if (e?.code === 'not_granted') throw fatal('not_granted');
+            if (k || QUIET.includes(e?.code)) return;
+            delete o.language; // oʻzbek tili qoʻllanmasa, standart til bilan qayta urinish
+          }
+        }
+      },
+      stop() { try { t.stop(); } catch { /* */ } }
+    };
+  },
+
+  async remote() {
+    if (!sb) return null;
+    let audio = null;
+    return {
+      name: 'remote',
+      async speak(text, hero) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) throw fatal('no_session');
+        const r = await fetch(`${SUPABASE_URL}/functions/v1/tts`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, hero })
+        });
+        if (r.status === 501) throw fatal('not_configured');
+        if (!r.ok) return;
+        const url = URL.createObjectURL(await r.blob());
+        audio = new Audio(url);
+        await new Promise(res => { audio.onended = audio.onerror = audio.onpause = res; audio.play().catch(res); });
+        URL.revokeObjectURL(url);
+      },
+      stop() { if (audio) audio.pause(); }
+    };
+  },
+
+  async browser() {
+    const ss = window.speechSynthesis;
+    if (!ss) return null;
+    let voices = ss.getVoices();
+    if (!voices.length) {
+      await new Promise(r => { ss.addEventListener('voiceschanged', r, { once: true }); setTimeout(r, 1500); });
+      voices = ss.getVoices();
+    }
+    const v = voices.find(x => /^uz/i.test(x.lang));
+    if (!v) return null;
+    return {
+      name: 'browser',
+      speak(text) {
+        return new Promise(res => {
+          const u = new SpeechSynthesisUtterance(text);
+          u.voice = v; u.lang = v.lang; u.rate = 0.95;
+          u.onend = u.onerror = res;
+          ss.cancel(); ss.speak(u);
+        });
+      },
+      stop() { ss.cancel(); }
+    };
+  }
+};
+
+const ORDER = String(import.meta.env.VITE_VOICE_PROVIDERS || 'claude,browser').split(',').map(s => s.trim()).filter(s => PROVIDERS[s]);
+const disabled = new Set();
+const listeners = new Set();
+let active = null, n = 0, auto = false;
+try { auto = localStorage.getItem('mq-voice') === '1'; } catch { /* */ }
+
+async function pick() {
+  active = null;
+  for (const name of ORDER) {
+    if (disabled.has(name)) continue;
+    try { active = await PROVIDERS[name](); } catch { active = null; }
+    if (active) break;
+  }
+  listeners.forEach(f => f());
+}
+
+export const voice = {
+  get ready() { return !!active; },
+  get provider() { return active?.name || null; },
+  get auto() { return auto && !!active; },
+  setAuto(v) { auto = !!v; try { localStorage.setItem('mq-voice', auto ? '1' : '0'); } catch { /* */ } listeners.forEach(f => f()); },
+  onChange(f) { listeners.add(f); return () => listeners.delete(f); },
+  init: pick,
+  stop() { n++; if (active) active.stop(); },
+  async speak(text, hero) {
+    text = String(text || '').trim().slice(0, 1200);
+    if (!active || !text) return;
+    const my = ++n, p = active;
+    try { await p.speak(text, hero); } catch (e) {
+      if (e?.fatal && my === n) { disabled.add(p.name); await pick(); if (active) return voice.speak(text, hero); }
+    }
+  }
+};

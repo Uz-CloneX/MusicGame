@@ -1,0 +1,18 @@
+# Supabase CLI sozlamalari (mahalliy ishga tushirish va deploy uchun).
+# Bulutdagi loyihada anonim kirish Dashboard → Authentication → Sign In / Providers boʻlimida yoqiladi.
+project_id = "musiqiy-kvest"
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/admin.html", "http://localhost:5173/ota-ona.html"]
+enable_anonymous_sign_ins = true
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = true
+
+[functions.ai]
+verify_jwt = true
+
+[functions.tts]
+verify_jwt = true

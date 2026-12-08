@@ -1,0 +1,104 @@
+// Ota-onalar kabineti (ota-ona.html): farzand natijalari, pedagog bahosi va tavsiyalari.
+// Farzand pedagog bergan 8 belgili kod bilan ulanadi (link_parent). Faqat oʻz farzandlari koʻrinadi (RLS).
+import '../styles/app.css';
+import { sb, configured, mapResult, getProfile, loadStations } from '../lib/supabase.js';
+import { esc, ask, toast, page, errText, fdShort } from '../lib/util.js';
+import { CRIT, LV, starsOf } from '../lib/content.js';
+import { icon, STAR, LOGO, IKAT, mosaic } from '../lib/art.js';
+import { mountAuth, statusScreen } from '../lib/auth.js';
+
+const root = document.getElementById('root');
+const S = { user: null, prof: null, kids: [], stations: [], results: [], err: '' };
+
+async function load() {
+  const [st, k, r] = await Promise.all([
+    loadStations(),
+    sb.from('students').select('id, name, avatar, assess, note, assessed_at').order('name'),
+    sb.from('results').select('*')
+  ]);
+  if (k.error) throw k.error;
+  S.stations = st; S.kids = k.data || []; S.results = (r.data || []).map(mapResult);
+}
+async function reload() { try { await load(); } catch (e) { toast(errText(e)); } render(); }
+
+const resOf = (sid, st) => S.results.find(r => r.student === sid && r.station === st);
+const best = r => r.best ?? r.score;
+
+function kidCard(k) {
+  const L = S.stations, rs = L.map(s => resOf(k.id, s.id)), done = rs.filter(Boolean).length;
+  const avg = L.length ? Math.round(rs.reduce((a, r) => a + (r ? best(r) : 0), 0) / L.length) : 0;
+  const last = Math.max(0, ...rs.filter(Boolean).map(r => r.at));
+  const assessed = CRIT.some(([c]) => k.assess?.[c]);
+  return `<section class="card kid"><div class="row" style="gap:16px"><span class="dot big" style="--c:var(--empty)">${icon(k.avatar, '')}</span><div class="grow"><h2>${esc(k.name)}</h2><p class="mut small">${done} / ${L.length} bekat oʻtilgan · oʻrtacha ${avg}%${last ? ` · oxirgi oʻyin: ${fdShort(last)}` : ''}</p></div>
+  <div class="row"><button class="btn tq sm" data-act="play" data-id="${esc(k.id)}">Uyda oʻynash</button><button class="btn ghost sm" data-act="unlink" data-id="${esc(k.id)}">Ajratish</button></div></div>
+  <div class="kidgrid"><div class="mos">${mosaic(L, s => resOf(k.id, s.id), 160)}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Bekat</th><th>Yulduzlar</th><th>Eng yaxshi</th><th>Urinish</th></tr></thead><tbody>${L.map((s, i) => { const r = rs[i]; return `<tr><td>${esc(s.title)}</td><td><span class="fs">${[1, 2, 3].map(n => STAR(r && n <= starsOf(best(r)))).join('')}</span></td><td class="n">${r ? best(r) + '%' : '—'}</td><td class="n">${r ? r.tries : '—'}</td></tr>`; }).join('')}</tbody></table></div></div>
+  <div class="card inner"><h3>Pedagog bahosi</h3>${assessed ? `<ul class="crit">${CRIT.map(([c, n]) => `<li><span>${esc(n)}</span>${k.assess?.[c] ? `<span class="lvl l${k.assess[c]}">${LV[k.assess[c]]}</span>` : '<span class="mut small">baholanmagan</span>'}</li>`).join('')}</ul>` : '<p class="mut">Pedagog hali baholamagan.</p>'}
+  ${k.note ? `<h3 style="margin-top:12px">Pedagog izohi</h3><p class="pnote">${esc(k.note)}</p>` : ''}${k.assessed_at ? `<p class="mut small">${fdShort(k.assessed_at)}</p>` : ''}</div></section>`;
+}
+
+function render() {
+  root.innerHTML = `<header class="top"><div class="wrap"><a class="logo" href="${page('')}">${LOGO}<span>Musiqiy ertaklar<br>olamiga sayohat</span></a><span class="chip">${esc(S.prof.full_name)}</span><button class="chip" data-act="out">Chiqish</button></div>${IKAT}</header>
+  <main class="band" id="main"><div class="wrap" style="display:grid;gap:20px">
+  <div class="hero"><div><h1>Ota-onalar kabineti</h1><p class="mut">Farzandingizning musiqiy sayohatdagi yutuqlari, pedagog bahosi va izohlari.</p></div></div>
+  <form class="card row" id="linkF"><label class="f" style="flex:1 1 260px">Farzandni ulash: pedagog bergan 8 belgili kod<input type="text" name="code" required minlength="8" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" class="codein" placeholder="ABCD2345"></label><button class="btn tq" style="align-self:end">Ulash</button></form>
+  ${S.kids.map(kidCard).join('') || '<p class="mut">Hali farzand ulanmagan. Kodni musiqa rahbari yoki tarbiyachidan soʻrang.</p>'}
+  <div class="card meth"><h3>Uyda qanday qoʻllab-quvvatlash mumkin</h3><ul><li>Farzandingiz bilan xalq qoʻshiqlari va allalarni birga tinglang, kuy kayfiyati haqida suhbatlashing.</li><li>Qarsak va depsinish bilan oddiy ritmlarni takrorlash oʻyinini oʻynang.</li><li>Dutor, doira, nay, karnay ovozlarini tanishga harakat qiling — «Ustaxona» boʻlimida chalib koʻrish mumkin.</li><li>Natija emas, qiziqish muhim: har bir urinishni maqtang.</li></ul></div>
+  </div></main><footer class="band"><div class="wrap">Maʼlumotlaringiz faqat sizga va farzandingiz pedagogiga koʻrinadi.</div></footer>`;
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'out') { await sb.auth.signOut(); location.reload(); }
+  if (a === 'play') {
+    const k = S.kids.find(x => x.id === b.dataset.id); if (!k) return;
+    const { data, error } = await sb.rpc('play_as', { student: k.id });
+    if (error || !data?.ok) return toast('Oʻyinni ochib boʻlmadi.');
+    try { localStorage.setItem('mq-player', JSON.stringify({ id: k.id, name: k.name, avatar: k.avatar })); } catch { /* */ }
+    location.href = page('');
+  }
+  if (a === 'unlink') {
+    const k = S.kids.find(x => x.id === b.dataset.id); if (!k) return;
+    if (!await ask(`${k.name} kabinetingizdan ajratilsinmi? Natijalar oʻchmaydi, qayta ulash uchun pedagogdan kod kerak boʻladi.`, 'Ha, ajratish')) return;
+    const { error } = await sb.from('student_parents').delete().eq('student_id', k.id).eq('parent_id', S.user.id);
+    if (error) return toast(errText(error)); reload();
+  }
+});
+document.addEventListener('input', e => { if (e.target.classList.contains('codein')) e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'linkF') return;
+  e.preventDefault();
+  const btn = e.target.querySelector('button'); btn.disabled = true;
+  try {
+    const { data, error } = await sb.rpc('link_parent', { code: new FormData(e.target).get('code') });
+    if (error) throw error;
+    if (!data.ok) toast(data.error === 'not_found' ? 'Bunday kod topilmadi. Pedagogdan kodni qayta tekshirib oling.' : errText(data.error));
+    else { toast(`${data.student.name} kabinetingizga ulandi.`); await reload(); }
+  } catch (err) { toast(errText(err)); } finally { btn.disabled = false; }
+});
+
+async function enter(session) {
+  S.user = session.user;
+  const prof = await getProfile(S.user.id).catch(() => null);
+  if (!prof) { root.innerHTML = '<p class="note band">Profil topilmadi.</p>'; return; }
+  if (prof.role !== 'parent') {
+    root.innerHTML = `<div class="auth"><div class="auth-card card" style="grid-column:1/-1;max-width:560px;margin:auto"><h2>Bu ota-onalar kabineti</h2><p>Siz ${prof.role === 'admin' ? 'administrator' : 'pedagog'} sifatida kirgansiz.</p><div class="row"><a class="btn tq" href="${page('admin.html')}">Pedagog paneli →</a><button class="btn ghost" data-act="out">Chiqish</button></div></div></div>`;
+    return;
+  }
+  if (prof.status !== 'active') return statusScreen(root, prof, async () => { await sb.auth.signOut(); location.reload(); });
+  S.prof = prof;
+  root.innerHTML = '<p class="band">Yuklanmoqda…</p>';
+  await reload();
+}
+
+async function boot() {
+  if (!configured) { root.innerHTML = '<div class="band"><p class="note">Server sozlanmagan (README ga qarang).</p></div>'; return; }
+  let recovering = false;
+  sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { recovering = true; mountAuth(root, { role: 'parent', mode: 'recovery', onSignedIn: s => enter(s) }); } });
+  const { data: { session } } = await sb.auth.getSession();
+  if (recovering) return;
+  if (session && !session.user.is_anonymous) return enter(session);
+  mountAuth(root, { role: 'parent', onSignedIn: s => enter(s) });
+}
+boot();

@@ -1,0 +1,34 @@
+{
+  "name": "musiqiy-kvest",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Musiqiy ertaklar olamiga sayohat — maktabgacha yoshdagi bolalar uchun musiqiy kvest-oʻyin, pedagog va ota-ona kabinetlari (Supabase).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "seed": "node scripts/gen-seed.mjs",
+    "server:setup": "node server/setup.mjs",
+    "server:start": "node server/start.mjs",
+    "server:build": "node server/build.mjs",
+    "server:test": "node server/smoke-test.mjs",
+    "server:admin": "node server/make-admin.mjs",
+    "server:admin-login": "node server/admin-login.mjs",
+    "server:backup": "node server/backup.mjs",
+    "server:backup-schedule": "node server/backup-schedule.mjs",
+    "server:restore": "node server/restore.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@electric-sql/pglite": "^0.6.2",
+    "vite": "^8.4.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

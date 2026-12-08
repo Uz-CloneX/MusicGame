@@ -1,0 +1,297 @@
+// Maʼlumotlar bazasi sxemasi va RLS siyosatlari testi (PGlite — brauzer/Node ichidagi haqiqiy Postgres).
+// Supabase muhitining kerakli qismi (auth.users, auth.uid(), auth.jwt(), anon/authenticated rollari) taqlid qilinadi.
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+
+const BOOT = `
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+create schema auth;
+create schema extensions;
+grant usage on schema public, auth to anon, authenticated;
+create table auth.users (
+  id uuid primary key, email text, raw_user_meta_data jsonb,
+  is_anonymous boolean not null default false, last_sign_in_at timestamptz
+);
+create function auth.uid() returns uuid language sql stable as
+  $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as
+  $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
+`;
+
+let db;
+const U = {};
+
+async function asUser(uid, anon, fn) {
+  await db.exec('reset role');
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false), set_config('request.jwt.claims', $2, false)`,
+    [uid ?? '', uid ? JSON.stringify({ sub: uid, role: 'authenticated', is_anonymous: !!anon }) : '']);
+  await db.exec(uid ? 'set role authenticated' : 'set role anon');
+  try { return await fn(); } finally { await db.exec('reset role'); }
+}
+const as = (who, fn) => asUser(U[who], who.startsWith('child'), fn);
+const q = (sql, params) => db.query(sql, params);
+const rows = async (sql, params) => (await q(sql, params)).rows;
+const one = async (sql, params) => (await q(sql, params)).rows[0];
+
+async function signUp(key, email, meta, anon = false) {
+  const id = randomUUID();
+  await q('insert into auth.users (id, email, raw_user_meta_data, is_anonymous) values ($1, $2, $3, $4)', [id, email, meta ?? {}, anon]);
+  U[key] = id;
+  return id;
+}
+
+before(async () => {
+  db = await PGlite.create({ extensions: { pgcrypto } });
+  await db.exec(BOOT);
+  const dir = new URL('../supabase/migrations/', import.meta.url);
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.sql')).sort()) {
+    await db.exec(readFileSync(new URL(f, dir), 'utf8'));
+  }
+  await signUp('admin', 'admin@example.uz', { role: 'teacher', full_name: 'Bosh admin' });
+  await q(`select public.bootstrap_admin('ADMIN@example.uz')`);
+  await signUp('t1', 't1@example.uz', { role: 'teacher', full_name: 'Pedagog Bir', organization: '12-bogʻcha' });
+  await signUp('t2', 't2@example.uz', { role: 'teacher', full_name: 'Pedagog Ikki' });
+  await signUp('sneaky', 'x@example.uz', { role: 'admin', full_name: 'Admin boʻlmoqchi' });
+  await signUp('p1', 'p1@example.uz', { role: 'parent', full_name: 'Ota-ona Bir' });
+  await signUp('p2', 'p2@example.uz', { role: 'parent', full_name: 'Ota-ona Ikki' });
+  await signUp('child1', null, {}, true);
+  await signUp('child2', null, {}, true);
+});
+
+test('roʻyxatdan oʻtish: pedagog kutishda, ota-ona faol, anonimga profil yoʻq, admin rolini soʻrab boʻlmaydi', async () => {
+  const p = Object.fromEntries((await rows('select id, role, status from public.profiles')).map(r => [r.id, r]));
+  assert.equal(p[U.admin].role, 'admin'); assert.equal(p[U.admin].status, 'active');
+  assert.equal(p[U.t1].role, 'teacher'); assert.equal(p[U.t1].status, 'pending');
+  assert.equal(p[U.sneaky].role, 'teacher'); assert.equal(p[U.sneaky].status, 'pending');
+  assert.equal(p[U.p1].role, 'parent'); assert.equal(p[U.p1].status, 'active');
+  assert.equal(p[U.child1], undefined);
+});
+
+test('tasdiqlanmagan pedagog guruh yarata olmaydi', async () => {
+  await as('t1', async () => {
+    await assert.rejects(q(`insert into public.groups (teacher_id, name) values ($1, 'A')`, [U.t1]), /row-level security/);
+  });
+});
+
+test('foydalanuvchi oʻz rolini yoki holatini oʻzgartira olmaydi', async () => {
+  await as('t1', async () => {
+    await assert.rejects(q(`update public.profiles set status = 'active' where id = $1`, [U.t1]), /permission denied/);
+    await assert.rejects(q(`update public.profiles set role = 'admin' where id = $1`, [U.t1]), /permission denied/);
+    await q(`update public.profiles set full_name = 'Pedagog Birinchi' where id = $1`, [U.t1]);
+  });
+  assert.equal((await one('select full_name from public.profiles where id = $1', [U.t1])).full_name, 'Pedagog Birinchi');
+});
+
+test('admin_list_users va admin_set_user faqat admin uchun', async () => {
+  await as('t1', async () => {
+    await assert.rejects(q('select * from public.admin_list_users()'), /forbidden/);
+    await assert.rejects(q(`select public.admin_set_user($1, 'active')`, [U.t1]), /forbidden/);
+  });
+  await as('admin', async () => {
+    const list = await rows('select * from public.admin_list_users()');
+    assert.equal(list.length, 6);
+    assert.equal(list[0].status, 'pending');
+    assert.ok(list.some(u => u.email === 't1@example.uz'));
+    await q(`select public.admin_set_user($1, 'active')`, [U.t1]);
+    await q(`select public.admin_set_user($1, 'active')`, [U.t2]);
+    await q(`select public.admin_set_user($1, 'blocked')`, [U.sneaky]);
+    await assert.rejects(q(`select public.admin_set_user($1, 'blocked')`, [U.admin]), /cannot_demote_self/);
+  });
+});
+
+test('bootstrap_admin ni oddiy foydalanuvchi chaqira olmaydi', async () => {
+  await as('t1', async () => {
+    await assert.rejects(q(`select public.bootstrap_admin('t1@example.uz')`), /permission denied/);
+  });
+});
+
+let G1, G1code, S1, S2, S3;
+test('pedagog guruh va bola qoʻshadi; boshqa pedagog koʻrmaydi', async () => {
+  await as('t1', async () => {
+    const g = await one(`insert into public.groups (teacher_id, name) values ($1, 'Tayyorlov') returning id, join_code`, [U.t1]);
+    G1 = g.id; G1code = g.join_code;
+    assert.match(G1code, /^[A-HJ-NP-Z2-9]{6}$/);
+    S1 = (await one(`insert into public.students (group_id, name, avatar) values ($1, 'Ali', 'doira') returning id`, [G1])).id;
+    S2 = (await one(`insert into public.students (group_id, name, avatar) values ($1, 'Laylo', 'nay') returning id`, [G1])).id;
+    await assert.rejects(q(`insert into public.groups (teacher_id, name) values ($1, 'Oʻgʻirlangan')`, [U.t2]), /row-level security/);
+  });
+  await as('t2', async () => {
+    assert.equal((await rows('select id from public.groups')).length, 0);
+    assert.equal((await rows('select id from public.students')).length, 0);
+    await assert.rejects(q(`insert into public.students (group_id, name) values ($1, 'Begona')`, [G1]), /row-level security/);
+    const g2 = await one(`insert into public.groups (teacher_id, name) values ($1, 'Katta') returning id`, [U.t2]);
+    S3 = (await one(`insert into public.students (group_id, name) values ($1, 'Bekzod') returning id`, [g2.id])).id;
+    await assert.rejects(q(`select public.set_student_pin($1, '0123')`, [S1]), /forbidden/);
+    const upd = await q(`update public.students set note = 'buzish' where id = $1`, [S1]);
+    assert.equal(upd.affectedRows, 0);
+  });
+  await as('admin', async () => {
+    assert.equal((await rows('select id from public.students')).length, 3);
+  });
+});
+
+test('PIN xeshi va ota-ona kodi toʻgʻridan-toʻgʻri oʻqilmaydi', async () => {
+  await as('t1', async () => {
+    await assert.rejects(q('select pin_hash from public.students'), /permission denied/);
+    await assert.rejects(q('select parent_code from public.students'), /permission denied/);
+    await assert.rejects(q('select * from public.students'), /permission denied/);
+    await q(`select public.set_student_pin($1, '0123')`, [S1]);
+    assert.deepEqual((await rows('select name, has_pin from public.students order by name')).map(r => [r.name, r.has_pin]), [['Ali', true], ['Laylo', false]]);
+    await assert.rejects(q(`select public.set_student_pin($1, '9999')`, [S1]), /bad_pin/);
+    const code = (await one('select public.student_parent_code($1) c', [S1])).c;
+    assert.match(code, /^[A-HJ-NP-Z2-9]{8}$/);
+  });
+});
+
+test('bola: guruh kodi, rasmli PIN, bloklash va natija saqlash', async () => {
+  await as('child1', async () => {
+    assert.equal((await rows(`select * from public.group_roster('XXXXXX')`)).length, 0);
+    const roster = await rows('select * from public.group_roster($1)', [G1code.toLowerCase()]);
+    assert.deepEqual(roster.map(r => [r.name, r.has_pin]), [['Ali', true], ['Laylo', false]]);
+    let r = (await one('select public.child_login($1, $2, $3) r', [G1code, S1, '5555'])).r;
+    assert.deepEqual([r.ok, r.error, r.left], [false, 'wrong_pin', 4]);
+    r = (await one('select public.child_login($1, $2, $3) r', [G1code, S1, '0123'])).r;
+    assert.equal(r.ok, true); assert.equal(r.student.name, 'Ali');
+    await assert.rejects(q(`select public.submit_result('yoq', 50)`), /bad_station/);
+    await assert.rejects(q(`select public.submit_result('xazina', 150)`), /bad_score/);
+    let res = await one(`select * from public.submit_result('xazina', 50, '[1, 0.5, 7, "x"]')`);
+    assert.deepEqual([res.score, res.best, res.tries], [50, 50, 1]);
+    assert.deepEqual(res.ts.map(Number), [1, 0.5, 1]);
+    res = await one(`select * from public.submit_result('xazina', 40, '[]')`);
+    assert.deepEqual([res.score, res.best, res.tries, res.hist.length], [40, 50, 2, 2]);
+    assert.equal((await rows('select * from public.results')).length, 1);
+    assert.equal((await rows('select id from public.students')).length, 0, 'bola oʻz yozuvidagi izohni koʻrmasligi kerak');
+    await assert.rejects(q(`select public.set_student_pin($1, null)`, [S1]), /forbidden/);
+    await assert.rejects(q(`insert into public.results (student_id, station_id, score, best) values ($1, 'xazina', 100, 100)`, [S1]), /permission denied/);
+  });
+  await as('child2', async () => {
+    for (let i = 0; i < 4; i++) await q('select public.child_login($1, $2, $3)', [G1code, S1, '1111']);
+    const r = (await one('select public.child_login($1, $2, $3) r', [G1code, S1, '1111'])).r;
+    assert.equal(r.error, 'locked');
+    const again = (await one('select public.child_login($1, $2, $3) r', [G1code, S1, '0123'])).r;
+    assert.equal(again.error, 'locked', 'bloklangan paytda toʻgʻri PIN ham ishlamaydi');
+    assert.equal((await rows('select * from public.results')).length, 0);
+    await assert.rejects(q(`select public.submit_result('xazina', 90)`), /no_child_session/);
+    const ok = (await one('select public.child_login($1, $2) r', [G1code, S2])).r;
+    assert.equal(ok.ok, true, 'PIN qoʻyilmagan bola faqat ism bilan kiradi');
+  });
+});
+
+test('pedagog child_login dan foydalana olmaydi, lekin play_as bilan oʻz bolasi nomidan oʻynaydi', async () => {
+  await as('t1', async () => {
+    const r = (await one('select public.child_login($1, $2) r', [G1code, S2])).r;
+    assert.equal(r.error, 'anonymous_only');
+    const p = (await one('select public.play_as($1) r', [S2])).r;
+    assert.equal(p.ok, true);
+    const res = await one(`select * from public.submit_result('zumrad', 80, '[1,1,0,1,1]')`);
+    assert.equal(res.student_id, S2);
+  });
+  await as('t2', async () => {
+    assert.equal((await one('select public.play_as($1) r', [S1])).r.error, 'forbidden');
+  });
+});
+
+test('ota-ona kod bilan bogʻlanadi va faqat oʻz farzandini koʻradi', async () => {
+  let code;
+  await as('t1', async () => { code = (await one('select public.student_parent_code($1) c', [S1])).c; });
+  await as('p1', async () => {
+    assert.equal((await one(`select public.link_parent('ZZZZZZZZ') r`)).r.error, 'not_found');
+    const r = (await one('select public.link_parent($1) r', [code.toLowerCase()])).r;
+    assert.equal(r.ok, true); assert.equal(r.student.name, 'Ali');
+    const kids = await rows('select id, name, note from public.students');
+    assert.deepEqual(kids.map(k => k.name), ['Ali']);
+    assert.equal((await rows('select * from public.results')).length, 1);
+    assert.equal((await rows('select id from public.groups')).length, 0);
+    const upd = await q(`update public.students set note = 'men yozdim' where id = $1`, [S1]);
+    assert.equal(upd.affectedRows, 0);
+    assert.equal((await one('select public.ai_consume() r')).r.error, 'forbidden');
+    assert.equal((await one('select public.play_as($1) r', [S1])).r.ok, true, 'ota-ona farzandi nomidan uyda oʻynaydi');
+    assert.equal((await one('select public.ai_consume() r')).r.limit, 40);
+    const res = await one("select * from public.submit_result('bozor', 75)");
+    assert.equal(res.student_id, S1);
+  });
+  await as('p2', async () => {
+    assert.equal((await one('select public.play_as($1) r', [S1])).r.error, 'forbidden');
+    assert.equal((await rows('select id from public.students')).length, 0);
+    assert.equal((await rows('select * from public.results')).length, 0);
+  });
+  await as('t1', async () => {
+    const parents = await rows('select full_name from public.profiles where role = $1', ['parent']);
+    assert.deepEqual(parents.map(p => p.full_name), ['Ota-ona Bir']);
+  });
+  await as('t1', async () => {
+    const link = await q('select public.link_parent($1) r', [code]);
+    assert.equal(link.rows[0].r.error, 'parents_only');
+  });
+});
+
+test('ota-ona kodini taxmin qilish cheklangan', async () => {
+  await as('p2', async () => {
+    for (let i = 0; i < 10; i++) await q(`select public.link_parent('AAAAAAA' || $1)`, [String(i)]);
+    assert.equal((await one(`select public.link_parent('BBBBBBBB') r`)).r.error, 'too_many_attempts');
+  });
+});
+
+test('bekatlar: mehmon oʻqiydi, pedagog yoza olmaydi, admin yozadi', async () => {
+  await asUser(null, false, async () => {
+    assert.equal((await rows('select id from public.stations')).length, 5);
+    assert.equal((await rows('select welcome from public.settings')).length, 1);
+    await assert.rejects(q('select * from public.results'), /permission denied/);
+  });
+  await as('t1', async () => {
+    await assert.rejects(q(`insert into public.stations (id, title) values ('yangi', 'Yangi')`), /row-level security/);
+    assert.equal((await q(`update public.settings set lock = true`)).affectedRows, 0);
+  });
+  await as('admin', async () => {
+    await q(`insert into public.stations (id, title, ord) values ('yangi', 'Yangi bekat', 6)`);
+    await q(`update public.settings set lock = true`);
+    await q(`delete from public.stations where id = 'yangi'`);
+  });
+  assert.equal((await one('select lock from public.settings')).lock, true);
+});
+
+test('AI limiti: bola 40, pedagog 200 soʻrov/kun; bloklangan foydalanuvchi ruxsatsiz', async () => {
+  await as('child1', async () => {
+    const r = (await one('select public.ai_consume() r')).r;
+    assert.equal(r.ok, true); assert.equal(r.role, 'child'); assert.equal(r.student, S1); assert.equal(r.limit, 40);
+  });
+  await q('update public.ai_usage set count = 40 where user_id = $1', [U.child1]);
+  await as('child1', async () => {
+    assert.equal((await one('select public.ai_consume() r')).r.error, 'daily_limit');
+  });
+  await as('t1', async () => { assert.equal((await one('select public.ai_consume() r')).r.limit, 200); });
+  await as('sneaky', async () => { assert.equal((await one('select public.ai_consume() r')).r.error, 'forbidden'); });
+});
+
+test('guruh kodini yangilash eski kod bilan kirgan bolalarni chiqaradi', async () => {
+  await as('t1', async () => {
+    const c = (await one('select public.regenerate_join_code($1) c', [G1])).c;
+    assert.notEqual(c, G1code);
+  });
+  await as('child1', async () => {
+    await assert.rejects(q(`select public.submit_result('xazina', 90)`), /no_child_session/);
+  });
+});
+
+test('bloklangan pedagog oʻz maʼlumotlarini ham koʻrmaydi', async () => {
+  await as('admin', async () => { await q(`select public.admin_set_user($1, 'blocked')`, [U.t1]); });
+  await as('t1', async () => {
+    assert.equal((await rows('select id from public.groups')).length, 0);
+    assert.equal((await rows('select id from public.students')).length, 0);
+  });
+  await as('admin', async () => { await q(`select public.admin_set_user($1, 'active')`, [U.t1]); });
+});
+
+test('guruh oʻchirilsa bolalar va natijalari ham oʻchadi', async () => {
+  await as('t1', async () => { await q('delete from public.groups where id = $1', [G1]); });
+  assert.equal((await one('select count(*)::int n from public.students where group_id = $1', [G1])).n, 0);
+  assert.equal((await one('select count(*)::int n from public.results where student_id = any($1)', [[S1, S2]])).n, 0);
+  assert.equal((await one('select count(*)::int n from public.student_parents where student_id = $1', [S1])).n, 0);
+});
