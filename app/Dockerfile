@@ -26,7 +26,6 @@ RUN npm ci --only=production
 
 # Copy built files from builder
 COPY --from=builder /build/dist ./dist
-COPY --from=builder /build/dist-local ./dist-local
 COPY server ./server
 COPY supabase ./supabase
 COPY .env.example ./.env.example
