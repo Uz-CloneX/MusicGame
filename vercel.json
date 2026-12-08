@@ -1,6 +1,5 @@
 {
   "buildCommand": "cd app && npm run build",
   "outputDirectory": "app/dist",
-  "framework": "other",
-  "nodejs": "22"
+  "framework": "other"
 }
