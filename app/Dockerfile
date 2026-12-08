@@ -1,7 +1,7 @@
 # Build stage
 FROM node:22-alpine AS builder
 
-WORKDIR /app
+WORKDIR /build
 
 # Copy package files
 COPY package*.json ./
@@ -25,14 +25,14 @@ COPY package*.json ./
 RUN npm ci --only=production
 
 # Copy built files from builder
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/dist-local ./dist-local
+COPY --from=builder /build/dist ./dist
+COPY --from=builder /build/dist-local ./dist-local
 COPY server ./server
 COPY supabase ./supabase
 COPY .env.example ./.env.example
 
-# Expose port
-EXPOSE 54380 5173
+# Expose port for Railway
+EXPOSE 54380
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
