@@ -9,7 +9,7 @@ Maktabgacha yoshdagi (5–7 yosh) bolalar uchun oʻzbek tilidagi musiqiy kvest-o
 | `ota-ona.html` | Ota-onalar | Email va parol, soʻng pedagog bergan 8 belgili kod bilan farzandni ulash |
 | `administrator.html` | Administrator | Login (yoki email) va parol. Login bilan kiriladigan hisob serverda yaratiladi: `npm run server:admin-login` |
 
-**Texnologiyalar:** Vite (statik sayt, GitHub Pages) va Supabase: Auth, Postgres + RLS, Edge Functions. Claude esa Edge Function orqali ishlaydi.
+**Texnologiyalar:** Vite (statik sayt, Vercel) va Supabase: Auth, Postgres + RLS, Edge Functions. Claude esa Edge Function orqali ishlaydi.
 
 ## Rollar va huquqlar
 
@@ -30,8 +30,8 @@ Hamma qoidalar bazada (Row Level Security) bajariladi, brauzerga ishonilmaydi. M
    - **Email** yoqilgan boʻlsin (tasdiqlash xati bilan);
    - **Allow anonymous sign-ins** ni yoqing (bolalar kirishi uchun shart).
 4. **Authentication → URL Configuration:**
-   - *Site URL*: saytingiz manzili, masalan `https://<user>.github.io/<repo>/`;
-   - *Redirect URLs*: `https://<user>.github.io/<repo>/admin.html`, `https://<user>.github.io/<repo>/ota-ona.html` (mahalliy ishlash uchun `http://localhost:5173/*` ham).
+   - *Site URL*: saytingiz manzili: `https://music-game-fa36.vercel.app`;
+   - *Redirect URLs*: `https://music-game-fa36.vercel.app/admin.html`, `https://music-game-fa36.vercel.app/ota-ona.html` (mahalliy ishlash uchun `http://localhost:5173/*` ham).
 5. Tavsiya: **Authentication → Attack Protection** da CAPTCHA va parolni sizib chiqqanlar roʻyxatidan tekshirishni yoqing. Real foydalanuvchilar uchun oʻz SMTP serveringizni ulang (standart pochta limiti kichik).
 
 ### Birinchi administrator
@@ -59,7 +59,7 @@ API kaliti **faqat serverda** saqlanadi:
 npx supabase login
 npx supabase link --project-ref <project-ref>
 npx supabase secrets set ANTHROPIC_API_KEY=<kalitingiz>
-npx supabase secrets set ALLOWED_ORIGINS=https://<user>.github.io
+npx supabase secrets set ALLOWED_ORIGINS=https://music-game-fa36.vercel.app
 npx supabase functions deploy ai
 npx supabase functions deploy tts
 ```
@@ -94,17 +94,17 @@ npm run build
 
 Bekatlar namunasini oʻzgartirsangiz (`supabase/functions/_shared/content.js`), seed faylini qayta yarating: `npm run seed`.
 
-## 5. GitHub Pages'ga joylash
+## 5. Vercel'ga joylash
 
-1. `app` papkasi alohida GitHub repo: workflow `.github/workflows/deploy.yml` repo ildizida turadi. Har push'da testlar ishlaydi.
-2. **Settings → Pages → Source:** *GitHub Actions* (bepul tarifda Pages faqat public repo'da ishlaydi).
-3. **Settings → Secrets and variables → Actions → Variables:**
-   - `PAGES_ENABLED` = `true` (shusiz sayt joylanmaydi, faqat testlar ishlaydi);
+1. Vercel loyihasi GitHub repo'ga ulangan: `main` ga har push'da sayt avtomatik qayta yigʻiladi. Testlarni GitHub Actions (`.github/workflows/test.yml`, repo ildizida) tekshiradi.
+2. **Settings → Build and Deployment:** Framework *Vite*, Build Command `cd app && npm run build`, Output Directory `app/dist`.
+3. **Settings → Environment Variables** (*Production* belgilangan boʻlsin):
    - `VITE_SUPABASE_URL`;
-   - `VITE_SUPABASE_ANON_KEY` (anon/publishable kalit ochiq kalit, shuning uchun *Variables*).
-4. `main` ga push qiling: testlar oʻtsa, sayt avtomatik joylanadi.
+   - `VITE_SUPABASE_ANON_KEY` (anon/publishable kalit ochiq kalit, brauzerda boʻlishi mumkin);
+   - ixtiyoriy: `VITE_AI`, `VITE_VOICE_PROVIDERS`.
+4. Oʻzgaruvchilar build paytida saytga yoziladi: ularni oʻzgartirsangiz, **Deployments → Redeploy** qiling.
 
-> `service_role` kalitini hech qachon saytga, `.env` ga yoki GitHub Variables ga yozmang.
+> `service_role` kalitini hech qachon saytga, `.env` ga yoki Vercel'ga yozmang. `ANTHROPIC_API_KEY` Vercel'da kerak emas: u Supabase secrets'da turadi.
 
 ## 6. Oʻz kompyuterida server (Docker va Supabase bulutisiz)
 
@@ -139,7 +139,7 @@ Server ishga tushgach sahifalar shu manzillarda ochiladi:
 | Administrator | `http://localhost:54380/administrator.html` |
 
 - Barcha xizmatlar, shlyuz ham, faqat `127.0.0.1` da tinglaydi. Sayt internetga chiqmaydi va faqat shu kompyuterda ochiladi.
-- Mahalliy server uchun sayt `dist-local/` papkasiga yigʻiladi, `npm run build` esa `dist/` ga (GitHub Pages uchun). Ikkalasi bir-biriga xalal bermaydi.
+- Mahalliy server uchun sayt `dist-local/` papkasiga yigʻiladi, `npm run build` esa `dist/` ga (Vercel uchun). Ikkalasi bir-biriga xalal bermaydi.
 - Administrator sahifasining sessiyasi alohida saqlanadi, shuning uchun bitta brauzerda pedagog va administrator bir vaqtda kirib turishi mumkin. `server:admin-login` parolni bazaga toʻgʻridan-toʻgʻri yozadi va qisqa parolni ham qabul qiladi. Sayt internetga chiqarilsa, kuchli parol qoʻying.
 - Zaxira nusxalar `D:\mq-server\backups` papkasida, natijalar `D:\mq-server\logs\backup.log` faylida. Agar C: va D: bitta diskda boʻlsa, disk buzilishidan faqat boshqa qurilmadagi nusxa saqlaydi: `npm run server:backup -- --copy-to E:\mq-zaxira` (fleshka yoki tashqi disk). Tiklashda joriy baza oʻchirilmaydi, `postgres_eski_<vaqt>` nomi bilan qoladi.
 - Maxfiy kalitlar `D:\mq-server\secrets.json` faylida turadi, faylni faqat joriy Windows foydalanuvchisi oʻqiy oladi.

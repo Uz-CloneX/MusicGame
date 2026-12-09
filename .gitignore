@@ -1,6 +1,6 @@
 # Dependencies
 node_modules/
-# Allow package-lock.json in subdirectories for Docker builds
+# package-lock.json gitda turadi (npm ci uchun)
 !app/package-lock.json
 
 # Environment variables
@@ -55,9 +55,6 @@ coverage/
 # Backups
 *.backup
 *.bak
-
-# Docker
-.dockerignore
 
 # VSCode settings (project-specific)
 .vscode/settings.json

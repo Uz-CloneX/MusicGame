@@ -1,131 +1,120 @@
 # 🎵 Musiqiy ertaklar olamiga sayohat
 
-**Maktabgacha yoshdagi (5-7 yosh) bolalar uchun oʻzbek tilidagi musiqiy kvest-oʻyin** 
+**Maktabgacha yoshdagi (5-7 yosh) bolalar uchun oʻzbek tilidagi musiqiy kvest-oʻyin.**
 
-Pedagoglar paneli, ota-onalar kabineti va administrator interfeysi bilan to'liq tizim.
+Pedagoglar paneli, ota-onalar kabineti va administrator interfeysi bilan toʻliq tizim.
 
----
-
-## 🚀 Tez Boshlash
-
-### Docker bilan (Tavsiya qilinadi)
-
-```bash
-# .env faylini yarating
-cp .env.example .env
-
-# Konteynerlarni ishga tushiring
-docker-compose up -d
-
-# Sahifalarni oching
-# http://localhost:54380
-```
-
-Batafsil: [DOCKER.md](DOCKER.md)
-
-### Mahalliy ishga tushirish (Windows)
-
-```bash
-# Supabase serverini sozla
-npm run server:setup     # Bir marta
-
-# Serverni ishga tushir
-npm run server:start
-
-# Vite dev serveri (boshqa terminalda)
-cd app
-npm install
-npm run dev
-# http://localhost:5173
-```
+- **Sayt (production):** https://music-game-fa36.vercel.app
+- **Batafsil texnik hujjat:** [app/README.md](app/README.md)
 
 ---
 
-## 📋 Loyha Tuzilmasi
-
-```
-MusicGame/
-├── app/                      # Asosiy veb-ilovasi
-│   ├── src/
-│   │   ├── game/            # Oʻyin mexanikasi
-│   │   ├── admin/           # Pedagog & Administrator
-│   │   ├── parent/          # Ota-onalar kabineti
-│   │   ├── lib/             # Supabase, auth, ovoz, AI
-│   │   └── styles/          # CSS
-│   ├── supabase/
-│   │   ├── migrations/      # Database sxemasi
-│   │   └── functions/       # Claude & TTS Edge Functions
-│   ├── tests/               # Testlar
-│   ├── public/              # Static fayl
-│   ├── server/              # Node.js server
-│   ├── Dockerfile           # Docker konfiguratsiyasi
-│   ├── package.json
-│   └── vite.config.js
-├── docker-compose.yml        # Multi-container setup
-├── .env.example              # Environment template
-├── DOCKER.md                 # Docker dokumentatsiyasi
-└── README.md                 # Bu fayl
-
-```
-
----
-
-## 🎯 Rollar va Huquqlar
+## 🎯 Rollar
 
 | Rol | Sahifa | Vazifasi |
 |-----|--------|---------|
-| **👶 Bola** | `index.html` | Oʻyin oynash (hisob ochmay, anonim) |
-| **👩‍🏫 Pedagog** | `admin.html` | Guruh boshqarish, natijalarni baholash |
-| **👨‍👩‍👧 Ota-ona** | `ota-ona.html` | Faqat oʻz farzandining natijasi |
-| **👨‍💼 Administrator** | `administrator.html` | Pedagoglarni tasdiqlash, tizim boshqarish |
+| 👶 **Bola** | `index.html` | Oʻyin oʻynash (hisob ochmay, anonim) |
+| 👩‍🏫 **Pedagog** | `admin.html` | Guruh boshqarish, natijalarni baholash |
+| 👨‍👩‍👧 **Ota-ona** | `ota-ona.html` | Faqat oʻz farzandining natijasi |
+| 👨‍💼 **Administrator** | `administrator.html` | Pedagoglarni tasdiqlash, tizim boshqarish |
 
 ---
 
-## 🏗️ Texnologiya Staki
+## 🏗️ Qanday ishlaydi
 
-### Frontend
-- **Vite** - Zamonaviy build tool
-- **JavaScript (Vanilla)** - Og'ir frameworks bo'lmasdan
-- **GitHub Pages** - Bepul joylash
+```
+Brauzer ──► Vercel (statik sayt: app/dist)
+   │
+   └──────► Supabase (bulut): Auth, Postgres + RLS, Edge Functions
+                                              └─► ai  ──► Claude API
+                                              └─► tts ──► ovoz AI (ixtiyoriy)
+```
 
-### Backend
-- **Node.js >=22** - Server runtime
-- **PostgreSQL 17** - Ma'lumotlar bazasi
-- **Supabase** - Auth, Edge Functions, RLS
-- **Claude AI** - Oʻyin tahlili va yordam
-
-### DevOps
-- **Docker & Docker Compose** - Konteynerizatsiya
-- **GitHub Actions** - CI/CD
+- **Frontend:** Vite, oddiy JavaScript (frameworksiz)
+- **Backend:** Supabase. Barcha huquq qoidalari bazada (Row Level Security)
+- **Claude:** faqat `ai` Edge Function orqali, kalit serverda turadi
+- **Mahalliy server:** Supabase'ning kerakli qismlari Windows'da, `D:\mq-server` papkasida
 
 ---
 
-## 📦 O'rnatish
+## 💻 Mahalliy ishlash (localhost)
 
-### Talablar
-- Node.js >= 22
-- npm >= 10
-- PostgreSQL 17 (yoki Docker)
-- Git
-
-### Qadamlar
+Docker kerak emas. Server bir marta sozlangan (`D:\mq-server`).
 
 ```bash
-# Proyektni clone qiling
-git clone https://github.com/uzclonex/MusicGame.git
-cd MusicGame
-
-# .env faylini yarating
-cp .env.example .env
-
-# npm paketlarini o'rnating
 cd app
-npm install
-cd ..
-
-# Mahalliy serverda testini o'tkazing
-npm run test
+npm install              # bir marta
+npm run server:start     # yoki app\server\start-server.bat ni ikki marta bosing
 ```
+
+| Sahifa | Manzil |
+|---|---|
+| Oʻyin | http://localhost:54380/ |
+| Pedagog paneli | http://localhost:54380/admin.html |
+| Ota-onalar | http://localhost:54380/ota-ona.html |
+| Administrator | http://localhost:54380/administrator.html |
+
+**Kod oʻzgarsa:** `npm run server:build`, soʻng sahifani yangilang (serverni toʻxtatish shart emas).
+
+**Claude mahalliy serverda:** `D:\mq-server\functions.env` fayliga `ANTHROPIC_API_KEY=sk-ant-...` qatorini yozing va serverni qayta ishga tushiring.
+
+Boshqa buyruqlar (zaxira nusxa, administrator yaratish va h.k.): [app/README.md](app/README.md), 6-boʻlim.
+
+---
+
+## 🚀 Production'ga chiqarish
+
+`main` branch'ga push qilinsa, **Vercel saytni avtomatik qayta yigʻadi**. GitHub Actions esa testlarni ishga tushiradi.
+
+```bash
+git add .
+git commit -m "Oʻzgarish tavsifi"
+git push
+```
+
+### Vercel sozlamalari (Dashboard → Settings)
+
+| Sozlama | Qiymat |
+|---|---|
+| Framework | Vite |
+| Build Command | `cd app && npm run build` |
+| Output Directory | `app/dist` |
+
+**Environment Variables** (Production uchun belgilangan boʻlsin):
+
+| Nomi | Qiymat |
+|---|---|
+| `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | Supabase → Project Settings → API → publishable/anon kalit |
+| `VITE_AI` | `on` |
+| `VITE_VOICE_PROVIDERS` | `claude,browser` |
+
+> `VITE_` bilan boshlanadigan oʻzgaruvchilar build paytida saytga yoziladi. Ularni oʻzgartirsangiz, **Redeploy** qiling.
+> `ANTHROPIC_API_KEY` Vercel'da **kerak emas**: Claude kaliti Supabase secrets'da turadi.
+
+### Supabase (bir marta)
+
+1. **SQL Editor** da ketma-ket ishga tushiring:
+   - [app/supabase/migrations/20261208000000_init.sql](app/supabase/migrations/20261208000000_init.sql)
+   - [app/supabase/migrations/20261208000100_seed_stations.sql](app/supabase/migrations/20261208000100_seed_stations.sql)
+2. **Authentication → Sign In / Providers:** *Allow anonymous sign-ins* ni yoqing (bolalar kirishi uchun shart).
+3. **Authentication → URL Configuration:**
+   - Site URL: `https://music-game-fa36.vercel.app`
+   - Redirect URLs: `https://music-game-fa36.vercel.app/admin.html`, `https://music-game-fa36.vercel.app/ota-ona.html`
+4. **Birinchi administrator:** `admin.html` da roʻyxatdan oʻting, emailni tasdiqlang, soʻng SQL Editor'da:
+   ```sql
+   select public.bootstrap_admin('sizning@email.uz');
+   ```
+5. **Claude (ixtiyoriy):**
+   ```bash
+   cd app
+   npx supabase login
+   npx supabase link --project-ref <project-ref>
+   npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+   npx supabase secrets set ALLOWED_ORIGINS=https://music-game-fa36.vercel.app
+   npx supabase functions deploy ai
+   npx supabase functions deploy tts
+   ```
 
 ---
 
@@ -133,118 +122,45 @@ npm run test
 
 ```bash
 cd app
+npm test                 # baza/RLS (PGlite) va prompt testlari
+npm run server:test      # mahalliy serverda toʻliq zanjir sinovi
+```
 
-# Barcha testlarni ishga tushir
-npm test
+---
 
-# Database/RLS testlari
-npm run test -- tests/db.test.mjs
+## 📋 Tuzilma
 
-# Prompt testlari
-npm run test -- tests/prompt.test.mjs
+```
+MusicGame/
+├── app/                          # Veb-ilova
+│   ├── index.html, admin.html, ota-ona.html, administrator.html
+│   ├── src/
+│   │   ├── game/                 # Oʻyin
+│   │   ├── admin/                # Pedagog va administrator paneli
+│   │   ├── parent/               # Ota-onalar kabineti
+│   │   ├── lib/                  # Supabase, auth, ovoz, AI, audio, SVG rasmlar
+│   │   └── styles/
+│   ├── supabase/
+│   │   ├── migrations/           # Baza sxemasi, RLS, seed
+│   │   └── functions/            # ai (Claude), tts, _shared
+│   ├── server/                   # Mahalliy Windows server (D:\mq-server)
+│   ├── tests/
+│   └── vite.config.js
+└── .github/workflows/test.yml    # Har push'da testlar
 ```
 
 ---
 
 ## 🔐 Xavfsizlik
 
-- **Row Level Security (RLS)** - Barcha qoidalar bazada
-- **PIN xeshi** - Brauzerda ochiq emas
-- **Rate limiting** - Kod va PIN urinishlari cheklangan
-- **API kalitlar serverda** - Claude API faqat backendda
-- **HTTPS tavsiya** - Production'da majburiy
-
-Batafsil: [app/README.md](app/README.md)
+- Barcha huquq qoidalari bazada (RLS): brauzerga ishonilmaydi
+- PIN xeshi va ota-ona kodi hech kimga koʻrinmaydi, urinishlar cheklangan
+- Claude kaliti faqat serverda (Supabase secrets yoki `D:\mq-server\functions.env`)
+- `service_role` kalitini hech qachon saytga, Vercel'ga yoki gitga yozmang
 
 ---
 
-## 🌍 Joylash
+## 💬 Bogʻlanish
 
-### GitHub Pages'ga
-
-1. Supabase projektini yarating
-2. `.env` ni sozlang
-3. GitHub Settings → Secrets faylida:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-   - `PAGES_ENABLED=true`
-4. `main` ga push qiling - deployment avtomatik ishga tushadi
-
-### Docker Hub'ga
-
-```bash
-docker build -t username/musiqiy-app:latest app/
-docker push username/musiqiy-app:latest
-```
-
----
-
-## 🛠️ Buyruqlar
-
-```bash
-# Development
-npm run dev                 # Vite dev server
-npm run build              # Production build
-npm test                   # Testlar
-
-# Server (Windows lokal)
-npm run server:setup       # Birinchi marta: DB va setup
-npm run server:start       # Serverni ishga tushir
-npm run server:build       # Kod oʻzgargach build
-npm run server:test        # To'liq sinov
-npm run server:backup      # Zaxira nusxasi
-npm run server:restore     # Bazani tiklash
-
-# Docker
-docker-compose up -d       # Konteynerlarni ishga tushir
-docker-compose down        # To'xtir
-docker-compose logs -f app # Loglarni koʻr
-```
-
----
-
-## 📚 Dokumentatsiya
-
-- [app/README.md](app/README.md) - Asosiy loyha dokumentatsiyasi
-- [DOCKER.md](DOCKER.md) - Docker sozlamasi va foydalanishi
-- [app/supabase/migrations](app/supabase/migrations) - Database sxemasi
-
----
-
-## 🤝 Hissa qoʻshish
-
-1. Fork qiling
-2. Feature branch yarating (`git checkout -b feature/amazing-feature`)
-3. O'zgarishlarni commit qiling (`git commit -m 'Add amazing feature'`)
-4. Branch'ga push qiling (`git push origin feature/amazing-feature`)
-5. Pull Request oching
-
----
-
-## 📄 Litsenziya
-
-MIT License - Batafsil [LICENSE](LICENSE) ga qarang
-
----
-
-## 💬 Bog'lanish
-
-**Email:** uzclonex@gmail.com  
+**Email:** uzclonex@gmail.com
 **GitHub:** [@Uz-CloneX](https://github.com/Uz-CloneX)
-
----
-
-## ✅ Tekshirish ro'yxati
-
-- [ ] Proyekt fork qildi/clone qildi
-- [ ] `.env` sozlandi
-- [ ] `npm install` o'tkazildi
-- [ ] `npm run test` o'tkazildi
-- [ ] `docker-compose up -d` muvaffaqiyatli
-- [ ] `localhost:54380` da sahifalar ochiladi
-
-Tayyor! 🎉
-
----
-
-**Qo'shimcha:** Bu proyekt pedagoglar va ota-onalar uchun to'liq nazoratlash vositalari bilan ta'lim loyihasiga mo'ljallangan.
