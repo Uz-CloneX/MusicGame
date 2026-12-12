@@ -6,7 +6,9 @@ import { createClient } from '@supabase/supabase-js';
 const RAW_URL = import.meta.env.VITE_SUPABASE_URL || '';
 export const SUPABASE_URL = RAW_URL === 'same-origin' ? location.origin : RAW_URL;
 export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
-export const configured = Boolean(SUPABASE_URL && SUPABASE_KEY);
+// URL notoʻgʻri boʻlsa (masalan, Vercel'da URL oʻrniga kalit yozilgan) createClient yiqiladi va sahifa
+// "Yuklanmoqda…"da qotib qoladi — shuning uchun "sozlanmagan" xabarini koʻrsatamiz.
+export const configured = /^https?:\/\/[^/]+/.test(SUPABASE_URL) && Boolean(SUPABASE_KEY);
 
 export const sb = configured
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
