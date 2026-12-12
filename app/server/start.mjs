@@ -1,7 +1,7 @@
 // Barcha xizmatlarni ishga tushiradi va kuzatib turadi (biri yiqilsa, qayta ishga tushiradi):
 // Postgres → Auth → PostgREST → Deno funksiyalari → shlyuz (http://localhost:54380, faqat shu kompyuter).
 // Ishlatish: node server/start.mjs     (boshqa port: set MQ_PORT=...)
-// Claude uchun kalit: MQ_HOME\functions.env  (ANTHROPIC_API_KEY=..., ixtiyoriy ANTHROPIC_BASE_URL, ANTHROPIC_MODEL)
+// AI kaliti: MQ_HOME\functions.env  (ANTHROPIC_API_KEY=... yoki AI_PROVIDER/AI_API_KEY/AI_MODEL — app/README.md, 2-boʻlim)
 import { spawn, execFileSync } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -76,7 +76,7 @@ svc('functions', join(BIN, 'deno.exe'), ['run', '--allow-net', '--allow-env', '-
   SUPABASE_URL: `http://127.0.0.1:${PORT.gateway}`, SUPABASE_ANON_KEY: s.anonKey, ...fnEnv
 }, { cwd: APP });
 await waitFor(() => httpOk(PORT.fn), 'Deno funksiyalari', 180000);
-console.log('✓ Funksiyalar   127.0.0.1:' + PORT.fn + (fnEnv.ANTHROPIC_API_KEY ? '  (Claude kaliti bor)' : '  (Claude kaliti yoʻq: ' + join(HOME, 'functions.env') + ')'));
+console.log('✓ Funksiyalar   127.0.0.1:' + PORT.fn + (fnEnv.ANTHROPIC_API_KEY || fnEnv.AI_API_KEY || fnEnv.AI_PROVIDER ? '  (AI ulangan: ' + (fnEnv.AI_PROVIDER || (fnEnv.ANTHROPIC_API_KEY ? 'anthropic' : 'openai')) + ')' : '  (AI kaliti yoʻq: ' + join(HOME, 'functions.env') + ')'));
 
 // 5. Shlyuz
 let gw;

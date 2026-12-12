@@ -2,6 +2,7 @@
 //   claude  — sahifa claude.ai ichida ochilganda Claude ovozi (sinov bosqichi uchun)
 //   remote  — Supabase Edge Function «tts» orqali tashqi ovoz AI (keyinroq ulanadi)
 //   browser — brauzerning oʻz ovozi, faqat oʻzbekcha ovoz oʻrnatilgan boʻlsa
+//   browser_tr — oʻzbekcha ovoz boʻlmasa, turkcha ovoz (lotin yozuvini taxminan toʻgʻri oʻqiydi)
 // Birinchi ishlagani tanlanadi; u ishdan chiqsa, keyingisiga oʻtiladi.
 import { sb, SUPABASE_URL, SUPABASE_KEY } from './supabase.js';
 
@@ -66,8 +67,26 @@ const PROVIDERS = {
     }
     const v = voices.find(x => /^uz/i.test(x.lang));
     if (!v) return null;
+    return browserVoice('browser', v, ss);
+  },
+
+  // Oʻzbekcha ovoz boʻlmasa: turkcha ovoz lotin yozuvidagi oʻzbekchani taxminan oʻqiydi (zaxira)
+  async browser_tr() {
+    const ss = window.speechSynthesis;
+    if (!ss) return null;
+    let voices = ss.getVoices();
+    if (!voices.length) {
+      await new Promise(r => { ss.addEventListener('voiceschanged', r, { once: true }); setTimeout(r, 1500); });
+      voices = ss.getVoices();
+    }
+    const v = voices.find(x => /^tr/i.test(x.lang));
+    return v ? browserVoice('browser_tr', v, ss) : null;
+  }
+};
+
+function browserVoice(name, v, ss) {
     return {
-      name: 'browser',
+      name,
       speak(text) {
         return new Promise(res => {
           const u = new SpeechSynthesisUtterance(text);
@@ -78,10 +97,9 @@ const PROVIDERS = {
       },
       stop() { ss.cancel(); }
     };
-  }
-};
+}
 
-const ORDER = String(import.meta.env.VITE_VOICE_PROVIDERS || 'claude,browser').split(',').map(s => s.trim()).filter(s => PROVIDERS[s]);
+const ORDER = String(import.meta.env.VITE_VOICE_PROVIDERS || 'claude,browser,browser_tr').split(',').map(s => s.trim()).filter(s => PROVIDERS[s]);
 const disabled = new Set();
 const listeners = new Set();
 let active = null, n = 0, auto = false;

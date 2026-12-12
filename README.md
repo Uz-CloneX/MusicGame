@@ -26,13 +26,13 @@ Pedagoglar paneli, ota-onalar kabineti va administrator interfeysi bilan toʻliq
 Brauzer ──► Vercel (statik sayt: app/dist)
    │
    └──────► Supabase (bulut): Auth, Postgres + RLS, Edge Functions
-                                              └─► ai  ──► Claude API
+                                              └─► ai  ──► Claude / Gemini / Groq / ... (universal ulagich)
                                               └─► tts ──► ovoz AI (ixtiyoriy)
 ```
 
 - **Frontend:** Vite, oddiy JavaScript (frameworksiz)
 - **Backend:** Supabase. Barcha huquq qoidalari bazada (Row Level Security)
-- **Claude:** faqat `ai` Edge Function orqali, kalit serverda turadi
+- **AI agentlar:** suhbatdosh qahramon (mikrofon + tugmalar, ovozli javob), kontent agenti (topshiriq va bekat yaratadi), murabbiy (motivatsiya, statistika, nazorat). Faqat `ai` Edge Function orqali, kalit serverda turadi. Provayder secret bilan tanlanadi: [app/README.md](app/README.md), 2-boʻlim
 - **Mahalliy server:** Supabase'ning kerakli qismlari Windows'da, `D:\mq-server` papkasida
 
 ---
@@ -56,7 +56,7 @@ npm run server:start     # yoki app\server\start-server.bat ni ikki marta bosing
 
 **Kod oʻzgarsa:** `npm run server:build`, soʻng sahifani yangilang (serverni toʻxtatish shart emas).
 
-**Claude mahalliy serverda:** `D:\mq-server\functions.env` fayliga `ANTHROPIC_API_KEY=sk-ant-...` qatorini yozing va serverni qayta ishga tushiring.
+**AI mahalliy serverda:** `D:\mq-server\functions.env` fayliga `ANTHROPIC_API_KEY=sk-ant-...` (yoki `AI_PROVIDER=...`, `AI_API_KEY=...`, `AI_MODEL=...`) qatorlarini yozing va serverni qayta ishga tushiring.
 
 Boshqa buyruqlar (zaxira nusxa, administrator yaratish va h.k.): [app/README.md](app/README.md), 6-boʻlim.
 
@@ -86,17 +86,18 @@ git push
 |---|---|
 | `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | Supabase → Project Settings → API → publishable/anon kalit |
-| `VITE_AI` | `off` qilinsa, Claude oʻchadi (standart: yoqilgan) |
-| `VITE_VOICE_PROVIDERS` | `claude,browser` (standart) |
+| `VITE_AI` | `off` qilinsa, AI agentlar oʻchadi (standart: yoqilgan) |
+| `VITE_VOICE_PROVIDERS` | `claude,browser,browser_tr` (standart) |
 
 > `VITE_` oʻzgaruvchilari build paytida saytga yoziladi. Ularni oʻzgartirsangiz, **Redeploy** qiling.
-> `ANTHROPIC_API_KEY` Vercel'da **kerak emas**: Claude kaliti Supabase secrets'da turadi.
+> AI kalitlari Vercel'da **kerak emas**: ular Supabase secrets'da turadi.
 
 ### Supabase (bir marta)
 
 1. **SQL Editor** da ketma-ket ishga tushiring:
    - [app/supabase/migrations/20261208000000_init.sql](app/supabase/migrations/20261208000000_init.sql)
    - [app/supabase/migrations/20261208000100_seed_stations.sql](app/supabase/migrations/20261208000100_seed_stations.sql)
+   - [app/supabase/migrations/20261213000000_agents.sql](app/supabase/migrations/20261213000000_agents.sql)
 2. **Authentication → Sign In / Providers:** *Allow anonymous sign-ins* ni yoqing (bolalar kirishi uchun shart).
 3. **Authentication → URL Configuration:**
    - Site URL: `https://music-game-fa36.vercel.app`
@@ -105,12 +106,12 @@ git push
    ```sql
    select public.bootstrap_admin('sizning@email.uz');
    ```
-5. **Claude (ixtiyoriy):**
+5. **AI (ixtiyoriy):** Claude yoki bepul tarifli provayder (Gemini, Groq...), toʻliq roʻyxat [app/README.md](app/README.md) 2-boʻlimda.
    ```bash
    cd app
    npx supabase login
    npx supabase link --project-ref <project-ref>
-   npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+   npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...      # yoki AI_PROVIDER=gemini AI_API_KEY=... AI_MODEL=...
    npx supabase secrets set ALLOWED_ORIGINS=https://music-game-fa36.vercel.app
    npx supabase functions deploy ai
    npx supabase functions deploy tts
@@ -142,7 +143,7 @@ MusicGame/
 │   │   └── styles/
 │   ├── supabase/
 │   │   ├── migrations/           # Baza sxemasi, RLS, seed
-│   │   └── functions/            # ai (Claude), tts, _shared
+│   │   └── functions/            # ai (AI agentlar), tts, _shared
 │   ├── server/                   # Mahalliy Windows server (D:\mq-server)
 │   ├── tests/
 │   └── vite.config.js
@@ -155,7 +156,7 @@ MusicGame/
 
 - Barcha huquq qoidalari bazada (RLS): brauzerga ishonilmaydi
 - PIN xeshi va ota-ona kodi hech kimga koʻrinmaydi, urinishlar cheklangan
-- Claude kaliti faqat serverda (Supabase secrets yoki `D:\mq-server\functions.env`)
+- AI kaliti faqat serverda (Supabase secrets yoki `D:\mq-server\functions.env`)
 - `service_role` kalitini hech qachon saytga, Vercel'ga yoki gitga yozmang
 
 ---

@@ -211,7 +211,7 @@ test('ota-ona kod bilan bogʻlanadi va faqat oʻz farzandini koʻradi', async ()
     assert.equal((await rows('select id from public.groups')).length, 0);
     const upd = await q(`update public.students set note = 'men yozdim' where id = $1`, [S1]);
     assert.equal(upd.affectedRows, 0);
-    assert.equal((await one('select public.ai_consume() r')).r.error, 'forbidden');
+    assert.equal((await one('select public.ai_consume() r')).r.limit, 20, 'ota-ona AI hisobot soʻray oladi (kuniga 20)');
     assert.equal((await one('select public.play_as($1) r', [S1])).r.ok, true, 'ota-ona farzandi nomidan uyda oʻynaydi');
     assert.equal((await one('select public.ai_consume() r')).r.limit, 40);
     const res = await one("select * from public.submit_result('bozor', 75)");
@@ -241,7 +241,7 @@ test('ota-ona kodini taxmin qilish cheklangan', async () => {
 
 test('bekatlar: mehmon oʻqiydi, pedagog yoza olmaydi, admin yozadi', async () => {
   await asUser(null, false, async () => {
-    assert.equal((await rows('select id from public.stations')).length, 5);
+    assert.equal((await rows('select id from public.stations')).length, 6);
     assert.equal((await rows('select welcome from public.settings')).length, 1);
     await assert.rejects(q('select * from public.results'), /permission denied/);
   });
@@ -268,6 +268,47 @@ test('AI limiti: bola 40, pedagog 200 soʻrov/kun; bloklangan foydalanuvchi ruxs
   });
   await as('t1', async () => { assert.equal((await one('select public.ai_consume() r')).r.limit, 200); });
   await as('sneaky', async () => { assert.equal((await one('select public.ai_consume() r')).r.error, 'forbidden'); });
+});
+
+test('murabbiy: urinishlar jurnali faqat bola sessiyasidan yoziladi va tegishli kattalarga koʻrinadi', async () => {
+  await as('child1', async () => {
+    const n = (await one(`select public.log_activity('xotira', $1) n`, [JSON.stringify([
+      { i: 0, type: 'match', score: 1, ms: 12000.7 },
+      { i: 1, type: 'seq', score: 0.67, ms: 9000 },
+      { i: 2, type: 'tf', score: 7, ms: 99999999 },
+      { i: 3, type: 'hack', score: 1 },
+      { i: 'x', type: 'tf', score: 1 },
+      { i: 4, type: 'tf', score: '1' },
+      'yomon'
+    ])])).n;
+    assert.equal(n, 3, 'faqat toʻgʻri qatorlar yoziladi');
+    const a = await rows('select task_idx, score::float s, ms from public.activity order by task_idx');
+    assert.deepEqual(a.map(x => [x.task_idx, x.s, x.ms]), [[0, 1, 12001], [1, 0.67, 9000], [2, 1, 3600000]]);
+    await assert.rejects(q(`select public.log_activity('yoq', '[]')`), /bad_station/);
+    await assert.rejects(q(`insert into public.activity (student_id, station_id, task_idx, task_type, score) values ($1, 'xotira', 0, 'tf', 1)`, [S1]), /permission denied/);
+    await q(`select public.chat_log_add('aziza', 'Alla nima?', 'Alla — mayin qoʻshiq.')`);
+    assert.equal((await rows('select * from public.chat_log')).length, 1);
+  });
+  await as('t2', async () => {
+    await assert.rejects(q(`select public.log_activity('xotira', '[]')`), /no_child_session/, 'bola sessiyasisiz yozib boʻlmaydi');
+  });
+  await as('t1', async () => {
+    assert.equal((await rows('select * from public.activity where student_id = $1', [S1])).length, 3);
+    assert.equal((await rows('select * from public.chat_log')).length, 1, 'pedagog oʻz bolasining suhbatini koʻradi');
+  });
+  await as('p1', async () => {
+    assert.equal((await rows('select * from public.activity')).length, 3, 'bogʻlangan ota-ona koʻradi');
+  });
+  await as('t2', async () => {
+    assert.equal((await rows('select * from public.activity')).length, 0, 'begona pedagog koʻrmaydi');
+    assert.equal((await rows('select * from public.chat_log')).length, 0);
+  });
+  await as('p2', async () => {
+    assert.equal((await rows('select * from public.chat_log')).length, 0, 'begona ota-ona koʻrmaydi');
+  });
+  await asUser(null, false, async () => {
+    await assert.rejects(q('select * from public.activity'), /permission denied/);
+  });
 });
 
 test('guruh kodini yangilash eski kod bilan kirgan bolalarni chiqaradi', async () => {

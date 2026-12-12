@@ -3,12 +3,14 @@
 // katta (pedagog yoki ota-ona oʻz hisobidan bola nomidan oʻynatadi — play_as).
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
-import { $, esc, modal, close, toast, page, errText } from '../lib/util.js';
-import { SND, HER, RTOK, toks, DEF, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS } from '../lib/content.js';
+import { $, esc, modal, close, toast, page, errText, isModalOpen } from '../lib/util.js';
+import { SND, HER, RTOK, toks, DEF, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
 import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, mosaic, LOGO, IKAT } from '../lib/art.js';
 import { ac, stopAll, play, playPattern, bell, osc, pluck, flute, brass, bum, tak, clap, stomp, PLAY } from '../lib/audio.js';
 import { voice } from '../lib/voice.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
+import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
+import { canListen, listen } from '../lib/speech.js';
 
 document.body.innerHTML = `
 <a class="skip" href="#app">Asosiy qismga oʻtish</a>
@@ -21,6 +23,7 @@ document.body.innerHTML = `
 <main id="app" class="band" tabindex="-1"><div class="wrap"><h1>Musiqiy ertaklar olamiga sayohat</h1><p>Yuklanmoqda…</p></div></main>
 <footer class="band"><div class="wrap">Magistrlik tadqiqoti doirasida yaratilgan interaktiv musiqiy-didaktik kvest-oʻyin · Maktabgacha taʼlimda xalq va zamonaviy qoʻshiqlar vositasida bolalarning etnomadaniy komponentlarini rivojlantirish.
 <nav class="flinks" aria-label="Kabinetlar"><a href="${page('admin.html')}">Pedagog paneli</a><a href="${page('ota-ona.html')}">Ota-onalar kabineti</a></nav></div></footer>
+<button class="chatfab" id="chatfab" data-act="chat" hidden aria-label="Ertak qahramoni bilan suhbat">${hero('aziza')}<span>Suhbat</span></button>
 <div id="ov"></div>`;
 const app = $('#app');
 
@@ -32,6 +35,7 @@ const S = {
   kids: [],              // katta oʻynata oladigan bolalar
   player: null,          // 'guest' | {id, name, avatar}
   results: {},           // bekat id → natija (joriy bola)
+  act: [],               // joriy bolaning urinishlar jurnali (murabbiy uchun)
   local: {}              // mehmon natijalari
 };
 try { S.local = JSON.parse(localStorage.getItem('mq-guest') || '{}'); } catch { /* */ }
@@ -44,13 +48,21 @@ const pr = () => PRAISE[(Math.random() * PRAISE.length) | 0];
 function savePlayer() {
   try { localStorage.setItem('mq-player', JSON.stringify(S.player)); } catch { /* */ }
   $('#who').textContent = 'Oʻyinchi: ' + pname();
+  $('#chatfab').hidden = !chatAllowed();
 }
+const mapAct = a => ({ station: a.station_id, i: a.task_idx, type: a.task_type, score: Number(a.score), ms: a.ms, at: Date.parse(a.at) });
 async function loadResults() {
-  S.results = {};
+  S.results = {}; S.act = [];
   if (!isKid() || !sb) return;
-  const { data } = await sb.from('results').select('*').eq('student_id', S.player.id);
+  const [{ data }, act] = await Promise.all([
+    sb.from('results').select('*').eq('student_id', S.player.id),
+    sb.from('activity').select('station_id, task_idx, task_type, score, ms, at').eq('student_id', S.player.id).order('at', { ascending: false }).limit(1000)
+  ]);
   (data || []).forEach(r => { S.results[r.station_id] = mapResult(r); });
+  S.act = (act.data || []).map(mapAct);
 }
+// Murabbiy agenti: joriy bolaning holati (seriya, maqsad, nishonlar, keyingi qadam)
+const coach = () => coachSummary({ stations: stations(), results: Object.values(S.results), activity: S.act });
 
 /* ---------- ovoz ---------- */
 const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#fff"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
@@ -86,17 +98,40 @@ function vMap() {
   <div class="map" style="${mob ? `height:${L.length * 150 + 40}px` : ''}"><span class="sun"></span><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 72Q25 56 50 70T100 64V100H0Z" fill="var(--hill)"/><path d="M0 86Q30 74 60 86T100 80V100H0Z" fill="var(--hill2)"/><path d="${curve(P)}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".85"/><path d="${curve(P)}" fill="none" stroke="#e0a419" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
   <svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMax meet" style="width:min(40%,360px);height:auto;inset:auto 2% 18% auto" aria-hidden="true"><g opacity=".75"><rect x="40" y="60" width="160" height="60" fill="#e9d3a6"/><path d="M100 60a20 26 0 0 1 40 0z" fill="#2f5fb3"/><rect x="20" y="30" width="16" height="90" fill="#e9d3a6"/><rect x="204" y="30" width="16" height="90" fill="#e9d3a6"/><path d="M16 30h24l-12-12zM200 30h24l-12-12z" fill="#0f8b8d"/><path d="M104 120v-36a16 16 0 0 1 32 0v36z" fill="#2f5fb3"/></g></svg>
   ${meds}<div class="guide">${hero('aziza')}</div><div class="bubble">${spk(welcome, 'aziza')}${esc(welcome)}</div></div>
+  ${isKid() ? coachCard() : ''}
   <div class="grid2"><div class="card"><h2>Mozaika</h2><div class="mos">${mosaic(L, s => resOf(s.id), 170)}<div><p><b>${done} / ${L.length}</b> ta konvert yigʻildi.</p><p class="mut">Oʻyinchi: <b>${esc(pname())}</b>. ${S.player ? '' : 'Oʻyinni boshlashdan oldin kirib oling.'}</p><button class="btn ghost sm" data-act="who">${S.player ? 'Oʻyinchini almashtirish' : 'Kirish'}</button></div></div></div>
   <div class="card meth"><h3>Pedagog uchun qisqacha</h3><ul><li><b>Yosh:</b> 5–7 yosh (katta va tayyorlov guruhlari).</li><li><b>Maqsad:</b> xalq va zamonaviy qoʻshiqlar orqali etnomadaniy tasavvurni boyitish.</li><li><b>Rivojlanadi:</b> eshitish idroki, ritm hissi, milliy cholgʻularni tanish, musiqiy atamalar.</li><li><b>Kirish:</b> bola guruh kodini terib, oʻz rasmini va rasmli parolini tanlaydi. Natijalar pedagog va ota-onaga koʻrinadi.</li></ul></div></div></div>`;
 }
 
+// Murabbiy kartochkasi: ragʻbat, seriya, kunlik maqsad, nishonlar va keyingi qadam
+function coachCard() {
+  const c = coach(), msg = kidMessage(c), got = new Set(c.badges), g = Math.min(c.today, c.goal);
+  return `<section class="card coach" aria-label="Murabbiy"><div class="coach-top"><div class="mini-hero">${hero('aziza')}</div><div class="bubble">${spk(msg, 'aziza')}${esc(msg)}</div></div>
+  <div class="cstats"><div class="cs"><b>${c.streak}</b><span>kun ketma-ket</span></div>
+  <div class="cs grow"><span>Bugungi maqsad: <b>${g} / ${c.goal}</b> topshiriq</span><span class="goal" role="progressbar" aria-valuemin="0" aria-valuemax="${c.goal}" aria-valuenow="${g}"><i style="width:${g / c.goal * 100}%"></i></span></div>
+  ${c.next ? `<button class="btn tq sm" data-act="go" data-h="bekat-${esc(c.next.station)}">${c.next.why === 'new' ? 'Keyingi bekat' : 'Takrorlash'}: ${esc(c.next.title)} →</button>` : ''}</div>
+  <div class="badges" aria-label="Nishonlar">${BADGES.map(b => `<span class="bdg ${got.has(b.id) ? 'on' : ''}" title="${esc(b.n + ': ' + b.d)}">${icon(b.icon, '')}<small>${esc(b.n)}</small></span>`).join('')}</div></section>`;
+}
+
 /* ---------- bekat ---------- */
 let R = null;
+// Xotira va ketma-ketlik oʻyinlari uchun qisqa cholgʻu tovushlari
+const SHORT = {
+  dutor: t => [62, 66, 69].forEach((m, i) => pluck(m, t + i * 0.04, 0.5, 0.45)),
+  rubob: t => { for (let i = 0; i < 5; i++) pluck(69, t + i * 0.08, 0.9, 0.35); },
+  doira: t => { bum(t); tak(t + 0.25); tak(t + 0.4); },
+  nay: t => flute(74, t, 0.8),
+  karnay: t => brass(46, t, 1),
+  qongiroq: t => bell(84, t)
+};
+const short = (k, t = ac().currentTime + 0.02) => (SHORT[k] || (() => {}))(t);
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const markTime = () => { if (R && R.ms[R.step] == null) R.ms[R.step] = Date.now() - R.t0; };
 function startStation(id) {
   const L = stations(), i = L.findIndex(s => s.id === id), st = L[i];
   if (!st) { location.hash = 'xarita'; return; }
   if (isLocked(i, L)) { location.hash = 'xarita'; setTimeout(() => toast('Bu bekat hali yopiq. Avval oldingi bekatlarni oʻting.'), 50); return; }
-  R = { st, step: -1, sc: [], sel: new Set(), seq: [], ans: null, revealed: false };
+  R = { st, step: -1, sc: [], ms: [], sel: new Set(), seq: [], ans: null, revealed: false };
   vStation();
 }
 function scene(st, mini, lines, sp) {
@@ -120,9 +155,9 @@ function vStation() {
   let h = `<div class="wrap"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="xarita">← Xarita</button><h2>${esc(st.title)}</h2><div class="dots" aria-label="${Math.max(0, R.step) + 1} / ${T.length}">${dots}</div></div>`;
   if (R.step < 0) h += scene(st, 0, (st.speech || []).filter(Boolean)) + `<div class="row" style="margin-top:18px"><button class="btn tq" data-act="next">${T.length ? 'Topshiriqqa oʻtish →' : 'Davom etish →'}</button><span class="mut small">${esc(HER[st.hero]?.n || '')} sizni kutyapti</span></div>`;
   else if (R.step >= T.length) h += vReward();
-  else { const t = T[R.step]; h += scene(st, 1, [t.q || ''], taskSpeech(t)) + `<div class="task card">${t.type === 'sort' ? vSort(t) : t.type === 'rhythm' ? vRhythm(t) : vQuiz(t)}</div>`; }
+  else { const t = T[R.step]; h += scene(st, 1, [t.q || ''], taskSpeech(t)) + `<div class="task card">${({ sort: vSort, rhythm: vRhythm, match: vMatch, seq: vSeq, tf: vTf }[t.type] || vQuiz)(t)}</div>`; }
   app.innerHTML = h + '</div>';
-  const t = T[R.step], step = R.step, qz = t && t.type === 'quiz' && t.s && R.ans == null, done = R.ans != null || R.revealed;
+  const t = T[R.step], step = R.step, qz = t && (t.type === 'quiz' || t.type === 'tf') && t.s && R.ans == null, done = R.ans != null || R.revealed;
   const key = st.id + ':' + step + ':' + (step < 0 ? 's' : step >= T.length ? 'r' : done ? 'f' : 'q');
   if (voice.auto && key !== lastKey) {
     lastKey = key;
@@ -154,11 +189,38 @@ function vRhythm(t) {
   <p><b>Siz:</b></p><div class="pat">${R.seq.length ? R.seq.map((k, i) => `<span class="${RTOK[k][1] ? 'L' : ''} ${done ? (P[i] === k ? 'ok' : 'no') : ''}">${ric(k)}</span>`).join('') : '<em>hali hech narsa bosilmadi</em>'}</div>
   <div class="fb" aria-live="polite">${done ? fbHtml() : ''}</div><div class="row">${done ? (R.okR ? '<button class="btn tq" data-act="next">Keyingi →</button>' : '<button class="btn" data-act="rhyReset">Yana urinib koʻrish</button><button class="btn ghost" data-act="next">Keyingi →</button>') : `<button class="btn ghost sm" data-act="rhyUndo" ${R.seq.length ? '' : 'disabled'}>Oxirgisini oʻchirish</button>`}</div>`;
 }
+const nextRow = () => '<div class="row" style="margin-top:12px"><button class="btn tq" data-act="next">Keyingi →</button></div>';
+// Xotira oʻyini: kartochkalarni ochib, ovozi bir xil juftlarni topish
+function vMatch() {
+  const done = R.revealed;
+  return `<p class="mut">Kartochkani bosing — ovozini eshitasiz. Ovozi bir xil ikkita kartochkani toping!</p>
+  <div class="cards">${R.cards.map((k, i) => { const got = R.got.has(k), open = got || R.open.includes(i); return `<button class="mcard ${open ? 'open' : ''} ${got ? 'got' : ''}" data-act="mFlip" data-i="${i}" ${got || done ? 'disabled' : ''} aria-label="${open ? esc(SND[k]) : `${i + 1}-kartochka`}">${open ? icon(k, '') : '<span class="q">?</span>'}</button>`; }).join('')}</div>
+  <p class="mut small">Urinishlar: <b>${R.moves}</b> · topilgan juftlar: <b>${R.got.size} / ${new Set(R.cards).size}</b></p>
+  <div class="fb" aria-live="polite">${done ? fbHtml() : ''}</div>${done ? nextRow() : ''}`;
+}
+// Ketma-ketlik: cholgʻular chalgan tartibni eslab, xuddi shunday bosish
+function vSeq(t) {
+  const it = t.items || [], done = R.revealed, pool = INSTR.filter(k => it.includes(k));
+  return `<div class="row"><button class="play" data-act="sqPlay" aria-label="Tinglash"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#fff"/></svg></button><span class="mut">${R.heard ? 'Yana tinglash mumkin.' : 'Avval tinglang:'} ${it.length} ta cholgʻu ketma-ket chaladi</span></div>
+  <div class="tiles" style="margin-top:12px">${pool.map(k => `<button class="tile" data-act="sqTap" data-k="${k}" ${done || !R.heard ? 'disabled' : ''}>${icon(k)}<span>${esc(SND[k])}</span></button>`).join('')}</div>
+  <p><b>Siz:</b></p><div class="pat">${R.seq.length ? R.seq.map((k, i) => `<span class="${done ? (it[i] === k ? 'ok' : 'no') : ''}">${icon(k, '')}</span>`).join('') : '<em>hali hech narsa bosilmadi</em>'}</div>
+  <div class="fb" aria-live="polite">${done ? fbHtml() : ''}</div><div class="row">${done ? (R.okR ? '<button class="btn tq" data-act="next">Keyingi →</button>' : '<button class="btn" data-act="sqReset">Yana urinib koʻrish</button><button class="btn ghost" data-act="next">Keyingi →</button>') : `<button class="btn ghost sm" data-act="sqUndo" ${R.seq.length ? '' : 'disabled'}>Oxirgisini oʻchirish</button>`}</div>`;
+}
+// Toʻgʻri yoki notoʻgʻri
+function vTf(t) {
+  const c = v => (R.ans == null ? '' : v === t.a ? 'ok' : v === R.ans ? 'no' : '');
+  return `${t.s ? `<div class="listen"><button class="play" data-act="play" data-s="${esc(t.s)}" aria-label="Tinglash"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#fff"/></svg></button><span class="mut">Tovushni yana tinglash uchun tugmani bosing</span></div>` : ''}
+  <div class="opts tf"><button class="opt ${c(true)}" data-act="tfAns" data-v="1" ${R.ans != null ? 'disabled' : ''}>${CHK}<span>Toʻgʻri</span></button><button class="opt ${c(false)}" data-act="tfAns" data-v="0" ${R.ans != null ? 'disabled' : ''}>${CRS}<span>Notoʻgʻri</span></button></div>
+  <div class="fb" aria-live="polite">${R.ans != null ? fbHtml() : ''}</div>${R.ans != null ? nextRow() : ''}`;
+}
 function vReward() {
   const st = R.st, pct = R.pct ?? 0, s = starsOf(pct), L = stations(), i = L.findIndex(x => x.id === st.id), nxt = L[i + 1];
   const head = `${pct >= 60 ? pr() : 'Yaxshi harakat!'} «${st.title}» bekati oʻtildi`;
   R.rewardText = head + '. Konvertni bosing!';
+  const nb = (R.newBadges || []).map(id => BADGE[id]).filter(Boolean);
+  if (nb.length) R.rewardText += ' Yangi nishon: ' + nb.map(b => b.n).join(', ') + '!';
   return `<div class="reward"><h2>${spk(R.rewardText, st.hero)} ${esc(head)}</h2><div class="bigstars" aria-label="${s} yulduz">${[1, 2, 3].map(k => STAR(k <= s)).join('')}</div><p class="mut">Natija: ${pct}%. ${pct < 60 ? 'Xafa boʻlmang, keyinroq yana urinib koʻrish mumkin!' : ''}</p>${R.saveErr ? `<p class="note">${esc(R.saveErr)}</p>` : ''}
+  ${nb.length ? `<div class="newb" role="status"><b>Yangi nishon!</b>${nb.map(b => `<span class="bdg on">${icon(b.icon, '')}<small>${esc(b.n)}</small></span>`).join('')}</div>` : ''}
   <button class="env" data-act="env" aria-label="Konvertni ochish"><svg viewBox="0 -64 200 214"><g class="letter"><rect x="40" y="30" width="120" height="90" rx="6" fill="#fff" stroke="#ecdcc4"/><g transform="translate(70 34) scale(.3)">${mosaic(L, x => x.id === st.id, 200).replace(/<\/?svg[^>]*>/g, '')}</g></g><rect x="20" y="50" width="160" height="96" rx="8" fill="#f3d9a4"/><path d="M20 146l80-56 80 56z" fill="#ecc985"/><path class="flap" d="M20 50h160l-80 56z" fill="#e0b56a"/><path d="M28 54h144M28 142h144" stroke="#d7263d" stroke-width="3" stroke-dasharray="10 8"/></svg></button><p class="mut small">Konvertni bosing!</p>
   <div class="row">${nxt ? `<button class="btn tq" data-act="go" data-h="bekat-${esc(nxt.id)}">Keyingi bekat: ${esc(nxt.title)} →</button>` : '<button class="btn pom" data-act="go" data-h="mukofot">Mukofotni olish →</button>'}<button class="btn ghost" data-act="go" data-h="xarita">Xaritaga qaytish</button></div></div>`;
 }
@@ -173,11 +235,17 @@ async function finish() {
     return;
   }
   const ts = Array.from({ length: T.length }, (_, i) => Math.round((R.sc[i] || 0) * 100) / 100);
+  const before = new Set(coach().badges);
   try {
     if (S.mode === 'adult') { const { data } = await sb.rpc('play_as', { student: S.player.id }); if (!data?.ok) throw new Error('forbidden'); }
     const { data, error } = await sb.rpc('submit_result', { station: sid, score: pct, task_scores: ts });
     if (error) throw error;
     S.results[sid] = mapResult(data);
+    // Murabbiy uchun: har bir topshiriq natijasi va unga ketgan vaqt
+    const items = T.map((t, i) => ({ i, type: t.type, score: ts[i], ms: Math.round(R.ms[i] || 0) }));
+    const { error: aErr } = await sb.rpc('log_activity', { station: sid, items });
+    if (!aErr) { const now = new Date().toISOString(); S.act = [...items.map(x => mapAct({ station_id: sid, task_idx: x.i, task_type: x.type, score: x.score, ms: x.ms, at: now })), ...S.act]; }
+    R.newBadges = coach().badges.filter(b => !before.has(b));
   } catch (e) {
     R.saveErr = /no_child_session/.test(e?.message || '') ? 'Sessiya muddati tugagan: natija saqlanmadi. Qaytadan kiring.' : 'Natijani saqlab boʻlmadi: ' + errText(e);
     if (/no_child_session/.test(e?.message || '')) { S.player = null; savePlayer(); }
@@ -297,9 +365,73 @@ async function childLogin(kid, pin) {
 }
 function afterPick() { if (R && R.step < 0) ACT.next(); else route(true); }
 
+/* ---------- gapiradigan agent: ertak qahramoni bilan suhbat ---------- */
+// Bola mikrofon orqali gapiradi yoki tayyor tugmalarni bosadi; qahramon ovoz chiqarib javob beradi.
+const C = { msgs: [], chips: [], busy: false, err: '', mic: null };
+const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+function chatAllowed() { return aiEnabled && isKid(); }
+function chatCtx() {
+  if (R && (location.hash || '').startsWith('#bekat-')) {
+    const n = (R.st.tasks || []).length;
+    return { station: R.st.id, step: R.step >= 0 && R.step < n ? R.step : null, hero: R.st.hero, title: R.st.title };
+  }
+  return { station: null, step: null, hero: 'aziza', title: '' };
+}
+function defaultChips(ctx) {
+  if (ctx.step != null) return ['Yordam ber', 'Bu qanday cholgʻu?', 'Menga topishmoq ayt'];
+  if (ctx.station) return ['Bu bekat nima haqida?', 'Menga topishmoq ayt', 'Qoʻshiq aytib ber'];
+  return ['Dutor haqida aytib ber', 'Menga topishmoq ayt', 'Alla nima?', 'Qaysi bekatga boray?'];
+}
+function chatModal() {
+  const ctx = chatCtx(), h = HER[ctx.hero]?.n || 'Aziza', chips = C.chips.length ? C.chips : defaultChips(ctx);
+  const greet = `Salom! Men ${h}man. Menga musiqa haqida savol ber yoki pastdagi tugmalardan birini bos!`;
+  modal(`<div class="chat"><div class="chat-h"><div class="mini-hero">${hero(ctx.hero)}</div><div><h2>${esc(h)} bilan suhbat</h2><p class="mut small">${canListen ? 'Mikrofonni bosib gapiring yoki tugmani tanlang.' : 'Tugmani tanlang yoki savolingizni yozing.'}</p></div></div>
+  <div class="chat-log" id="chatLog" aria-live="polite">${[{ role: 'hero', text: greet, hero: ctx.hero }, ...C.msgs].map(m => m.role === 'kid' ? `<div class="cm kid"><span>${esc(m.text)}</span></div>` : `<div class="cm hero"><span class="bubble">${spk(m.text, m.hero)}${esc(m.text)}</span></div>`).join('')}${C.busy ? '<div class="cm hero"><span class="bubble typing" aria-label="Oʻylayapti"><i></i><i></i><i></i></span></div>' : ''}</div>
+  ${C.err ? `<p class="note" role="alert">${esc(C.err)}</p>` : ''}
+  <div class="chips">${chips.map(c => `<button class="btn ghost sm" data-act="chatChip" data-t="${esc(c)}" ${C.busy ? 'disabled' : ''}>${esc(c)}</button>`).join('')}</div>
+  <form id="chatF" class="chat-in">${canListen ? `<button type="button" class="mic ${C.mic ? 'on' : ''}" data-act="chatMic" aria-label="${C.mic ? 'Tinglashni toʻxtatish' : 'Gapirish'}" ${C.busy ? 'disabled' : ''}>${MIC}</button>` : ''}<input name="m" maxlength="300" autocomplete="off" placeholder="${C.mic ? 'Tinglayapman…' : 'Savolingiz…'}" aria-label="Xabar"><button class="btn tq sm" ${C.busy ? 'disabled' : ''}>Yuborish</button></form>
+  <div class="row" style="justify-content:space-between"><span class="mut small">Suhbat tarbiyachingiz va ota-onangizga ham koʻrinadi.</span><button class="btn ghost sm" data-act="chatClose">Yopish</button></div></div>`);
+  const log = $('#chatLog'); if (log) log.scrollTop = log.scrollHeight;
+}
+const chatOpen = () => isModalOpen() && !!$('.chat');
+async function chatSend(text) {
+  text = String(text || '').trim().slice(0, 300);
+  if (!text || C.busy) return;
+  if (C.mic) { C.mic.stop(); C.mic = null; }
+  voice.stop(); stopAll();
+  const ctx = chatCtx(), history = C.msgs.slice(-8).map(m => ({ role: m.role, text: m.text }));
+  C.msgs.push({ role: 'kid', text }); C.busy = true; C.err = ''; C.chips = [];
+  chatModal();
+  try {
+    const r = await callAI('chat', { message: text, station: ctx.station, step: ctx.step, hero: ctx.hero, history });
+    C.msgs.push({ role: 'hero', text: r.text, hero: r.hero || ctx.hero }); C.chips = r.chips || [];
+    if (C.msgs.length > 30) C.msgs = C.msgs.slice(-30);
+    C.busy = false;
+    if (chatOpen()) chatModal();
+    voice.speak(r.text, r.hero || ctx.hero);
+  } catch (e) {
+    C.busy = false; C.err = aiMsg(e);
+    if (chatOpen()) chatModal();
+  }
+}
+
 /* ---------- hodisalar ---------- */
 const ACT = {
   go: b => { location.hash = b.dataset.h; },
+  chat: () => { if (!chatAllowed()) return toast('Suhbat uchun avval guruh kodi bilan kiring.'); C.err = ''; chatModal(); },
+  chatClose: () => { if (C.mic) { C.mic.stop(); C.mic = null; } voice.stop(); close(); },
+  chatChip: b => chatSend(b.dataset.t),
+  chatMic: b => {
+    if (C.mic) { C.mic.stop(); return; }
+    voice.stop(); stopAll(); C.err = '';
+    const inp = $('#chatF input');
+    C.mic = listen({
+      onText: (t, final) => { if (inp && inp.isConnected) inp.value = t; if (final) chatSend(t); },
+      onEnd: err => { const was = C.mic; C.mic = null; if (err) C.err = err; if (chatOpen() && (err || was)) chatModal(); }
+    });
+    if (C.mic) { b.classList.add('on'); b.setAttribute('aria-label', 'Tinglashni toʻxtatish'); if (inp) inp.placeholder = 'Tinglayapman…'; }
+    else if (chatOpen()) chatModal();
+  },
   who: () => { W2.err = ''; whoModal(); },
   print: () => print(),
   setGuest: () => { S.player = 'guest'; savePlayer(); close(); afterPick(); },
@@ -317,28 +449,80 @@ const ACT = {
   pinBack: () => { W2.pin = W2.pin.slice(0, -1); whoModal(); },
   next: () => {
     if (!S.player && R.step < 0) { whoModal(); return; }
-    R.step++; R.sel = new Set(); R.seq = []; R.ans = null; R.revealed = false; R.okR = false; R.tip = null; R.tipBusy = false;
+    R.step++; R.sel = new Set(); R.seq = []; R.ans = null; R.revealed = false; R.okR = false; R.tip = null; R.tipBusy = false; R.t0 = Date.now();
+    const nt = (R.st.tasks || [])[R.step];
+    if (nt?.type === 'match') { R.cards = shuffle([...nt.items, ...nt.items]); R.open = []; R.got = new Set(); R.moves = 0; }
+    if (nt?.type === 'seq') R.heard = false;
     if (R.step === (R.st.tasks || []).length) { finish().then(() => { if (R && R.step >= (R.st.tasks || []).length) vStation(); }); }
     vStation();
   },
   play: b => play(b.dataset.s, b),
+  mFlip: b => {
+    const i = +b.dataset.i, k = R.cards[i];
+    if (R.revealed || R.open.length >= 2 || R.open.includes(i) || R.got.has(k)) return;
+    short(k); R.open.push(i);
+    if (R.open.length === 2) {
+      R.moves++;
+      const [a, c] = R.open.map(x => R.cards[x]);
+      if (a === c) {
+        R.got.add(a); R.open = [];
+        const pairs = new Set(R.cards).size;
+        if (R.got.size === pairs) {
+          markTime(); const f = Math.round(pairs / R.moves * 100) / 100; R.sc[R.step] = f; R.revealed = true;
+          R.fb = f === 1 ? pr() + ' Hamma juftni birinchi urinishda topdingiz!' : `${pr()} Barcha juftlar topildi: ${R.moves} ta urinish.`;
+          setTimeout(() => [79, 84, 88].forEach((m, j) => bell(m, ac().currentTime + 0.05 + j * 0.12, 0.2)), 500);
+        }
+      } else {
+        const r0 = R, st = R.step;
+        setTimeout(() => { if (R === r0 && R.step === st) { R.open = []; vStation(); } }, 1100);
+      }
+    }
+    vStation();
+  },
+  sqPlay: b => {
+    const it = R.st.tasks[R.step].items || [], t0 = ac().currentTime + 0.1;
+    stopAll(); it.forEach((k, i) => short(k, t0 + i * 1.2));
+    b.classList.add('on'); setTimeout(() => b.classList.remove('on'), it.length * 1200);
+    if (!R.heard) { R.heard = true; setTimeout(() => { if (R && !R.revealed) vStation(); }, it.length * 1200); }
+  },
+  sqTap: b => {
+    const it = R.st.tasks[R.step].items || [], k = b.dataset.k;
+    if (R.revealed || R.seq.length >= it.length) return;
+    short(k); R.seq.push(k);
+    if (R.seq.length === it.length) {
+      markTime();
+      const ok = it.filter((x, i) => R.seq[i] === x).length, f = ok / it.length;
+      if (R.sc[R.step] == null) R.sc[R.step] = Math.round(f * 100) / 100;
+      R.okR = f === 1; R.revealed = true;
+      R.fb = f === 1 ? pr() + ' Tartib toʻppa-toʻgʻri!' : `${it.length} tadan ${ok} tasi oʻz joyida. Yana tinglab, qaytadan urinib koʻring!`;
+    }
+    vStation();
+  },
+  sqUndo: () => { R.seq.pop(); vStation(); },
+  sqReset: () => { R.seq = []; R.revealed = false; R.tip = null; vStation(); },
+  tfAns: b => {
+    const t = R.st.tasks[R.step], v = b.dataset.v === '1'; R.ans = v; markTime();
+    const ok = v === t.a; R.sc[R.step] = ok ? 1 : 0;
+    R.fb = ok ? pr() + ' Toʻgʻri topdingiz!' : `Bu gap ${t.a ? 'toʻgʻri' : 'notoʻgʻri'} edi. Endi bilib oldingiz!`;
+    stopAll(); ok ? bell(84, ac().currentTime + 0.02, 0.25) : osc(ac().currentTime + 0.02, 'triangle', 220, 0.01, 0.3, 0.3, 150); vStation();
+  },
   pick: b => { if (R.revealed) return; const i = +b.dataset.i, x = R.st.tasks[R.step].items[i]; play(x.s); R.sel.has(i) ? R.sel.delete(i) : R.sel.add(i); b.classList.toggle('sel'); b.setAttribute('aria-pressed', R.sel.has(i)); },
   sortDone: () => {
     const it = R.st.tasks[R.step].items || []; let ok = 0;
     it.forEach((x, i) => { if (!!x.ok === R.sel.has(i)) ok++; });
-    const f = it.length ? ok / it.length : 1; R.sc[R.step] = f; R.revealed = true;
+    markTime(); const f = it.length ? ok / it.length : 1; R.sc[R.step] = f; R.revealed = true;
     R.fb = f === 1 ? pr() + ' Hammasi toʻgʻri!' : f >= 0.6 ? `Yaxshi! ${it.length} tadan ${ok} tasi toʻgʻri. Yashil chiziqli rasmlarni ham eslab qoling.` : `Xafa boʻlmang! ${it.length} tadan ${ok} tasi toʻgʻri. Keyingisida albatta uddalaysiz.`;
     stopAll(); vStation();
   },
   opt: b => {
-    const t = R.st.tasks[R.step], i = +b.dataset.i; R.ans = i; const ok = i === +t.a; R.sc[R.step] = ok ? 1 : 0;
+    const t = R.st.tasks[R.step], i = +b.dataset.i; R.ans = i; markTime(); const ok = i === +t.a; R.sc[R.step] = ok ? 1 : 0;
     R.fb = ok ? pr() + ' Toʻgʻri javob!' : 'Toʻgʻri javob yashil rangda koʻrsatildi.';
     stopAll(); ok ? bell(84, ac().currentTime + 0.02, 0.25) : osc(ac().currentTime + 0.02, 'triangle', 220, 0.01, 0.3, 0.3, 150); vStation();
   },
   rhy: b => {
     const k = b.dataset.k, P = toks(R.st.tasks[R.step].p), t = ac().currentTime + 0.01;
     (RTOK[k][0] === 'clap' ? clap : stomp)(t, RTOK[k][1]); R.seq.push(k);
-    if (R.seq.length >= P.length) { const ok = R.seq.join() === P.join(); if (R.sc[R.step] == null) R.sc[R.step] = ok ? 1 : 0; R.okR = ok; R.revealed = true; R.fb = ok ? pr() + ' Ritm toʻppa-toʻgʻri!' : 'Biroz farq bor. Yana tinglab, qaytadan urinib koʻring!'; }
+    if (R.seq.length >= P.length) { markTime(); const ok = R.seq.join() === P.join(); if (R.sc[R.step] == null) R.sc[R.step] = ok ? 1 : 0; R.okR = ok; R.revealed = true; R.fb = ok ? pr() + ' Ritm toʻppa-toʻgʻri!' : 'Biroz farq bor. Yana tinglab, qaytadan urinib koʻring!'; }
     vStation();
   },
   rhyPlay: b => { const d = playPattern(R.st.tasks[R.step].p); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), d * 1000); },
@@ -369,7 +553,7 @@ const ACT = {
   heroTip: async () => {
     if (!tipAllowed() || !R || R.tipBusy) return;
     const r0 = R, st = R.st, step = R.step, t = st.tasks[step], live = () => R === r0 && R.step === step;
-    const answer = t.type === 'quiz' ? { ans: R.ans } : t.type === 'sort' ? { sel: [...R.sel] } : { seq: R.seq.slice() };
+    const answer = t.type === 'quiz' || t.type === 'tf' ? { ans: R.ans } : t.type === 'sort' ? { sel: [...R.sel] } : t.type === 'match' ? { moves: R.moves } : { seq: R.seq.slice() };
     R.tip = ''; R.tipBusy = true; vStation();
     try {
       const { text } = await callAI('tip', { station: st.id, step, answer });
@@ -379,6 +563,7 @@ const ACT = {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b, e); });
 document.addEventListener('submit', e => {
+  if (e.target.id === 'chatF') { e.preventDefault(); chatSend(new FormData(e.target).get('m')); return; }
   if (e.target.id !== 'codeF') return;
   e.preventDefault();
   const code = String(new FormData(e.target).get('code') || '').trim().toUpperCase();

@@ -1,15 +1,25 @@
-// Edge Function «ai»: Claude bilan ishlaydigan barcha imkoniyatlar shu yerda.
-//   tip   — ertak qahramoni bolaning javobiga izoh beradi   (bola sessiyasi yoki pedagog)
-//   kid   — bitta bola natijalari tahlili                    (pedagog / admin)
-//   group — guruh boʻyicha umumlashtirilgan xulosa           (pedagog / admin)
-//   gen   — bekat uchun yangi topshiriqlar                   (admin)
-// ANTHROPIC_API_KEY faqat shu yerda (Supabase secrets) saqlanadi va brauzerga hech qachon chiqmaydi.
+// Edge Function «ai»: oʻyindagi barcha AI agentlar shu yerda.
+//   tip     — ertak qahramoni bolaning javobiga izoh beradi           (bola sessiyasi, pedagog, ota-ona)
+//   chat    — gapiradigan agent: qahramon bilan suhbat                (bola sessiyasi, pedagog, ota-ona)
+//   kid     — bitta bola natijalari tahlili                           (pedagog / admin)
+//   group   — guruh boʻyicha umumlashtirilgan xulosa                  (pedagog / admin)
+//   report  — murabbiy agenti: oʻqish jarayoni hisoboti               (pedagog / admin / ota-ona)
+//   gen     — kontent agenti: bekat uchun yangi topshiriqlar          (admin)
+//   station — kontent agenti: butun bekat (hikoya + aralash oʻyinlar) (admin)
+// Qaysi AI ishlashi secrets orqali tanlanadi (universal ulagich): _shared/llm.js ga qarang.
+// Kalitlar faqat serverda saqlanadi va brauzerga hech qachon chiqmaydi.
 // Maʼlumotlar foydalanuvchining oʻz JWT si bilan oʻqiladi, shuning uchun RLS qoidalari amal qiladi.
 import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-import { evalAnswer, genPrompt, groupPrompt, kidPrompt, parseTasks, tipPrompt } from "../_shared/prompts.js";
+import {
+  chatPrompt, cleanKidText, evalAnswer, genPrompt, groupPrompt, kidPrompt, parseChat, parseStation, parseTasks,
+  reportPrompt, stationPrompt, tipPrompt,
+} from "../_shared/prompts.js";
+import { HER, TYPES } from "../_shared/content.js";
+import { coachSummary } from "../_shared/coach.js";
+import { aiConfig, LlmError, openaiChat } from "../_shared/llm.js";
 
-const MODEL = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-opus-5-5";
+const CFG = aiConfig((k) => Deno.env.get(k));
 const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 class HttpError extends Error {
   constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
@@ -17,15 +27,13 @@ class HttpError extends Error {
   }
 }
 
-// ANTHROPIC_API_KEY (va ixtiyoriy ANTHROPIC_BASE_URL) muhit oʻzgaruvchisidan; birinchi soʻrovda yaratiladi
+// Claude: ANTHROPIC_API_KEY (va ixtiyoriy ANTHROPIC_BASE_URL) muhit oʻzgaruvchisidan; birinchi soʻrovda yaratiladi
 let anthropic: Anthropic | null = null;
-function client(): Anthropic {
-  if (!Deno.env.get("ANTHROPIC_API_KEY")) throw new HttpError(500, "ai_not_configured");
-  return (anthropic ??= new Anthropic());
-}
+const claude = () => (anthropic ??= new Anthropic());
 
 type Effort = "low" | "medium" | "high";
-type Prompt = { system: string; user: string };
+type Msg = { role: "user" | "assistant"; content: string };
+type Prompt = { system: string; user?: string; messages?: Msg[] };
 
 function cors(req: Request): Record<string, string> {
   const origin = req.headers.get("Origin") ?? "";
@@ -37,7 +45,6 @@ function cors(req: Request): Record<string, string> {
     "Vary": "Origin",
   };
 }
-
 
 const isUuid = (v: unknown): v is string =>
   typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -59,17 +66,23 @@ const mapResult = (r: Record<string, unknown>) => ({
   best: r.best as number,
   tries: r.tries as number,
   ts: r.ts as number[],
+  hist: (r.hist as { at: number; score: number }[]) ?? [],
+  at: Date.parse(String(r.updated_at ?? "")) || 0,
 });
 
+// Tanlangan AI ga bitta soʻrov. Javob — oddiy matn.
 async function ask(p: Prompt, effort: Effort, maxTokens: number): Promise<string> {
-  const msg = await client().beta.messages.create({
-    model: MODEL,
+  if (!CFG) throw new HttpError(500, "ai_not_configured");
+  const messages: Msg[] = p.messages ?? [{ role: "user", content: p.user ?? "" }];
+  if (CFG.provider !== "anthropic") return await openaiChat(CFG, { system: p.system, messages, maxTokens });
+  const msg = await claude().beta.messages.create({
+    model: CFG.model,
     max_tokens: maxTokens,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort },
     system: p.system,
-    messages: [{ role: "user", content: p.user }],
+    messages,
   });
   if (msg.stop_reason === "refusal") throw new HttpError(422, "refused");
   const text = msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
@@ -94,6 +107,7 @@ Deno.serve(async (req) => {
     } catch {
       throw new HttpError(400, "bad_json");
     }
+    if (!CFG) throw new HttpError(500, "ai_not_configured");
 
     const db = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -123,6 +137,27 @@ Deno.serve(async (req) => {
         return reply(200, { text, score: evalAnswer(t, answer).score });
       }
 
+      case "chat": {
+        const message = cleanKidText(body.message);
+        if (!message) throw new HttpError(400, "empty");
+        let station = null, task = null;
+        if (body.station != null) {
+          const { data: st } = await db.from("stations").select("id,title,hero,speech,tasks").eq("id", String(body.station).slice(0, 40)).maybeSingle();
+          station = st;
+          const step = Number(body.step);
+          if (st && Array.isArray(st.tasks) && Number.isInteger(step) && step >= 0) task = st.tasks[step] ?? null;
+        }
+        const hero = station?.hero ?? (HER[String(body.hero) as keyof typeof HER] ? String(body.hero) : "aziza");
+        const history = (Array.isArray(body.history) ? body.history : []).slice(-8)
+          .filter((m): m is { role: string; text: string } => !!m && typeof m === "object" && typeof (m as { text?: unknown }).text === "string")
+          .map((m) => ({ role: m.role === "hero" ? "hero" : "kid", text: m.text }));
+        const p = chatPrompt({ hero, station, task, history, message });
+        const out = parseChat(await ask(p, "low", 3000));
+        // Bolaning suhbati pedagog va ota-onaga koʻrinadi (60 kun saqlanadi)
+        if (quota.student) await db.rpc("chat_log_add", { hero, kid_text: message, hero_text: out.text });
+        return reply(200, { ...out, hero });
+      }
+
       case "kid": {
         if (!staff) throw new HttpError(403, "forbidden");
         if (!isUuid(body.student)) throw new HttpError(400, "bad_student");
@@ -134,6 +169,26 @@ Deno.serve(async (req) => {
         ]);
         const assess = body.assess ? cleanAssess(body.assess) : cleanAssess(s.assess);
         const text = await ask(kidPrompt(stations ?? [], (res ?? []).map(mapResult), assess), "medium", 8000);
+        return reply(200, { text });
+      }
+
+      case "report": {
+        if (!staff && role !== "parent") throw new HttpError(403, "forbidden");
+        if (!isUuid(body.student)) throw new HttpError(400, "bad_student");
+        const { data: s } = await db.from("students").select("id").eq("id", body.student).maybeSingle();
+        if (!s) throw new HttpError(404, "not_found"); // RLS: faqat oʻz bolasi yoki farzandi
+        const [{ data: stations }, { data: res }, { data: act }] = await Promise.all([
+          db.from("stations").select("id,title,tasks").eq("active", true).order("ord"),
+          db.from("results").select("student_id,station_id,score,best,tries,ts,hist,updated_at").eq("student_id", s.id),
+          db.from("activity").select("station_id,task_idx,task_type,score,ms,at").eq("student_id", s.id).order("at", { ascending: false }).limit(1000),
+        ]);
+        const sum = coachSummary({
+          stations: stations ?? [],
+          results: (res ?? []).map(mapResult),
+          activity: (act ?? []).map((a) => ({ station: a.station_id, i: a.task_idx, type: a.task_type, score: Number(a.score), ms: a.ms, at: Date.parse(a.at) })),
+        });
+        const audience = role === "parent" || body.audience === "parent" ? "parent" : "teacher";
+        const text = await ask(reportPrompt(sum, audience, stations ?? []), "medium", 8000);
         return reply(200, { text });
       }
 
@@ -161,7 +216,7 @@ Deno.serve(async (req) => {
 
       case "gen": {
         if (role !== "admin") throw new HttpError(403, "forbidden");
-        const type = ["quiz", "sort", "rhythm"].includes(String(body.type)) ? String(body.type) : "quiz";
+        const type = String(body.type) in TYPES ? String(body.type) : "quiz";
         const n = Math.min(5, Math.max(1, Math.round(Number(body.n) || 3)));
         const topic = String(body.topic ?? "").trim().slice(0, 500);
         const tasks = parseTasks(await ask(genPrompt(topic, type, n), "medium", 12000), type, n);
@@ -169,11 +224,26 @@ Deno.serve(async (req) => {
         return reply(200, { tasks });
       }
 
+      case "station": {
+        if (role !== "admin") throw new HttpError(403, "forbidden");
+        const n = Math.min(8, Math.max(2, Math.round(Number(body.n) || 5)));
+        const topic = String(body.topic ?? "").trim().slice(0, 500);
+        const types = (Array.isArray(body.types) ? body.types : []).map(String).filter((t) => t in TYPES);
+        const station = parseStation(await ask(stationPrompt(topic, n, types.length ? types : Object.keys(TYPES)), "medium", 16000), n);
+        if (!station) throw new HttpError(502, "invalid_json");
+        return reply(200, { station });
+      }
+
       default:
         throw new HttpError(400, "bad_kind");
     }
   } catch (e) {
     if (e instanceof HttpError) return reply(e.status, { error: e.code, ...e.extra });
+    if (e instanceof LlmError) {
+      console.error("AI xatosi:", CFG?.provider, e.code, e.status, e.detail);
+      const st = ({ busy: 503, ai_not_configured: 500, refused: 422, empty: 502, ai_error: 502 } as Record<string, number>)[e.code] ?? 502;
+      return reply(st, { error: e.code === "empty" ? "ai_error" : e.code });
+    }
     if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.OverloadedError) return reply(503, { error: "busy" });
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
       console.error("Anthropic kaliti ishlamadi:", e.status);

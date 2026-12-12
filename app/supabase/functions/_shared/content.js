@@ -78,8 +78,33 @@ export const DEF = [
       { type: 'quiz', q: 'Bu qaysi cholgʻu?', s: 'doira', opts: ['Doira', 'Qoʻngʻiroqcha', 'Rubob'], icons: ['doira', 'qongiroq', 'rubob'], a: 0 },
       { type: 'quiz', q: 'Bu-chi?', s: 'karnay', opts: ['Nay', 'Dutor', 'Karnay'], icons: ['nay', 'dutor', 'karnay'], a: 2 },
       { type: 'quiz', q: 'Tinglang, qaysi cholgʻu?', s: 'dutor', opts: ['Dutor', 'Doira', 'Karnay'], icons: ['dutor', 'doira', 'karnay'], a: 0 }
+    ] },
+  { id: 'xotira', ord: 6, title: 'Xotira bogʻi', hero: 'aziza', icon: 'qongiroq', color: '#e94f8a', active: true,
+    speech: ['Salom! Men yana Azizaman. Bu sehrli bogʻda cholgʻular yashirinib olgan.', 'Ularning ovozini yaxshi eslab qolsangiz, hammasini topamiz!'],
+    tasks: [
+      { type: 'match', q: 'Ovozi bir xil kartochkalarni top', items: ['dutor', 'doira', 'nay'] },
+      { type: 'seq', q: 'Cholgʻular qaysi tartibda chaldi?', items: ['doira', 'nay', 'dutor'] },
+      { type: 'tf', q: 'Tinglang! Bu karnay ovozi.', a: true, s: 'karnay' },
+      { type: 'tf', q: 'Alla — bu quvnoq raqs kuyi.', a: false, c: 'c3' },
+      { type: 'match', q: 'Endi toʻrtta juftni top', items: ['rubob', 'karnay', 'qongiroq', 'doira'] }
     ] }
 ];
+
+// Topshiriq turlari (oʻyin shablonlari). Yangi tur qoʻshilsa: cleanTask, taskSpeech, prompts.js (evalAnswer, SHAPE),
+// oʻyin (src/game/main.js) va muharrir (src/admin/main.js) ham yangilanadi.
+export const TYPES = {
+  quiz: 'Savol (variantli)',
+  sort: 'Tovush saralash',
+  rhythm: 'Ritm',
+  match: 'Xotira oʻyini (juftini top)',
+  seq: 'Tovushlar ketma-ketligi',
+  tf: 'Toʻgʻri yoki notoʻgʻri'
+};
+// Cholgʻu tovushlari (xotira va ketma-ketlik oʻyinlari uchun rasmi bor tovushlar)
+export const INSTR = ['dutor', 'rubob', 'doira', 'nay', 'karnay', 'qongiroq'];
+// Bekat belgilari (src/lib/art.js dagi IC kalitlari bilan bir xil)
+export const ICONS = ['nota', 'sandiq', 'tarvuz', 'dutor', 'rubob', 'doira', 'nay', 'karnay', 'qongiroq', 'eshak', 'ari', 'mashina', 'ketmon', 'yomgir'];
+export const COLORS = ['#e0a419', '#0f8b8d', '#d7263d', '#3a9d4a', '#2f5fb3', '#e94f8a', '#8a4b20'];
 
 // Topshiriqni bola uchun ovoz chiqarib oʻqiladigan matnga aylantirish
 export function taskSpeech(t) {
@@ -87,11 +112,32 @@ export function taskSpeech(t) {
   const q = t.q || '';
   if (t.type === 'quiz') return q + ' ' + (t.opts || []).map((o, i) => `${ORD[i] || i + 1}: ${o}.`).join(' ');
   if (t.type === 'sort') return q + '. Rasmlar: ' + (t.items || []).map(x => x.l).join(', ') + '.';
+  if (t.type === 'match') return q + '. Kartochkalarni bosing, ovozi bir xil boʻlgan juftlarni toping.';
+  if (t.type === 'seq') return q + '. Avval tovushlarni tinglang, soʻng xuddi shu tartibda bosing.';
+  if (t.type === 'tf') return q + ' Toʻgʻrimi yoki notoʻgʻrimi?';
   return q + '. Avval naqshni tinglang, soʻng takrorlang.';
+}
+
+// Topshiriq qaysi etnomadaniy mezonni (CRIT) rivojlantiradi. Topshiriqda "c" boʻlsa, oʻsha ustun.
+const MOOD = ['alla', 'raqs', 'tantana'], STYLE = ['xalq', 'zamonaviy'];
+export function taskCrit(t) {
+  if (!t) return 'c5';
+  if (/^c[1-5]$/.test(t.c || '')) return t.c;
+  if (t.type === 'rhythm') return 'c4';
+  if (t.type === 'sort' || t.type === 'match' || t.type === 'seq') return 'c1';
+  if (MOOD.includes(t.s)) return 'c3';
+  if (STYLE.includes(t.s)) return 'c2';
+  if (INSTR.includes(t.s)) return 'c1';
+  return 'c5';
 }
 
 // Topshiriqni tekshirish va tozalash (muharrir va AI generatori uchun umumiy)
 export function cleanTask(x, type = x && x.type) {
+  const t = cleanTask0(x, type);
+  if (t && /^c[1-5]$/.test(x.c || '')) t.c = x.c;
+  return t;
+}
+function cleanTask0(x, type) {
   if (!x || typeof x !== 'object') return null;
   const str = v => String(v ?? '').trim().slice(0, 200), q = str(x.q);
   if (!q) return null;
@@ -113,6 +159,21 @@ export function cleanTask(x, type = x && x.type) {
   if (type === 'rhythm') {
     const p = toks(x.p).slice(0, 8).join(' ');
     return p ? { type: 'rhythm', q, p } : null;
+  }
+  if (type === 'match') {
+    // takrorlanmaydigan 2–6 ta cholgʻu: har biridan 2 tadan kartochka
+    const items = [...new Set((Array.isArray(x.items) ? x.items : []).map(String).filter(k => INSTR.includes(k)))].slice(0, 6);
+    return items.length >= 2 ? { type: 'match', q, items } : null;
+  }
+  if (type === 'seq') {
+    const items = [...new Set((Array.isArray(x.items) ? x.items : []).map(String).filter(k => INSTR.includes(k)))].slice(0, 5);
+    return items.length >= 2 ? { type: 'seq', q, items } : null;
+  }
+  if (type === 'tf') {
+    if (typeof x.a !== 'boolean') return null;
+    const t = { type: 'tf', q, a: x.a };
+    if (SND[x.s]) t.s = x.s;
+    return t;
   }
   return null;
 }

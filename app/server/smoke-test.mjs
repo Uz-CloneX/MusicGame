@@ -48,6 +48,9 @@ try {
   ok(must(await C.rpc('child_login', { code: g.join_code, student: kid.id, pin: '0123' }), 'pin').ok, 'toʻgʻri parol bilan kirdi');
   const r = must(await C.rpc('submit_result', { station: 'zumrad', score: 80, task_scores: [1, 1, 0, 1, 1] }), 'natija');
   ok(r.best === 80, 'natija saqlandi');
+  const la = must(await C.rpc('log_activity', { station: 'xotira', items: [{ i: 0, type: 'match', score: 1, ms: 4200 }, { i: 1, type: 'seq', score: 0.5, ms: 9000 }] }), 'urinishlar jurnali');
+  ok(la === 2, 'murabbiy: urinishlar jurnaliga 2 ta yozuv tushdi');
+  ok(must(await C.from('stations').select('id').eq('id', 'xotira'), 'bekat').length === 1, 'yangi "Xotira bogʻi" bekati bor');
   ok(!!(await C.from('results').insert({ student_id: kid.id, station_id: 'xazina', score: 100, best: 100 })).error, 'bola natijani toʻgʻridan-toʻgʻri yoza olmaydi');
 
   const parent = await signUp(P, 'parent', 'Sinov ota-ona');
@@ -55,15 +58,20 @@ try {
   ok(must(await P.rpc('link_parent', { code }), 'link').ok, 'ota-ona kod bilan ulandi');
   const pr = must(await P.from('results').select('station_id, best'), 'ota-ona natijalari');
   ok(pr.length === 1 && pr[0].best === 80, 'ota-ona farzand natijasini koʻradi');
+  ok(must(await P.from('activity').select('task_type'), 'ota-ona faolligi').length === 2, 'ota-ona farzand faolligini koʻradi');
 
   await signUp(X, 'parent', 'Begona');
   ok(must(await X.from('students').select('id'), 'begona').length === 0, 'begona ota-ona hech kimni koʻrmaydi');
   ok(must(await X.from('results').select('*'), 'begona').length === 0, 'begona natijalarni koʻrmaydi');
+  ok(must(await X.from('activity').select('*'), 'begona').length === 0, 'begona faollikni koʻrmaydi');
   ok(!!(await X.from('students').select('pin_hash')).error, 'PIN xeshi hech kimga koʻrinmaydi');
 
   const ai = await T.functions.invoke('ai', { body: { kind: 'group' } });
   let code2 = ''; try { code2 = (await ai.error?.context?.json())?.error; } catch { /* */ }
-  ok(ai.data?.text || code2 === 'ai_not_configured', `Claude funksiyasi javob beradi (${ai.data?.text ? 'matn keldi' : code2})`);
+  ok(ai.data?.text || code2 === 'ai_not_configured', `AI funksiyasi javob beradi (${ai.data?.text ? 'matn keldi' : code2})`);
+  const ch = await C.functions.invoke('ai', { body: { kind: 'chat', hero: 'aziza', message: 'Salom!' } });
+  let code3 = ''; try { code3 = (await ch.error?.context?.json())?.error; } catch { /* */ }
+  ok(ch.data?.text || code3 === 'ai_not_configured', `suhbat agenti javob beradi (${ch.data?.text ? 'matn keldi' : code3})`);
   console.log('\nHAMMASI ISHLAYAPTI');
 } finally {
   if (emails.length) {

@@ -5,16 +5,17 @@
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
 import { $, esc, modal, close, ask, toast, page, errText, fdt, fdShort, p2, downloadCsv } from '../lib/util.js';
-import { SND, HER, CRIT, LV, DEF, WELCOME, starsOf, AVATARS, PIN_ICONS, toks, RTOK, cleanTask } from '../lib/content.js';
+import { SND, HER, CRIT, LV, DEF, WELCOME, starsOf, AVATARS, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit } from '../lib/content.js';
 import { IC, icon, STAR, LOGO } from '../lib/art.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
+import { coachSummary, alertsFor, autoLevel, BADGE } from '../lib/coach.js';
 
 const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
 const HOME_TAB = MODE === 'admin' ? 'foydalanuvchilar' : 'stat';
 const S = {
-  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {},
+  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {}, act: [], chats: [],
   tab: 'stat', gf: '', ai: { g: '', gKey: null, gBusy: false }, loadedAt: 0
 };
 let E = null, GEN = [];
@@ -29,11 +30,18 @@ async function load() {
     sb.from('results').select('*'),
     sb.from('student_parents').select('student_id, parent_id, profiles(full_name)')
   ];
+  // murabbiy maʼlumotlari (agentlar migratsiyasi qoʻllanmagan boʻlsa — boʻsh)
+  const extra = Promise.all([
+    sb.from('activity').select('student_id, station_id, task_idx, task_type, score, ms, at').order('at', { ascending: false }).limit(20000),
+    sb.from('chat_log').select('student_id, hero, kid_text, hero_text, at').order('at', { ascending: false }).limit(300)
+  ]);
   if (isAdmin()) q.push(loadSettings(), sb.rpc('admin_list_users'));
-  const [st, g, s, r, sp, set, users] = await Promise.all(q);
+  const [[st, g, s, r, sp, set, users], [act, chats]] = await Promise.all([Promise.all(q), extra]);
   for (const x of [g, s, r, sp, users]) if (x?.error) throw x.error;
   S.stations = st; S.groups = g.data || []; S.students = s.data || []; S.results = (r.data || []).map(mapResult);
   S.parents = sp.data || [];
+  S.act = (act.data || []).map(a => ({ student: a.student_id, station: a.station_id, i: a.task_idx, type: a.task_type, score: Number(a.score), ms: a.ms, at: Date.parse(a.at) }));
+  S.chats = chats.data || [];
   if (isAdmin()) { S.set = set || {}; S.users = users.data || []; }
   S.loadedAt = Date.now();
 }
@@ -52,7 +60,7 @@ function levelOf(a) { const v = Object.values(a || {}).map(Number).filter(Boolea
 
 /* ---------- qobiq ---------- */
 const TABS = () => {
-  const work = [['stat', 'Statistika'], ['nazorat', 'Nazorat'], ['guruhlar', 'Guruhlar va bolalar'], ['baho', 'Baholash']];
+  const work = [['stat', 'Statistika'], ['nazorat', 'Nazorat'], ['murabbiy', 'Murabbiy'], ['guruhlar', 'Guruhlar va bolalar'], ['baho', 'Baholash']];
   const adm = isAdmin() ? [['foydalanuvchilar', 'Foydalanuvchilar'], ['bekatlar', 'Bekatlar'], ['sozlamalar', 'Sozlamalar']] : [];
   // administrator sahifasida boshqaruv boʻlimlari birinchi turadi
   return [...(MODE === 'admin' ? [...adm, ...work] : [...work, ...adm]), ['profil', 'Profil']];
@@ -61,7 +69,7 @@ function render() {
   const T = TABS(), tabs = Object.fromEntries(T);
   if (!tabs[S.tab]) S.tab = HOME_TAB;
   const pend = S.users.filter(u => u.status === 'pending').length;
-  const body = E ? vEditor() : { stat: aStat, nazorat: aMonitor, guruhlar: aGroups, baho: aJournal, foydalanuvchilar: aUsers, bekatlar: aStations, sozlamalar: aSettings, profil: aProfile }[S.tab]();
+  const body = E ? vEditor() : { stat: aStat, nazorat: aMonitor, murabbiy: aCoach, guruhlar: aGroups, baho: aJournal, foydalanuvchilar: aUsers, bekatlar: aStations, sozlamalar: aSettings, profil: aProfile }[S.tab]();
   root.innerHTML = `<div class="adm-shell"><aside class="side"><div class="slogo">${LOGO.replace('<svg ', '<svg width="40" height="40" ')}<span>${isAdmin() ? 'Administrator' : 'Pedagog paneli'}<small>${esc(S.prof.full_name)}</small></span></div>
   <nav aria-label="Panel boʻlimlari">${T.map(([k, n]) => `<a href="#${k}" ${k === S.tab ? 'aria-current="page"' : ''}>${n}${k === 'foydalanuvchilar' && pend ? ` <span class="badge">${pend}</span>` : ''}</a>`).join('')}</nav>
   <a class="back" href="${page('')}">← Oʻyinga oʻtish</a></aside>
@@ -90,7 +98,7 @@ function aStat() {
   const G = S.groups.map(g => { const k = S.students.filter(s => s.group_id === g.id), pl = k.filter(s => L.some(x => resOf(s.id, x.id))); return { g: g.name, n: k.length, pl: pl.length, avg: pl.length ? Math.round(pl.reduce((a, s) => a + avgOf(s.id), 0) / pl.length) : 0, full: k.filter(s => L.every(x => resOf(s.id, x.id))).length }; });
   const asd = K.filter(s => levelOf(s.assess));
   const A = S.ai, key = gfil();
-  const aiCard = aiEnabled ? `<div class="card" style="margin-bottom:16px;display:grid;gap:10px"><div class="row" style="justify-content:space-between"><h3>Claude xulosasi</h3><button class="btn ai-b sm" data-act="aiGroup" ${A.gBusy ? 'disabled' : ''}>✨ ${key ? 'Guruh' : 'Barcha guruhlar'} boʻyicha xulosa</button></div><div class="aibox" id="aiG" ${A.g && A.gKey === key ? '' : 'hidden'}>${esc(A.g)}</div><p class="mut small" style="margin:0">Claude'ga faqat umumlashtirilgan raqamlar yuboriladi, bolalarning ismlari emas.</p></div>` : '';
+  const aiCard = aiEnabled ? `<div class="card" style="margin-bottom:16px;display:grid;gap:10px"><div class="row" style="justify-content:space-between"><h3>AI xulosasi</h3><button class="btn ai-b sm" data-act="aiGroup" ${A.gBusy ? 'disabled' : ''}>✨ ${key ? 'Guruh' : 'Barcha guruhlar'} boʻyicha xulosa</button></div><div class="aibox" id="aiG" ${A.g && A.gKey === key ? '' : 'hidden'}>${esc(A.g)}</div><p class="mut small" style="margin:0">AI ga faqat umumlashtirilgan raqamlar yuboriladi, bolalarning ismlari emas.</p></div>` : '';
   return gsel() + aiCard + `<div class="kpis"><div class="kpi"><b>${K.length}</b>bola roʻyxatda</div><div class="kpi"><b>${played.length}</b>oʻynagan</div><div class="kpi"><b>${full}</b>barcha bekatni tugatgan</div><div class="kpi"><b>${tries}</b>jami urinish</div><div class="kpi"><b>${avg}%</b>oʻrtacha natija</div><div class="kpi"><b>${asd.length}</b>pedagog baholagan</div></div>
   <div class="panels"><div class="card"><h3>Bekatlar boʻyicha oʻrtacha natija</h3><p class="mut small">Har bekatdagi eng yaxshi natijalarning oʻrtachasi</p>${hbars(perSt)}</div>
   <div class="card"><h3>Eng qiyin topshiriqlar</h3><p class="mut small">Toʻgʻri bajarilish ulushi eng past boʻlgan 6 ta topshiriq</p>${hbars(tk.slice(0, 6))}</div>
@@ -109,6 +117,45 @@ function aMonitor() {
   const rows = K.map(s => ({ s, n: L.filter(x => resOf(s.id, x.id)).length, t: last(s.id) })).sort((a, b) => b.t - a.t);
   return gsel() + `<div class="panels"><div class="card"><h3>Soʻnggi faollik</h3><div class="feed">${feed.slice(0, 30).map(f => `<div class="fi"><span class="mut small">${fdShort(f.at)}</span><span><b>${esc(nm(f.s))}</b> — «${esc(tt(f.st))}»</span><span class="fs">${[1, 2, 3].map(k => STAR(k <= starsOf(f.score))).join('')}<b>${f.score}%</b></span></div>`).join('') || '<p class="mut">Hali hech kim oʻynamagan.</p>'}</div></div>
   <div class="card"><h3>Bolalar jarayoni</h3><p class="mut small">Nechta bekat oʻtilgani va oxirgi faollik</p><div class="hb">${rows.map(x => `<div class="hbr"><span class="hbl">${esc(x.s.name)}<small>${x.t ? fdShort(x.t) : 'hali boshlamagan'}</small></span><span class="hbt"><i style="width:${L.length ? x.n / L.length * 100 : 0}%"></i></span><b class="hbv">${x.n}/${L.length}</b></div>`).join('') || '<p class="mut">Bolalar roʻyxati boʻsh.</p>'}</div></div></div>`;
+}
+
+/* ---------- murabbiy agenti: oʻqish jarayoni nazorati ---------- */
+const coachOf = sid => coachSummary({ stations: active(), results: S.results.filter(r => r.student === sid), activity: S.act.filter(a => a.student === sid) });
+const LVL_CLS = { warn: 'l1', info: 'l2', good: 'l3' };
+const skillCell = v => (v == null ? '<span class="mut small">—</span>' : `<span class="lvl l${autoLevel(v)}">${v}%</span>`);
+function weekly(list) {
+  // Mezonlar boʻyicha haftalik oʻrtacha (oxirgi 8 hafta) — tadqiqot dinamikasi uchun
+  const ids = new Set(list.map(s => s.id)), byId = Object.fromEntries(S.stations.map(s => [s.id, s]));
+  const W = 7 * 86400000, now = Date.now(), weeks = Array.from({ length: 8 }, (_, i) => now - (8 - i) * W);
+  const cell = {};
+  S.act.forEach(a => {
+    if (!ids.has(a.student)) return;
+    const w = Math.floor((a.at - (now - 8 * W)) / W); if (w < 0 || w > 7) return;
+    const c = taskCrit(byId[a.station]?.tasks?.[a.i] || { type: a.type });
+    (cell[c + w] ??= []).push(a.score);
+  });
+  const v = (c, w) => { const x = cell[c + w]; return x ? Math.round(x.reduce((p, q) => p + q, 0) / x.length * 100) : null; };
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Mezon</th>${weeks.map(t => { const d = new Date(t); return `<th>${p2(d.getDate())}.${p2(d.getMonth() + 1)}</th>`; }).join('')}</tr></thead><tbody>${CRIT.map(([k, n]) => `<tr><td>${esc(n)}</td>${weeks.map((_, w) => `<td class="n">${v(k, w) ?? '—'}${v(k, w) != null ? '%' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function aCoach() {
+  const K = kids(), rows = K.map(s => ({ s, c: coachOf(s.id) })).map(x => ({ ...x, al: alertsFor(x.c) }));
+  rows.sort((a, b) => b.al.filter(x => x.level === 'warn').length - a.al.filter(x => x.level === 'warn').length || (b.c.lastAt || 0) - (a.c.lastAt || 0));
+  const warn = rows.filter(x => x.al.some(a => a.level === 'warn'));
+  const ids = new Set(K.map(s => s.id)), nm = id => S.students.find(s => s.id === id)?.name || '—';
+  const chats = S.chats.filter(c => ids.has(c.student_id)).slice(0, 40);
+  const mins = Math.round(rows.reduce((a, x) => a + x.c.timeMs, 0) / 60000);
+  return gsel() + `<p class="mut">Murabbiy agenti har bir bolaning faolligini, koʻnikmalarini va motivatsiyasini kuzatadi. Ogohlantirishlar avtomatik hisoblanadi; AI hisobot ixtiyoriy.</p>
+  <div class="kpis"><div class="kpi"><b>${warn.length}</b>eʼtibor talab qiladi</div><div class="kpi"><b>${rows.filter(x => x.c.streak >= 2).length}</b>muntazam oʻynayapti</div><div class="kpi"><b>${rows.filter(x => x.c.today > 0).length}</b>bugun faol</div><div class="kpi"><b>${mins}</b>daqiqa jami oʻyin vaqti</div></div>
+  <div class="card" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3>Bolalar jarayoni</h3><button class="btn ghost sm" data-act="actCsv">Urinishlar jurnali (CSV)</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Bola</th><th>Holat</th><th>Seriya</th><th>Bekat</th>${CRIT.map(([k], i) => `<th title="${esc(CRIT[i][1])}">M${i + 1}</th>`).join('')}<th>Nishonlar</th><th></th></tr></thead><tbody>
+  ${rows.map(({ s, c, al }) => `<tr><td><b>${esc(s.name)}</b><div class="mut small">${c.lastAt ? 'oxirgi: ' + fdShort(c.lastAt) : 'hali oʻynamagan'}</div></td>
+  <td>${al.map(a => `<span class="lvl ${LVL_CLS[a.level]}" style="margin:2px">${esc(a.text)}</span>`).join('') || '<span class="mut small">meʼyorda</span>'}</td>
+  <td class="n">${c.streak} kun</td><td class="n">${c.done}/${c.total}</td>${CRIT.map(([k]) => `<td class="n">${skillCell(c.skills[k].v)}</td>`).join('')}
+  <td class="n" title="${esc(c.badges.map(b => BADGE[b]?.n).join(', '))}">${c.badges.length}</td>
+  <td>${aiEnabled ? `<button class="btn ai-b sm" data-act="aiReport" data-id="${esc(s.id)}">✨ Hisobot</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="${CRIT.length + 6}" class="mut">Bolalar roʻyxati boʻsh.</td></tr>`}
+  </tbody></table></div><p class="mut small">M1–M5 — etnomadaniy mezonlar (${CRIT.map(([, n], i) => `M${i + 1}: ${n.toLowerCase()}`).join('; ')}). Foiz — oʻyindagi topshiriqlar natijasi; rang — tavsiya etilgan daraja.</p></div>
+  <div class="card" style="margin-top:16px"><h3>Mezonlar dinamikasi: oxirgi 8 hafta</h3><p class="mut small">Har hafta bajarilgan topshiriqlarning oʻrtacha toʻgʻriligi. Tadqiqotning aniqlovchi va nazorat bosqichlarini solishtirish uchun.</p>${weekly(K)}</div>
+  <div class="card" style="margin-top:16px"><h3>Ertak qahramoni bilan suhbatlar</h3><p class="mut small">Gapiradigan agent bilan soʻnggi suhbatlar (60 kun saqlanadi).</p><div class="feed">${chats.map(c => `<div class="fi chatrow"><span class="mut small">${fdShort(c.at)}</span><span><b>${esc(nm(c.student_id))}:</b> ${esc(c.kid_text)}<br><span class="mut">${esc(HER[c.hero]?.n || c.hero)}:</span> ${esc(c.hero_text)}</span></div>`).join('') || '<p class="mut">Hali suhbat yoʻq.</p>'}</div></div>`;
 }
 
 /* ---------- guruhlar va bolalar ---------- */
@@ -159,8 +206,8 @@ function assessModal(id) {
   const s = S.students.find(x => x.id === id); if (!s) return;
   const a = s.assess || {}, av = avgOf(id), sug = av >= 80 ? 3 : av >= 50 ? 2 : av > 0 ? 1 : 0;
   modal(`<h2>${esc(s.name)}</h2><p class="mut">Oʻyin natijasi: <b>${av}%</b>${sug ? ` — tavsiya etilgan daraja: <b>${LV[sug]}</b>` : ''}</p>
-  ${CRIT.map(([k, n]) => `<label class="f">${n}<select data-c="${k}"><option value="">— tanlang —</option>${[1, 2, 3].map(v => `<option value="${v}" ${+a[k] === v ? 'selected' : ''}>${LV[v]}</option>`).join('')}</select></label>`).join('')}
-  ${aiEnabled ? `<div class="ai"><div class="row"><button class="btn ai-b sm" data-act="aiKid" data-id="${esc(id)}">✨ Claude tahlili</button><span class="mut small">Claude'ga natijalar va baholar yuboriladi, bolaning ismi emas.</span></div><div class="aibox" id="aiOut" hidden></div><div><button class="btn ghost sm" id="aiUse" data-act="aiUse" hidden>Izohga qoʻshish</button></div></div>` : ''}
+  ${CRIT.map(([k, n]) => { const sk = coachOf(id).skills[k]; return `<label class="f">${n}${sk.v != null ? ` <span class="mut small">(oʻyinda ${sk.v}% — tavsiya: ${LV[autoLevel(sk.v)]})</span>` : ''}<select data-c="${k}"><option value="">— tanlang —</option>${[1, 2, 3].map(v => `<option value="${v}" ${+a[k] === v ? 'selected' : ''}>${LV[v]}</option>`).join('')}</select></label>`; }).join('')}
+  ${aiEnabled ? `<div class="ai"><div class="row"><button class="btn ai-b sm" data-act="aiKid" data-id="${esc(id)}">✨ AI tahlili</button><span class="mut small">AI ga natijalar va baholar yuboriladi, bolaning ismi emas.</span></div><div class="aibox" id="aiOut" hidden></div><div><button class="btn ghost sm" id="aiUse" data-act="aiUse" hidden>Izohga qoʻshish</button></div></div>` : ''}
   <label class="f">Izoh (ota-onaga ham koʻrinadi)<textarea id="anote" maxlength="4000">${esc(s.note || '')}</textarea></label>${s.assessed_at ? `<p class="mut small">Oxirgi baholash: ${fdt(s.assessed_at)}</p>` : ''}<div class="row"><button class="btn tq" data-act="assessSave" data-id="${esc(id)}">Saqlash</button><button class="btn ghost" data-act="close">Yopish</button></div>`);
 }
 const readAssess = () => { const a = {}; document.querySelectorAll('.modal select[data-c]').forEach(x => { if (x.value) a[x.dataset.c] = +x.value; }); return a; };
@@ -182,16 +229,17 @@ function aUsers() {
 /* ---------- administrator: bekatlar ---------- */
 function aStations() {
   const L = allSt();
-  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="mut">Bekatlarni qoʻshing, tartibini oʻzgartiring, yashiring yoki tahrirlang. Oʻyinda faqat «faol» bekatlar koʻrinadi.</p><button class="btn tq" data-act="stNew">+ Yangi bekat</button></div>
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="mut">Bekatlarni qoʻshing, tartibini oʻzgartiring, yashiring yoki tahrirlang. Oʻyinda faqat «faol» bekatlar koʻrinadi.</p><div class="row">${aiEnabled ? '<button class="btn ai-b" data-act="stAiOpen">✨ AI bilan bekat yaratish</button>' : ''}<button class="btn tq" data-act="stNew">+ Yangi bekat</button></div></div>
   <div class="sl">${L.map((s, i, a) => `<div class="si ${s.active === false ? 'off' : ''}"><span class="dot" style="--c:${esc(s.color)}">${icon(IC[s.icon] ? s.icon : 'nota', '')}</span><div class="grow"><b>${i + 1}. ${esc(s.title)}</b><div class="mut small">${(s.tasks || []).length} ta topshiriq · ${esc(HER[s.hero]?.n || '')} ${s.active === false ? '· yashirin' : ''}</div></div>
   <button class="btn ghost sm" data-act="stMove" data-id="${esc(s.id)}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Yuqoriga">↑</button><button class="btn ghost sm" data-act="stMove" data-id="${esc(s.id)}" data-d="1" ${i < a.length - 1 ? '' : 'disabled'} aria-label="Pastga">↓</button>
   <button class="btn ghost sm" data-act="stToggle" data-id="${esc(s.id)}">${s.active === false ? 'Faollashtirish' : 'Yashirish'}</button><button class="btn sm" data-act="stEdit" data-id="${esc(s.id)}">Tahrirlash</button><button class="btn pom sm" data-act="stDel" data-id="${esc(s.id)}">Oʻchirish</button></div>`).join('') || '<p class="note">Bekatlar yoʻq. «Sozlamalar» boʻlimida namunaviy bekatlarni tiklang.</p>'}</div>`;
 }
 const opt = (obj, v) => Object.entries(obj).map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
-const TT = { sort: 'Tovush saralash', quiz: 'Savol (variantli)', rhythm: 'Ritm' };
+const TT = TYPES;
+const INSTR_N = Object.fromEntries(INSTR.map(k => [k, SND[k]]));
 function vEditor() {
   const e = E;
-  let h = `<div class="card"><div class="row" style="justify-content:space-between"><span class="mut">Oʻzgarishlar «Saqlash» bosilgach oʻyinda koʻrinadi</span><div class="row"><button class="btn ghost sm" data-act="edCancel">Bekor qilish</button><button class="btn tq sm" data-act="edSave">Saqlash</button></div></div>
+  let h = `${e._ai ? `<p class="note">AI yaratgan qoralama. Matn va javoblarni tekshiring, kerak boʻlsa tuzating. Saqlangach bekat <b>yashirin</b> boʻladi — «Bekatlar» roʻyxatida «Faollashtirish»ni bossangiz, bolalarga koʻrinadi.</p>` : ''}<div class="card"><div class="row" style="justify-content:space-between"><span class="mut">Oʻzgarishlar «Saqlash» bosilgach oʻyinda koʻrinadi</span><div class="row"><button class="btn ghost sm" data-act="edCancel">Bekor qilish</button><button class="btn tq sm" data-act="edSave">Saqlash</button></div></div>
   <div class="fgrid" style="margin-top:14px"><label class="f">Bekat nomi<input type="text" data-k="title" maxlength="80" value="${esc(e.title)}"></label><label class="f">Qahramon<select data-k="hero">${opt(Object.fromEntries(Object.entries(HER).map(([k, v]) => [k, v.n])), e.hero)}</select></label>
   <label class="f">Belgi<select data-k="icon">${opt(Object.fromEntries(Object.keys(IC).map(k => [k, SND[k] || { nota: 'Nota', tarvuz: 'Tarvuz', sandiq: 'Sandiq' }[k] || k])), e.icon)}</select></label><label class="f">Rang<input type="color" data-k="color" value="${esc(e.color)}" style="min-height:44px;width:100%"></label></div>
   <label class="f" style="margin-top:12px">Qahramon soʻzlari (har qator — alohida pufakcha)<textarea data-k="speech" data-lines="1">${esc((e.speech || []).join('\n'))}</textarea></label>
@@ -201,12 +249,18 @@ function vEditor() {
     <label class="f">Topshiriq matni<input type="text" data-k="tasks.${i}.q" maxlength="200" value="${esc(t.q)}"></label>`;
     if (t.type === 'sort') h += (t.items || []).map((x, j) => `<div class="irow"><select data-k="tasks.${i}.items.${j}.s" aria-label="Tovush">${opt(SND, x.s)}</select><input type="text" data-k="tasks.${i}.items.${j}.l" value="${esc(x.l)}" aria-label="Nomi"><label class="ck"><input type="checkbox" data-k="tasks.${i}.items.${j}.ok" ${x.ok ? 'checked' : ''}>toʻgʻri</label><button class="btn ghost sm" data-act="edDelItem" data-i="${i}" data-j="${j}" aria-label="Qatorni oʻchirish">✕</button></div>`).join('') + `<button class="btn ghost sm" data-act="edAddItem" data-i="${i}" ${(t.items || []).length >= 8 ? 'disabled' : ''}>+ Rasm qoʻshish</button>`;
     else if (t.type === 'quiz') h += `<div class="fgrid"><label class="f">Tovush (ixtiyoriy)<select data-k="tasks.${i}.s"><option value="">— tovushsiz —</option>${opt(SND, t.s)}</select></label><label class="f">Toʻgʻri javob raqami<input type="number" min="1" max="${(t.opts || []).length || 1}" data-k="tasks.${i}.a" data-num="1" value="${(+t.a || 0) + 1}"></label></div><label class="f">Variantlar (har qator — bitta variant, 2–4 ta)<textarea data-k="tasks.${i}.opts" data-lines="1">${esc((t.opts || []).join('\n'))}</textarea></label>`;
+    else if (t.type === 'match') h += `<fieldset class="f"><legend>Juft kartochkalar (2–6 ta cholgʻu)</legend><div class="row">${INSTR.map(k => `<label class="ck"><input type="checkbox" data-act2="instr" data-i="${i}" value="${k}" ${(t.items || []).includes(k) ? 'checked' : ''}>${esc(SND[k])}</label>`).join('')}</div></fieldset>`;
+    else if (t.type === 'seq') h += `<div class="fgrid">${[0, 1, 2, 3, 4].map(j => `<label class="f">${j + 1}-tovush<select data-k="tasks.${i}.items.${j}"><option value="">—</option>${opt(INSTR_N, (t.items || [])[j])}</select></label>`).join('')}</div><p class="mut small">Cholgʻular shu tartibda chaladi (2–5 ta, takrorlanmasin).</p>`;
+    else if (t.type === 'tf') h += `<div class="fgrid"><label class="f">Javob<select data-k="tasks.${i}.a" data-bool="1"><option value="1" ${t.a ? 'selected' : ''}>Gap toʻgʻri</option><option value="0" ${t.a ? '' : 'selected'}>Gap notoʻgʻri</option></select></label><label class="f">Tovush (ixtiyoriy)<select data-k="tasks.${i}.s"><option value="">— tovushsiz —</option>${opt(SND, t.s)}</select></label></div>`;
     else h += `<label class="f">Naqsh (q — qisqa qarsak, Q — uzun qarsak, d — qisqa depsinish, D — uzun depsinish; boʻsh joy bilan)<input type="text" data-k="tasks.${i}.p" value="${esc(t.p)}"></label>`;
     h += '</div>';
   });
-  return h + `<div class="row" style="margin-top:14px"><button class="btn ghost sm" data-act="edAdd" data-t="sort">+ Tovush saralash</button><button class="btn ghost sm" data-act="edAdd" data-t="quiz">+ Savol</button><button class="btn ghost sm" data-act="edAdd" data-t="rhythm">+ Ritm</button>${aiEnabled ? '<button class="btn ai-b sm" data-act="genOpen">✨ Claude bilan yaratish</button>' : ''}</div></div>`;
+  return h + `<div class="row" style="margin-top:14px">${Object.entries(TYPES).map(([k, n]) => `<button class="btn ghost sm" data-act="edAdd" data-t="${k}">+ ${esc(n)}</button>`).join('')}${aiEnabled ? '<button class="btn ai-b sm" data-act="genOpen">✨ AI bilan topshiriq yaratish</button>' : ''}</div></div>`;
 }
 function taskSummary(t) {
+  if (t.type === 'match') return `${t.q} — juftlar: ${t.items.map(k => SND[k]).join(', ')}`;
+  if (t.type === 'seq') return `${t.q} — tartib: ${t.items.map(k => SND[k]).join(' → ')}`;
+  if (t.type === 'tf') return `${t.q} — ${t.a ? '✓ toʻgʻri' : '✗ notoʻgʻri'}${t.s ? ` (tovush: ${SND[t.s]})` : ''}`;
   if (t.type === 'quiz') return `${t.q} — ${t.opts.map((o, i) => (i === t.a ? '✓ ' : '') + o).join(' / ')}${t.s ? ` (tovush: ${SND[t.s]})` : ''}`;
   if (t.type === 'sort') return `${t.q} — ${t.items.map(i => (i.ok ? '✓ ' : '') + i.l).join(', ')}`;
   return `${t.q} — ${toks(t.p).map(k => RTOK[k][2]).join(', ')}`;
@@ -281,13 +335,13 @@ const ACT = {
     if (error) return toast(errText(error)); close(); reload();
   },
   aiKid: async b => {
-    const out = $('#aiOut'), use = $('#aiUse'); b.disabled = true; out.hidden = false; use.hidden = true; out.textContent = 'Claude oʻylayapti…';
+    const out = $('#aiOut'), use = $('#aiUse'); b.disabled = true; out.hidden = false; use.hidden = true; out.textContent = 'AI oʻylayapti…';
     try { const { text } = await callAI('kid', { student: b.dataset.id, assess: readAssess() }); if (out.isConnected) { out.textContent = text; use.hidden = false; } } catch (e) { out.textContent = aiMsg(e); } finally { b.disabled = false; }
   },
   aiUse: () => { const n = $('#anote'), o = $('#aiOut'); if (n && o) n.value = (n.value.trim() ? n.value.trim() + '\n\n' : '') + o.textContent.trim(); },
   aiGroup: async () => {
     const A = S.ai, key = gfil(); if (A.gBusy) return;
-    A.gBusy = true; A.gKey = key; A.g = 'Claude oʻylayapti…'; render();
+    A.gBusy = true; A.gKey = key; A.g = 'AI oʻylayapti…'; render();
     try { const { text } = await callAI('group', key ? { group: key } : {}); if (A.gKey === key) A.g = text; } catch (e) { if (A.gKey === key) A.g = aiMsg(e); } finally { A.gBusy = false; if (S.tab === 'stat' && !E) render(); }
   },
   csv: () => {
@@ -321,19 +375,63 @@ const ACT = {
     if (!String(E.title || '').trim()) return toast('Bekat nomini yozing.');
     if (await saveStation({ ...E, title: E.title.trim(), speech: (E.speech || []).filter(Boolean), tasks })) { E = null; S.tab = 'bekatlar'; history.replaceState(null, '', '#bekatlar'); reload(); }
   },
-  edAdd: b => { const t = b.dataset.t; E.tasks.push(t === 'sort' ? { type: 'sort', q: 'Faqat musiqiy tovushlarni tanla', items: [{ s: 'dutor', l: 'Dutor', ok: true }, { s: 'ari', l: 'Ari', ok: false }] } : t === 'quiz' ? { type: 'quiz', q: 'Savol matni', opts: ['Birinchi variant', 'Ikkinchi variant'], a: 0 } : { type: 'rhythm', q: 'Ritmni takrorla', p: 'q q Q' }); render(); },
+  edAdd: b => {
+    const NEW = {
+      sort: { type: 'sort', q: 'Faqat musiqiy tovushlarni tanla', items: [{ s: 'dutor', l: 'Dutor', ok: true }, { s: 'ari', l: 'Ari', ok: false }] },
+      quiz: { type: 'quiz', q: 'Savol matni', opts: ['Birinchi variant', 'Ikkinchi variant'], a: 0 },
+      rhythm: { type: 'rhythm', q: 'Ritmni takrorla', p: 'q q Q' },
+      match: { type: 'match', q: 'Ovozi bir xil kartochkalarni top', items: ['dutor', 'doira', 'nay'] },
+      seq: { type: 'seq', q: 'Cholgʻular qaysi tartibda chaldi?', items: ['doira', 'nay', 'dutor'] },
+      tf: { type: 'tf', q: 'Doira — zarbli cholgʻu.', a: true, s: 'doira' }
+    };
+    if (NEW[b.dataset.t]) E.tasks.push(JSON.parse(JSON.stringify(NEW[b.dataset.t]))); render();
+  },
+  stAiOpen: () => {
+    modal(`<h2>AI bilan yangi bekat</h2><p class="mut">Kontent agenti mavzu boʻyicha qahramon, qisqa hikoya va aralash oʻyinlardan iborat bekat qoralamasini tayyorlaydi. Siz tekshirib, tuzatib saqlaysiz.</p>
+    <label class="f">Mavzu yoki gʻoya<textarea id="sTopic" maxlength="500" placeholder="masalan: Navroʻz bayrami qoʻshiqlari, karnay-surnay, sumalak sayli"></textarea></label>
+    <label class="f">Topshiriqlar soni<input type="number" id="sN" min="2" max="8" value="5"></label>
+    <fieldset class="f"><legend>Oʻyin turlari</legend><div class="row">${Object.entries(TYPES).map(([k, n]) => `<label class="ck"><input type="checkbox" class="sType" value="${k}" checked>${esc(n)}</label>`).join('')}</div></fieldset>
+    <div class="row"><button class="btn ai-b" data-act="stAiRun">✨ Yaratish</button><button class="btn ghost" data-act="close">Yopish</button></div><div id="sOut"></div>`);
+  },
+  stAiRun: async b => {
+    const out = $('#sOut'); b.disabled = true; out.innerHTML = '<p class="mut">AI bekat tayyorlayapti… (bir daqiqagacha)</p>';
+    try {
+      const types = [...document.querySelectorAll('.sType:checked')].map(x => x.value);
+      const { station } = await callAI('station', { topic: $('#sTopic').value.trim(), n: +$('#sN').value || 5, types });
+      if (!station) throw { code: 'invalid_json' };
+      E = { ...station, _new: true, _ai: true, id: newId(), ord: allSt().reduce((m, s) => Math.max(m, s.ord || 0), 0) + 1, active: false };
+      close(); S.tab = 'bekatlar'; render();
+    } catch (e) { if (out.isConnected) out.innerHTML = `<p class="note">${esc(aiMsg(e))}</p>`; } finally { b.disabled = false; }
+  },
+  aiReport: async b => {
+    const s = S.students.find(x => x.id === b.dataset.id); if (!s) return;
+    modal(`<h2>${esc(s.name)}: murabbiy hisoboti</h2><div class="aibox" id="rOut">AI tayyorlayapti…</div><div class="row"><button class="btn ghost sm" id="rCopy" data-act="copy" data-t="" hidden>Nusxalash</button><button class="btn ghost" data-act="close">Yopish</button></div><p class="mut small">AI ga faqat raqamlar yuboriladi, bolaning ismi emas.</p>`);
+    try {
+      const { text } = await callAI('report', { student: s.id, audience: 'teacher' });
+      const o = $('#rOut'), c = $('#rCopy'); if (o) o.textContent = text; if (c) { c.dataset.t = text; c.hidden = false; }
+    } catch (e) { const o = $('#rOut'); if (o) o.textContent = aiMsg(e); }
+  },
+  actCsv: () => {
+    const ids = new Set(kids().map(s => s.id)), nm = id => S.students.find(s => s.id === id), byId = Object.fromEntries(S.stations.map(s => [s.id, s]));
+    const rows = [['Vaqt', 'Bola', 'Guruh', 'Bekat', 'Topshiriq', 'Turi', 'Mezon', 'Natija %', 'Vaqt (soniya)']];
+    S.act.filter(a => ids.has(a.student)).forEach(a => {
+      const st = byId[a.station], t = st?.tasks?.[a.i], k = nm(a.student);
+      rows.push([fdt(a.at), k?.name || '', gname(k?.group_id), st?.title || a.station, t?.q || `${a.i + 1}-topshiriq`, TYPES[a.type] || a.type, taskCrit(t || { type: a.type }).toUpperCase(), Math.round(a.score * 100), Math.round((a.ms || 0) / 1000)]);
+    });
+    downloadCsv(`urinishlar-jurnali-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  },
   edDel: b => { E.tasks.splice(+b.dataset.i, 1); render(); },
   edMove: b => { const i = +b.dataset.i, j = i + +b.dataset.d; [E.tasks[i], E.tasks[j]] = [E.tasks[j], E.tasks[i]]; render(); },
   edAddItem: b => { E.tasks[+b.dataset.i].items.push({ s: 'doira', l: 'Doira', ok: true }); render(); },
   edDelItem: b => { E.tasks[+b.dataset.i].items.splice(+b.dataset.j, 1); render(); },
   genOpen: () => {
     GEN = [];
-    modal(`<h2>Claude bilan topshiriq yaratish</h2><label class="f">Mavzu yoki gʻoya<textarea id="gTopic" maxlength="500" placeholder="masalan: Navroʻz qoʻshiqlari, karnay va surnay, alla"></textarea></label>
-    <div class="fgrid"><label class="f">Turi<select id="gType"><option value="quiz">Savol (variantli)</option><option value="sort">Tovush saralash</option><option value="rhythm">Ritm</option></select></label><label class="f">Soni<input type="number" id="gN" min="1" max="5" value="3"></label></div>
+    modal(`<h2>AI bilan topshiriq yaratish</h2><label class="f">Mavzu yoki gʻoya<textarea id="gTopic" maxlength="500" placeholder="masalan: Navroʻz qoʻshiqlari, karnay va surnay, alla"></textarea></label>
+    <div class="fgrid"><label class="f">Turi<select id="gType">${opt(TYPES, 'quiz')}</select></label><label class="f">Soni<input type="number" id="gN" min="1" max="5" value="3"></label></div>
     <div class="row"><button class="btn ai-b" data-act="genRun">✨ Yaratish</button><button class="btn ghost" data-act="close">Yopish</button></div><div id="gOut"></div>`);
   },
   genRun: async b => {
-    const out = $('#gOut'); b.disabled = true; out.innerHTML = '<p class="mut">Claude topshiriqlar tayyorlayapti…</p>';
+    const out = $('#gOut'); b.disabled = true; out.innerHTML = '<p class="mut">AI topshiriqlar tayyorlayapti…</p>';
     try {
       const { tasks } = await callAI('gen', { topic: $('#gTopic').value.trim(), type: $('#gType').value, n: +$('#gN').value || 3 });
       GEN = (tasks || []).map(t => cleanTask(t, t.type)).filter(Boolean);
@@ -352,11 +450,17 @@ document.addEventListener('input', e => {
   let v = x.type === 'checkbox' ? x.checked : x.value;
   if (x.dataset.lines) v = v.split('\n').map(s => s.trim()).filter((s, i, a) => s || i < a.length - 1);
   if (x.dataset.num) v = Math.max(0, (+v || 1) - 1);
+  if (x.dataset.bool) v = v === '1';
   setPath(E, x.dataset.k, v);
 });
 document.addEventListener('change', async e => {
   const x = e.target;
   if (x.id === 'gf') { S.gf = x.value; render(); return; }
+  if (E && x.dataset.act2 === 'instr') {
+    const t = E.tasks[+x.dataset.i]; if (!t) return;
+    t.items = INSTR.filter(k => (k === x.value ? x.checked : (t.items || []).includes(k)));
+    return;
+  }
   if (E && x.dataset.lines) setPath(E, x.dataset.k, x.value.split('\n').map(s => s.trim()).filter(Boolean));
   if (x.dataset.act2 === 'role') {
     const u = S.users.find(y => y.id === x.dataset.id);

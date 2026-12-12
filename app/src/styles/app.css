@@ -229,3 +229,44 @@ h2 svg.av{width:44px;height:44px;vertical-align:middle}
 .pnote{white-space:pre-wrap;margin:6px 0 0}
 @media(max-width:640px){.kidgrid{grid-template-columns:minmax(0,1fr);justify-items:center}}
 @media print{.top,footer,.nav,.btn,.chip,#ov{display:none!important}body{background:#fff;color:#000}.cert{border-color:#e0a419}}
+
+/* ---------- AI agentlar: murabbiy, xotira/ketma-ketlik oʻyinlari, suhbat ---------- */
+.coach{margin:18px 0;display:grid;gap:14px}
+.coach-top{display:flex;gap:14px;align-items:center}
+.mini-hero{width:72px;height:88px;flex:none}.mini-hero svg{width:100%;height:100%}
+.coach .bubble:after,.chat .bubble:after{display:none}
+.cstats{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cs{background:var(--card);border-radius:16px;padding:10px 14px;box-shadow:0 0 0 2px var(--line) inset;display:flex;flex-direction:column;gap:4px;min-width:120px}
+.cs b{font:800 26px/1 "Baloo 2",sans-serif}.cs.grow{flex:1 1 220px}
+.goal{display:block;height:14px;border-radius:7px;background:var(--line);overflow:hidden}.goal i{display:block;height:100%;background:var(--grn);border-radius:7px;transition:width .4s}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.bdg{display:flex;flex-direction:column;align-items:center;gap:2px;width:84px;padding:6px 4px;border-radius:14px;background:var(--card);box-shadow:0 0 0 2px var(--line) inset;filter:grayscale(1);opacity:.45;text-align:center}
+.bdg svg{width:40px;height:40px}.bdg small{font-size:11px;font-weight:800;line-height:1.15}
+.bdg.on{filter:none;opacity:1;box-shadow:0 0 0 3px var(--sun) inset}
+.newb{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:10px 0;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px;margin:12px 0}
+.mcard{aspect-ratio:3/4;border:0;border-radius:18px;background:linear-gradient(135deg,var(--tq),#2f5fb3);color:#fff;box-shadow:0 5px 0 #09595a;display:grid;place-items:center;font:800 44px/1 "Baloo 2",sans-serif;transition:transform .25s}
+.mcard.open{background:var(--card);box-shadow:0 0 0 3px var(--sun) inset,0 5px 0 #b9850c;transform:rotateY(0)}
+.mcard.got{box-shadow:0 0 0 4px var(--grn) inset;opacity:.85}
+.mcard svg{width:76%;height:auto}.mcard[disabled]{pointer-events:none}
+.opts.tf .opt svg{width:44px;height:44px}
+.chatfab{position:fixed;right:18px;bottom:18px;z-index:30;border:0;border-radius:999px;background:var(--pom);color:#fff;padding:6px 18px 6px 6px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;box-shadow:0 6px 0 #8f1324,0 10px 24px rgba(0,0,0,.2)}
+.chatfab svg{width:52px;height:60px;background:#fff;border-radius:50%}
+.chatfab[hidden]{display:none}
+.chat{display:grid;gap:12px}
+.chat-h{display:flex;gap:12px;align-items:center}.chat-h h2{margin:0}
+.chat-log{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:6px}
+.cm{display:flex}.cm.kid{justify-content:flex-end}
+.cm.kid span{background:var(--tq);color:#fff;border-radius:18px 18px 4px 18px;padding:10px 14px;font-weight:700;max-width:80%}
+.cm.hero .bubble{max-width:88%;border-radius:18px 18px 18px 4px;box-shadow:0 0 0 2px var(--line) inset}
+.typing{display:inline-flex;gap:5px}.typing i{width:8px;height:8px;border-radius:50%;background:#999;animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chat-in{display:flex;gap:8px;align-items:center}.chat-in input{flex:1;min-width:0}
+.mic{width:56px;height:56px;flex:none;border:0;border-radius:50%;background:var(--pom);box-shadow:0 4px 0 #8f1324;display:grid;place-items:center}
+.mic svg{width:28px;height:28px}
+.mic.on{background:var(--grn);box-shadow:0 0 0 6px rgba(58,157,74,.3);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(58,157,74,0)}}
+.chatrow{align-items:start}
+@media (prefers-reduced-motion:reduce){.mic.on,.typing i,.newb{animation:none}}

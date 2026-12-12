@@ -9,12 +9,12 @@ Maktabgacha yoshdagi (5–7 yosh) bolalar uchun oʻzbek tilidagi musiqiy kvest-o
 | `ota-ona.html` | Ota-onalar | Email va parol, soʻng pedagog bergan 8 belgili kod bilan farzandni ulash |
 | `administrator.html` | Administrator | Login (yoki email) va parol. Login bilan kiriladigan hisob serverda yaratiladi: `npm run server:admin-login` |
 
-**Texnologiyalar:** Vite (statik sayt, Vercel) va Supabase: Auth, Postgres + RLS, Edge Functions. Claude esa Edge Function orqali ishlaydi.
+**Texnologiyalar:** Vite (statik sayt, Vercel) va Supabase: Auth, Postgres + RLS, Edge Functions. AI agentlar Edge Function orqali ishlaydi (Claude yoki boshqa provayder, 2-boʻlimga qarang).
 
 ## Rollar va huquqlar
 
 - **Administrator:** pedagoglarni tasdiqlaydi yoki bloklaydi, rollarni oʻzgartiradi. Bekatlar (kontent) va umumiy sozlamalarni boshqaradi, barcha guruhlarni koʻradi.
-- **Pedagog:** tasdiqlangandan keyin guruh ochadi va bolalarni qoʻshadi. Rasmli parol qoʻyadi, ota-ona kodini beradi. Natijalarni koʻradi, baholaydi va Claude tahlilidan foydalanadi. Faqat **oʻz** guruhlarini koʻradi.
+- **Pedagog:** tasdiqlangandan keyin guruh ochadi va bolalarni qoʻshadi. Rasmli parol qoʻyadi, ota-ona kodini beradi. Natijalarni koʻradi, baholaydi va AI tahlilidan foydalanadi. Faqat **oʻz** guruhlarini koʻradi.
 - **Ota-ona:** faqat ulangan farzandining natijalari, pedagog bahosi va izohini koʻradi. Farzand nomidan uyda oʻynatishi mumkin.
 - **Bola:** hisob ochmaydi. Anonim sessiya bilan guruh kodi va rasmini tanlab kiradi. Natijasi faqat `submit_result` funksiyasi orqali yoziladi.
 
@@ -23,9 +23,10 @@ Hamma qoidalar bazada (Row Level Security) bajariladi, brauzerga ishonilmaydi. M
 ## 1. Supabase loyihasini sozlash
 
 1. [supabase.com](https://supabase.com) da yangi loyiha oching.
-2. **SQL Editor** da quyidagi ikki faylni ketma-ket ishga tushiring (yoki `supabase db push`):
+2. **SQL Editor** da quyidagi uch faylni ketma-ket ishga tushiring (yoki `supabase db push`):
    - `supabase/migrations/20261208000000_init.sql`: jadvallar, RLS, funksiyalar;
-   - `supabase/migrations/20261208000100_seed_stations.sql`: 5 ta namunaviy bekat.
+   - `supabase/migrations/20261208000100_seed_stations.sql`: 6 ta namunaviy bekat;
+   - `supabase/migrations/20261213000000_agents.sql`: AI agentlar uchun urinishlar jurnali (`activity`), suhbat jurnali (`chat_log`) va «Xotira bogʻi» bekati.
 3. **Authentication → Sign In / Providers:**
    - **Email** yoqilgan boʻlsin (tasdiqlash xati bilan);
    - **Allow anonymous sign-ins** ni yoqing (bolalar kirishi uchun shart).
@@ -44,31 +45,46 @@ select public.bootstrap_admin('sizning@email.uz');
 
 Bu funksiyani faqat SQL Editor (yoki `service_role`) chaqira oladi, saytdan chaqirib boʻlmaydi. Keyingi pedagoglarni panelning «Foydalanuvchilar» boʻlimida tasdiqlaysiz.
 
-## 2. Claude (Edge Function)
+## 2. AI agentlar (Edge Function `ai`)
 
-Claude toʻrt joyda ishlaydi:
+Uchta agent bor:
 
-- ertak qahramoni bolaning javobiga izoh beradi;
-- bitta bola natijalari tahlil qilinadi;
-- guruh boʻyicha xulosa chiqariladi;
-- bekat muharririda yangi topshiriqlar yaratiladi.
+| Agent | Kim uchun | Nima qiladi |
+|---|---|---|
+| **Suhbatdosh** (qahramon) | Bola | Oʻyindagi 💬 tugmasi. Bola mikrofon bilan gapiradi (`uz-UZ`, Chrome/Edge) yoki tayyor tugmalardan tanlaydi. Qahramon qisqa javob beradi va uni ovoz chiqarib oʻqiydi. Bolalar uchun xavfsizlik qoidalari promptda; manzil, telefon va havolalar matndan olib tashlanadi. Suhbatlar `chat_log` ga yoziladi (60 kun saqlanadi) va pedagog «Murabbiy» boʻlimida koʻradi |
+| **Kontent agenti** | Administrator | Bekat muharririda «✨ AI bilan topshiriq» va «✨ AI bilan bekat yaratish». 6 xil oʻyin turi: savol-javob, saralash, ritm, xotira oʻyini (juftini top), tovushlar ketma-ketligi, toʻgʻri/notoʻgʻri. Yaratilgan bekat qoralama (oʻchiq) holda saqlanadi, pedagog tekshirib yoqadi |
+| **Murabbiy** | Bola, pedagog, ota-ona | Har topshiriq natijasi va vaqti `activity` ga yoziladi. Bolaga: kunlik maqsad, ketma-ket kunlar, nishonlar va «keyingi qadam». Pedagogga: «Murabbiy» boʻlimi (M1–M5 koʻnikmalar, haftalik dinamika, ogohlantirishlar, tavsiya etilgan daraja, CSV). Ota-onaga: haftalik xulosa va uy mashqlari. Statistika AI'siz ham ishlaydi; AI faqat matnli hisobot yozadi |
 
-API kaliti **faqat serverda** saqlanadi:
+### Universal ulagich: qaysi AI ishlatiladi
+
+API kaliti **faqat serverda** (Supabase secrets) saqlanadi. Provayder secret'lar bilan tanlanadi, kod oʻzgarmaydi:
+
+| Provayder | Secret'lar |
+|---|---|
+| Claude (standart) | `ANTHROPIC_API_KEY`, ixtiyoriy `AI_MODEL` (standart `claude-opus-5-5`) |
+| Google Gemini (bepul tarif bor) | `AI_PROVIDER=gemini`, `AI_API_KEY`, `AI_MODEL` |
+| Groq (bepul tarif bor) | `AI_PROVIDER=groq`, `AI_API_KEY`, `AI_MODEL` |
+| OpenRouter | `AI_PROVIDER=openrouter`, `AI_API_KEY`, `AI_MODEL` |
+| OpenAI | `AI_PROVIDER=openai`, `AI_API_KEY`, `AI_MODEL` |
+| Ollama (oʻz kompyuterida, faqat mahalliy server) | `AI_PROVIDER=ollama`, `AI_MODEL`, ixtiyoriy `AI_BASE_URL` |
+| Boshqa OpenAI-mos xizmat | `AI_PROVIDER=openai`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` |
+
+Model nomlari tez-tez yangilanadi, joriy nomni provayder saytidan oling. Bepul tariflarning limiti kichik va maʼlumotlardan foydalanish shartlari boshqacha boʻlishi mumkin: ulashdan oldin provayder shartlarini oʻqing.
 
 ```bash
 npx supabase login
 npx supabase link --project-ref <project-ref>
-npx supabase secrets set ANTHROPIC_API_KEY=<kalitingiz>
+npx supabase secrets set ANTHROPIC_API_KEY=<kalitingiz>          # yoki: AI_PROVIDER=gemini AI_API_KEY=... AI_MODEL=...
 npx supabase secrets set ALLOWED_ORIGINS=https://music-game-fa36.vercel.app
 npx supabase functions deploy ai
 npx supabase functions deploy tts
 ```
 
-- Model: `claude-opus-5-5`. Uni `ANTHROPIC_MODEL` secret bilan oʻzgartirish mumkin.
-- **Server-side fallback** yoqilgan (`server-side-fallback-2026-07-01`). Asosiy model band boʻlsa, Anthropic soʻrovni avtomatik ravishda zaxira modelga yoʻnaltiradi.
-- Kunlik limit: pedagog 200 ta, bola 40 ta soʻrov (`ai_consume` funksiyasi).
-- Claude'ga bolalarning ismlari yuborilmaydi, faqat natijalar va baholar ketadi. Promptlar serverda bazadagi maʼlumotdan tuziladi (`supabase/functions/_shared/prompts.js`).
-- Claude'ni oʻchirish uchun saytni `VITE_AI=off` bilan build qiling.
+- Claude uchun **server-side fallback** yoqilgan (`server-side-fallback-2026-07-01`): soʻrov rad etilsa, Anthropic uni avtomatik ravishda zaxira modelga yoʻnaltiradi.
+- Kunlik limit: pedagog 200 ta, bola 40 ta, ota-ona 20 ta soʻrov (`ai_consume` funksiyasi).
+- AI'ga bolalarning ismlari yuborilmaydi, faqat natijalar va baholar ketadi. Promptlar serverda bazadagi maʼlumotdan tuziladi (`supabase/functions/_shared/prompts.js`).
+- Kalit qoʻyilmasa, sayt ishlayveradi: AI tugmalari «AI ulanmagan» deydi, murabbiy statistikasi va nishonlar baribir ishlaydi.
+- AI'ni butunlay oʻchirish uchun saytni `VITE_AI=off` bilan build qiling.
 
 ## 3. Ovoz (TTS)
 
@@ -79,6 +95,9 @@ Ovoz manbalari `VITE_VOICE_PROVIDERS` dagi tartibda tanlanadi:
 | `claude` | Sahifa claude.ai ichida ochilganda (sinov bosqichi) |
 | `remote` | `supabase/functions/tts` ga ovoz AI provayderi ulanganda |
 | `browser` | Qurilmada oʻzbekcha ovoz oʻrnatilgan boʻlsa |
+| `browser_tr` | Oʻzbekcha ovoz yoʻq, lekin turkcha ovoz bor boʻlsa (zaxira) |
+
+Bola mikrofoni brauzerning Web Speech API'si orqali ishlaydi (Chrome, Edge, Android). Mikrofon boʻlmasa yoki ruxsat berilmasa, bola tugmalar bilan suhbatlashadi.
 
 Yangi ovoz AI qoʻshish uchun `supabase/functions/tts/index.ts` dagi `PROVIDERS` ga bitta funksiya yozing. Keyin `TTS_PROVIDER` secret ni qoʻying va `VITE_VOICE_PROVIDERS=remote,claude,browser` bilan build qiling. Faylda namuna bor.
 
@@ -101,7 +120,7 @@ Bekatlar namunasini oʻzgartirsangiz (`supabase/functions/_shared/content.js`), 
 3. Supabase manzili va ochiq (publishable) kalit `.env.production` faylida turadi, shuning uchun Vercel'da Environment Variables shart emas. **Settings → Environment Variables** da shu nomdagi oʻzgaruvchi (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, ixtiyoriy `VITE_AI`, `VITE_VOICE_PROVIDERS`) qoʻyilsa, u ustun turadi.
 4. Oʻzgaruvchilar build paytida saytga yoziladi: ularni oʻzgartirsangiz, **Deployments → Redeploy** qiling.
 
-> `service_role` kalitini hech qachon saytga, `.env` ga yoki Vercel'ga yozmang. `ANTHROPIC_API_KEY` Vercel'da kerak emas: u Supabase secrets'da turadi.
+> `service_role` kalitini hech qachon saytga, `.env` ga yoki Vercel'ga yozmang. AI kalitlari (`ANTHROPIC_API_KEY`, `AI_API_KEY`) Vercel'da kerak emas: ular Supabase secrets'da turadi.
 
 ## 6. Oʻz kompyuterida server (Docker va Supabase bulutisiz)
 
@@ -141,7 +160,7 @@ Server ishga tushgach sahifalar shu manzillarda ochiladi:
 - Zaxira nusxalar `D:\mq-server\backups` papkasida, natijalar `D:\mq-server\logs\backup.log` faylida. Agar C: va D: bitta diskda boʻlsa, disk buzilishidan faqat boshqa qurilmadagi nusxa saqlaydi: `npm run server:backup -- --copy-to E:\mq-zaxira` (fleshka yoki tashqi disk). Tiklashda joriy baza oʻchirilmaydi, `postgres_eski_<vaqt>` nomi bilan qoladi.
 - Maxfiy kalitlar `D:\mq-server\secrets.json` faylida turadi, faylni faqat joriy Windows foydalanuvchisi oʻqiy oladi.
 - Email tasdiqlash oʻchiq, chunki pochta serveri ulanmagan. Shu sababli «Parolni unutdim» ishlamaydi. Pedagoglarni baribir administrator tasdiqlaydi.
-- Claude uchun `D:\mq-server\functions.env` faylini yarating va unga `ANTHROPIC_API_KEY=...` qatorini yozing (ixtiyoriy: `ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL`). Soʻng serverni qayta ishga tushiring.
+- AI uchun `D:\mq-server\functions.env` faylini yarating va unga 2-boʻlimdagi secret'larni `NOM=qiymat` koʻrinishida yozing (masalan `ANTHROPIC_API_KEY=...` yoki `AI_PROVIDER=ollama` va `AI_MODEL=...`). Soʻng serverni qayta ishga tushiring.
 - Loglar `D:\mq-server\logs\` papkasida. Xizmat yiqilsa, avtomatik qayta ishga tushadi.
 
 ## Tuzilma
@@ -153,8 +172,8 @@ src/admin/       pedagog va administrator paneli
 src/parent/      ota-onalar kabineti
 src/lib/         supabase, auth, ovoz, AI, audio sintez, SVG rasmlar, yordamchilar
 supabase/migrations/        sxema, RLS, RPC, seed
-supabase/functions/ai/      Claude Edge Function
+supabase/functions/ai/      AI agentlar Edge Function (suhbatdosh, kontent, murabbiy)
 supabase/functions/tts/     ovoz AI uchun ulanish nuqtasi
-supabase/functions/_shared/ kontent va promptlar (brauzer bilan umumiy)
+supabase/functions/_shared/ kontent, promptlar, murabbiy (coach.js) va AI ulagich (llm.js); brauzer bilan umumiy
 tests/                      node --test
 ```

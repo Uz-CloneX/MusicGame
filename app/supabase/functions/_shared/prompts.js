@@ -1,13 +1,38 @@
 // Claude uchun promptlar. Maʼlumotlar serverda bazadan olinadi; brauzerdan faqat bolaning javobi
 // (tanlangan variant, rasm yoki ritm) keladi va u ham shu yerda tekshiriladi. Bolalarning ismlari
 // hech qachon promptga qoʻshilmaydi.
-import { SND, HER, RTOK, CRIT, LV, toks, cleanTask } from './content.js';
+import { SND, HER, RTOK, CRIT, LV, toks, cleanTask, TYPES, INSTR, ICONS, COLORS } from './content.js';
+import { BADGE } from './coach.js';
 
 const nm = k => RTOK[k]?.[2] || k;
 const pct = v => Math.round((Number(v) || 0) * 100);
 
-// Bolaning javobini topshiriq bilan solishtiradi. answer: {ans} | {sel: number[]} | {seq: string[]}
+// Bolaning javobini topshiriq bilan solishtiradi.
+// answer: quiz {ans} | sort {sel: number[]} | rhythm, seq {seq: string[]} | match {moves} | tf {ans: boolean}
 export function evalAnswer(t, answer = {}) {
+  if (t.type === 'match') {
+    const pairs = (t.items || []).length, moves = Number.isInteger(answer.moves) && answer.moves >= pairs ? answer.moves : null;
+    const score = moves ? Math.round(pairs / moves * 100) / 100 : 0;
+    return {
+      score,
+      text: `Topshiriq: xotira oʻyini — ${pairs} juft kartochka (${(t.items || []).map(k => SND[k] || k).join(', ')}).\n${moves ? `Bola barcha juftlarni ${moves} ta urinishda topdi (eng kami ${pairs} ta).` : 'Bola oʻyinni tugatmadi.'}\nToʻgʻrilik: ${pct(score)}%`
+    };
+  }
+  if (t.type === 'seq') {
+    const it = t.items || [], seq = (Array.isArray(answer.seq) ? answer.seq : []).map(String).filter(k => INSTR.includes(k)).slice(0, it.length);
+    const ok = it.filter((k, i) => seq[i] === k).length, score = it.length ? ok / it.length : 0;
+    return {
+      score,
+      text: `Topshiriq: cholgʻular qaysi tartibda chalganini eslab qolish.\nToʻgʻri tartib: ${it.map(k => SND[k]).join(', ')}\nBola bosgan tartib: ${seq.map(k => SND[k]).join(', ') || 'hech narsa'}\nToʻgʻrilik: ${pct(score)}%`
+    };
+  }
+  if (t.type === 'tf') {
+    const ans = typeof answer.ans === 'boolean' ? answer.ans : null, ok = ans === t.a;
+    return {
+      score: ok ? 1 : 0,
+      text: `Gap: «${t.q}»\n${t.s ? `Gap oldidan «${SND[t.s] || t.s}» ovozi yangradi.\n` : ''}Bu gap ${t.a ? 'toʻgʻri' : 'notoʻgʻri'}.\nBola javobi: ${ans == null ? 'tanlanmagan' : ans ? 'toʻgʻri' : 'notoʻgʻri'}\nNatija: ${ok ? 'toʻgʻri' : 'notoʻgʻri'}`
+    };
+  }
   if (t.type === 'quiz') {
     const o = t.opts || [], ans = Number.isInteger(answer.ans) && answer.ans >= 0 && answer.ans < o.length ? answer.ans : null;
     const ok = ans === +t.a;
@@ -94,23 +119,135 @@ export function groupPrompt({ stations, students, results, label }) {
 const SHAPE = {
   quiz: '{"type":"quiz","q":"savol matni","opts":["variant 1","variant 2","variant 3"],"a":0,"s":"dutor"} — "opts" 2–4 ta qisqa variant, "a" toʻgʻri variantning 0 dan boshlangan tartib raqami, "s" ixtiyoriy: savol oldidan yangraydigan tovush kaliti (faqat roʻyxatdagidan; kerak boʻlmasa bu maydonni qoʻshma)',
   sort: '{"type":"sort","q":"Faqat ... tanla","items":[{"s":"dutor","l":"Dutor","ok":true},{"s":"ari","l":"Ari","ok":false}]} — 4–8 ta rasm, "s" faqat roʻyxatdagi kalit, "l" bolaga koʻrinadigan nom, "ok" shu rasm tanlanishi kerakmi',
-  rhythm: '{"type":"rhythm","q":"Ritmni takrorla","p":"q q Q"} — "p" 3–6 belgidan iborat naqsh, belgilar boʻsh joy bilan ajratiladi: q — qisqa qarsak, Q — uzun qarsak, d — qisqa depsinish, D — uzun depsinish'
+  rhythm: '{"type":"rhythm","q":"Ritmni takrorla","p":"q q Q"} — "p" 3–6 belgidan iborat naqsh, belgilar boʻsh joy bilan ajratiladi: q — qisqa qarsak, Q — uzun qarsak, d — qisqa depsinish, D — uzun depsinish',
+  match: `{"type":"match","q":"Ovozi bir xil kartochkalarni top","items":["dutor","doira","nay"]} — xotira oʻyini: "items" 2–5 ta TAKRORLANMAYDIGAN cholgʻu kaliti, faqat shulardan: ${INSTR.join(', ')}`,
+  seq: `{"type":"seq","q":"Cholgʻular qaysi tartibda chaldi?","items":["nay","doira","dutor"]} — bola tovushlarni tinglab, xuddi shu tartibda bosadi: "items" 2–4 ta takrorlanmaydigan kalit, faqat shulardan: ${INSTR.join(', ')}`,
+  tf: '{"type":"tf","q":"Doira — zarbli cholgʻu.","a":true,"s":"doira"} — bolaga aytiladigan bitta qisqa gap, "a" gap toʻgʻri boʻlsa true, notoʻgʻri boʻlsa false, "s" ixtiyoriy tovush kaliti (faqat roʻyxatdagidan)'
 };
+
+const GEN_SYSTEM = 'Sen maktabgacha musiqiy taʼlim metodistisan va 5–7 yoshli bolalar uchun oʻyin topshiriqlarini tuzasan. Faktlar toʻgʻri boʻlsin. Matnlar oʻzbek tilida, lotin yozuvida (oʻ va gʻ harflari uchun ʻ belgisi), juda qisqa va bolaga tushunarli boʻlsin: bola oʻqiy olmaydi, matnni unga ovoz chiqarib oʻqib berishadi.';
+const sndList = () => Object.entries(SND).map(([k, v]) => `${k} (${v})`).join(', ');
 
 // Topshiriq generatori (bekat muharriri uchun)
 export function genPrompt(topic, type, n) {
-  const snd = Object.entries(SND).map(([k, v]) => `${k} (${v})`).join(', ');
   return {
-    system: 'Sen maktabgacha musiqiy taʼlim metodistisan va 5–7 yoshli bolalar uchun oʻyin topshiriqlarini tuzasan. Faktlar toʻgʻri boʻlsin. Matnlar oʻzbek tilida, lotin yozuvida (oʻ va gʻ harflari uchun ʻ belgisi), juda qisqa va bolaga tushunarli boʻlsin. Javobing faqat JSON massivdan iborat boʻlsin: undan oldin ham, keyin ham hech qanday matn yozma.',
-    user: `«Musiqiy ertaklar olamiga sayohat» kvest-oʻyini uchun ${n} ta yangi topshiriq tuz. Maqsad — xalq va zamonaviy qoʻshiqlar, milliy cholgʻular orqali etnomadaniy tasavvurni rivojlantirish.\n\nMavzu: ${topic || 'erkin (milliy cholgʻular va kuylar)'}\n\nOʻyinda mavjud tovushlar (kalit va nomi): ${snd}.\n\nHar bir topshiriq shu koʻrinishdagi JSON obyekt boʻlsin:\n${SHAPE[type]}\n\nJavob: ${n} ta shunday obyektdan iborat JSON massiv.`
+    system: GEN_SYSTEM + ' Javobing faqat JSON massivdan iborat boʻlsin: undan oldin ham, keyin ham hech qanday matn yozma.',
+    user: `«Musiqiy ertaklar olamiga sayohat» kvest-oʻyini uchun ${n} ta yangi topshiriq tuz. Maqsad — xalq va zamonaviy qoʻshiqlar, milliy cholgʻular orqali etnomadaniy tasavvurni rivojlantirish.\n\nMavzu: ${topic || 'erkin (milliy cholgʻular va kuylar)'}\n\nOʻyinda mavjud tovushlar (kalit va nomi): ${sndList()}.\n\nHar bir topshiriq shu koʻrinishdagi JSON obyekt boʻlsin:\n${SHAPE[type] || SHAPE.quiz}\n\nJavob: ${n} ta shunday obyektdan iborat JSON massiv.`
   };
 }
 
-// Model javobidan topshiriqlarni ajratib, tekshiradi
+// Javob matnidan birinchi JSON qismini ajratadi (model oldidan/keyin matn yoki ``` yozib yuborsa ham)
+function grabJson(text, open, close) {
+  const s = String(text || ''), a = s.indexOf(open), b = s.lastIndexOf(close);
+  if (a < 0 || b <= a) return null;
+  try { return JSON.parse(s.slice(a, b + 1)); } catch { return null; }
+}
+
+// Model javobidan topshiriqlarni ajratib, tekshiradi. type berilmasa, har bir obyektning oʻz turi olinadi.
 export function parseTasks(text, type, n = 5) {
-  const s = String(text || ''), a = s.indexOf('['), b = s.lastIndexOf(']');
-  if (a < 0 || b <= a) return [];
-  let v;
-  try { v = JSON.parse(s.slice(a, b + 1)); } catch { return []; }
-  return (Array.isArray(v) ? v : []).map(x => cleanTask(x, type)).filter(Boolean).slice(0, n);
+  const v = grabJson(text, '[', ']');
+  return (Array.isArray(v) ? v : []).map(x => cleanTask(x, type || x?.type)).filter(Boolean).slice(0, n);
+}
+
+// Kontent yaratuvchi agent: butun bekat (qahramon, hikoya, aralash topshiriqlar)
+export function stationPrompt(topic, n = 5, types = Object.keys(TYPES)) {
+  const T = types.filter(t => SHAPE[t]);
+  const heroes = Object.entries(HER).map(([k, v]) => `${k} (${v.n})`).join(', ');
+  return {
+    system: GEN_SYSTEM + ' Javobing faqat bitta JSON obyektdan iborat boʻlsin: undan oldin ham, keyin ham hech qanday matn yozma.',
+    user: `«Musiqiy ertaklar olamiga sayohat» kvest-oʻyini uchun yangi bekat (boʻlim) yarat. Bekat — kichik ertak: qahramon bolalar bilan salomlashadi, qisqa hikoya aytadi va topshiriqlar beradi.\n\nMavzu: ${topic || 'erkin (milliy cholgʻular, xalq qoʻshiqlari)'}\n\nJSON obyekt maydonlari:\n- "title": bekat nomi, 1–4 soʻz;\n- "hero": qahramon kaliti, faqat shulardan: ${heroes};\n- "icon": belgi, faqat shulardan: ${ICONS.join(', ')};\n- "color": faqat shulardan: ${COLORS.join(', ')};\n- "speech": qahramonning 2–3 ta qisqa gapi (massiv);\n- "tasks": ${n} ta topshiriq (massiv), turlari aralash boʻlsin: ${T.map(t => TYPES[t]).join(', ')}.\n\nOʻyindagi tovushlar (kalit va nomi): ${sndList()}.\n\nTopshiriq shakllari:\n${T.map(t => '- ' + SHAPE[t]).join('\n')}`
+  };
+}
+
+export function parseStation(text, n = 8) {
+  const v = grabJson(text, '{', '}');
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const str = (x, m) => String(x ?? '').trim().slice(0, m);
+  const tasks = (Array.isArray(v.tasks) ? v.tasks : []).map(x => cleanTask(x, x?.type)).filter(Boolean).slice(0, n);
+  const title = str(v.title, 80);
+  if (!title || !tasks.length) return null;
+  return {
+    title,
+    hero: HER[v.hero] ? v.hero : 'aziza',
+    icon: ICONS.includes(v.icon) ? v.icon : 'nota',
+    color: COLORS.includes(v.color) ? v.color : COLORS[0],
+    speech: (Array.isArray(v.speech) ? v.speech : []).map(x => str(x, 300)).filter(Boolean).slice(0, 4),
+    tasks
+  };
+}
+
+/* ---------- Gapiradigan agent: ertak qahramoni bilan suhbat ---------- */
+
+// Bolaning gapidan shaxsiy maʼlumot boʻlishi mumkin boʻlgan qismlarni olib tashlaydi (AI ga yuborishdan oldin)
+export function cleanKidText(s, max = 300) {
+  return String(s ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/https?:\/\/\S+|www\.\S+/gi, '…')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '…')
+    .replace(/\+?\d[\d\s()-]{4,}\d/g, '…')
+    .replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+// history: [{role: 'kid' | 'hero', text}] — oxirgi 8 tasi olinadi
+/**
+ * @param {{ hero?: string, station?: any, task?: any, history?: { role: string, text: string }[], message?: unknown }} o
+ * @returns {{ system: string, messages: { role: 'user' | 'assistant', content: string }[] }}
+ */
+export function chatPrompt({ hero = 'aziza', station = null, task = null, history = [], message = '' }) {
+  const h = HER[hero]?.n || 'Aziza';
+  const place = station ? `Hozir bola «${station.title}» bekatida.${station.speech?.length ? ` Bekat hikoyasi: ${station.speech.join(' ')}` : ''}` : 'Hozir bola ertak xaritasida.';
+  const tk = task ? `\nBola hozir shu topshiriq ustida: «${task.q}». Toʻgʻri javobni toʻgʻridan-toʻgʻri aytma — oʻylashga yordam beradigan maslahat ber.` : '';
+  const msgs = history.slice(-8).map(m => ({ role: m.role === 'hero' ? 'assistant' : 'user', content: cleanKidText(m.text, m.role === 'hero' ? 600 : 300) })).filter(m => m.content);
+  // ketma-ket bir xil roldagi xabarlarni birlashtiramiz (baʼzi provayderlar talab qiladi)
+  const merged = [];
+  for (const m of [...msgs, { role: 'user', content: cleanKidText(message) || '…' }]) {
+    const last = merged[merged.length - 1];
+    if (last && last.role === m.role) last.content += '\n' + m.content; else merged.push({ ...m });
+  }
+  if (merged[0]?.role === 'assistant') merged.shift();
+  return {
+    system: `Sen «Musiqiy ertaklar olamiga sayohat» oʻyinidagi ertak qahramoni — ${h}san. 5–7 yoshli bola bilan gaplashyapsan. Bola oʻqiy olmaydi: javobing unga ovoz chiqarib oʻqib beriladi.
+
+Qoidalar:
+- Faqat oʻzbek tilida, lotin yozuvida, juda sodda va iliq gapir. 1–3 ta qisqa gap, jami 45 soʻzdan oshmasin. Emoji, roʻyxat va belgilar ishlatma.
+- Mavzu: musiqa, milliy cholgʻular (dutor, doira, nay, karnay, rubob), xalq va zamonaviy qoʻshiqlar, allalar, ertaklar, ritm va oʻyindagi topshiriqlar. Topishmoq, qisqa sheʼr yoki qoʻshiq boshlanishini aytishing mumkin.
+- Bola boshqa mavzuga oʻtsa, mehr bilan musiqaga qaytar.
+- Hech qachon bolaning ismi, manzili, telefoni, maktabi yoki boshqa shaxsiy maʼlumotini soʻrama va eslatma. Bola aytsa ham takrorlama.
+- Qoʻrqitadigan, zoʻravonlik yoki kattalar mavzularidan uzoq tur. Bola qoʻrqqanini, xafa ekanini yoki kimdir unga yomonlik qilayotganini aytsa — tinchlantir va buni darhol tarbiyachisi yoki ota-onasiga aytishini maslahat ber.
+- Oʻzingni haqiqiy odam deb koʻrsatma: sen ertak qahramonisan.
+- Bolani hech qachon uyaltirma, doim ragʻbatlantir.
+
+${place}${tk}
+
+Javobni faqat shu JSON koʻrinishida yoz: {"text": "bolaga aytadigan gaping", "chips": ["bola bosishi mumkin boʻlgan 2–3 ta juda qisqa javob yoki savol"]}`,
+    messages: merged
+  };
+}
+
+export function parseChat(text) {
+  const v = grabJson(text, '{', '}');
+  const clean = s => String(s ?? '').replace(/[*#_`]/g, '').replace(/\s+/g, ' ').trim();
+  if (v && typeof v.text === 'string' && clean(v.text)) {
+    return { text: clean(v.text).slice(0, 600), chips: (Array.isArray(v.chips) ? v.chips : []).map(c => clean(c).slice(0, 40)).filter(Boolean).slice(0, 3) };
+  }
+  // JSON chiqmasa: matnning oʻzi (qavslar va kalitlarsiz)
+  const raw = clean(String(text || '').replace(/[{}[\]"]/g, ' ').replace(/\b(text|chips)\s*:/g, ' '));
+  return { text: raw.slice(0, 600) || 'Keling, birga musiqa tinglaymiz!', chips: [] };
+}
+
+/* ---------- Murabbiy agenti: hisobot ---------- */
+// sum — coach.js dagi coachSummary natijasi. audience: 'parent' | 'teacher'. Ism yuborilmaydi.
+export function reportPrompt(sum, audience = 'teacher', stations = []) {
+  const skill = CRIT.map(([k, n]) => `- ${n}: ${sum.skills[k].v == null ? 'maʼlumot yoʻq' : sum.skills[k].v + '%'} (${sum.skills[k].n} topshiriq)`).join('\n');
+  const facts = `Oʻtilgan bekatlar: ${sum.done} / ${sum.total}, oʻrtacha natija ${sum.avg}%.\nKetma-ket faol kunlar: ${sum.streak}. Bugun bajarilgan topshiriqlar: ${sum.today} (kunlik maqsad ${sum.goal}).\nJami urinishlar: ${sum.attempts}, oʻyinda oʻtkazilgan vaqt: ${Math.round((sum.timeMs || 0) / 60000)} daqiqa.\n${sum.inactiveDays != null ? `Oxirgi faollikdan beri: ${sum.inactiveDays} kun.` : 'Hali oʻynamagan.'}\nNishonlar: ${sum.badges.map(b => BADGE[b]?.n).filter(Boolean).join(', ') || 'hali yoʻq'}.\n${sum.next ? `Keyingi tavsiya etilgan bekat: «${sum.next.title}» (${sum.next.why === 'new' ? 'hali oʻtilmagan' : 'takrorlash uchun'}).` : ''}\n\nKoʻnikmalar (oʻyin natijalari boʻyicha):\n${skill}\n\nBekatlar: ${stations.map(s => s.title).join(', ')}`;
+  if (audience === 'parent') {
+    return {
+      system: 'Sen bogʻcha musiqa rahbarisan va ota-onaga farzandining musiqiy oʻyindagi yutuqlari haqida yozasan. Oʻzbek tilida, lotin yozuvida, iliq, sodda va qisqa yoz. Markdown belgilarini (yulduzcha, panjara) ishlatma. Bolani boshqalar bilan solishtirma, tashxis qoʻyma.',
+      user: `Farzandning «Musiqiy ertaklar olamiga sayohat» oʻyinidagi haftalik holati (ismi yuborilmagan):\n\n${facts}\n\nOta-onaga qisqa xat yoz:\n1) Farzandingiz nimalarni yaxshi bajaryapti — 1–2 gap.\n2) Qaysi jihatga eʼtibor berish foydali — 1 gap.\n3) Uyda 10 daqiqada qilsa boʻladigan 2 ta oddiy musiqiy mashq (allalar, qarsak oʻyinlari, cholgʻu ovozlarini tinglash).\nJami 110 soʻzdan oshmasin.`
+    };
+  }
+  return {
+    system: 'Sen maktabgacha musiqiy taʼlim boʻyicha metodist-maslahatchisan. Oʻzbek tilida, lotin yozuvida, markdown belgilarisiz oddiy matn va raqamli bandlar bilan yoz. Maʼlumot kam boʻlsa, xulosa dastlabki ekanini ochiq ayt.',
+    user: `Bir bolaning oʻyindagi oʻqish jarayoni (ismi yuborilmagan):\n\n${facts}\n\nPedagog uchun qisqa monitoring xulosasi yoz:\n1) Jarayon va motivatsiya holati (faollik, muntazamlik) — 1–2 gap.\n2) Koʻnikmalar boʻyicha kuchli va zaif tomonlar — 2 gap.\n3) Keyingi haftaga 3 ta aniq individual tavsiya.\nJami 130 soʻzdan oshmasin.`
+  };
 }
