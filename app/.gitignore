@@ -4,6 +4,8 @@ dist-local/
 .env
 .env.*
 !.env.example
+# faqat ochiq qiymatlar (Supabase URL va publishable kalit), gitda turadi
+!.env.production
 supabase/.temp/
 supabase/.branches/
 *.log

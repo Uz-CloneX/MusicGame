@@ -98,10 +98,7 @@ Bekatlar namunasini oʻzgartirsangiz (`supabase/functions/_shared/content.js`), 
 
 1. Vercel loyihasi GitHub repo'ga ulangan: `main` ga har push'da sayt avtomatik qayta yigʻiladi. Testlarni GitHub Actions (`.github/workflows/test.yml`, repo ildizida) tekshiradi.
 2. **Settings → Build and Deployment:** Framework *Vite*, Build Command `cd app && npm run build`, Output Directory `app/dist`.
-3. **Settings → Environment Variables** (*Production* belgilangan boʻlsin):
-   - `VITE_SUPABASE_URL`;
-   - `VITE_SUPABASE_ANON_KEY` (anon/publishable kalit ochiq kalit, brauzerda boʻlishi mumkin);
-   - ixtiyoriy: `VITE_AI`, `VITE_VOICE_PROVIDERS`.
+3. Supabase manzili va ochiq (publishable) kalit `.env.production` faylida turadi, shuning uchun Vercel'da Environment Variables shart emas. **Settings → Environment Variables** da shu nomdagi oʻzgaruvchi (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, ixtiyoriy `VITE_AI`, `VITE_VOICE_PROVIDERS`) qoʻyilsa, u ustun turadi.
 4. Oʻzgaruvchilar build paytida saytga yoziladi: ularni oʻzgartirsangiz, **Deployments → Redeploy** qiling.
 
 > `service_role` kalitini hech qachon saytga, `.env` ga yoki Vercel'ga yozmang. `ANTHROPIC_API_KEY` Vercel'da kerak emas: u Supabase secrets'da turadi.

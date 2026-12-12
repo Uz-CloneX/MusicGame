@@ -80,16 +80,16 @@ git push
 | Build Command | `cd app && npm run build` |
 | Output Directory | `app/dist` |
 
-**Environment Variables** (Production uchun belgilangan boʻlsin):
+**Environment Variables shart emas:** Supabase manzili va ochiq (publishable) kalit [app/.env.production](app/.env.production) faylida turadi va build paytida saytga yoziladi. Vercel'da shu nomdagi oʻzgaruvchi qoʻyilsa, u ustun turadi:
 
 | Nomi | Qiymat |
 |---|---|
 | `VITE_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `VITE_SUPABASE_ANON_KEY` | Supabase → Project Settings → API → publishable/anon kalit |
-| `VITE_AI` | `on` |
-| `VITE_VOICE_PROVIDERS` | `claude,browser` |
+| `VITE_AI` | `off` qilinsa, Claude oʻchadi (standart: yoqilgan) |
+| `VITE_VOICE_PROVIDERS` | `claude,browser` (standart) |
 
-> `VITE_` bilan boshlanadigan oʻzgaruvchilar build paytida saytga yoziladi. Ularni oʻzgartirsangiz, **Redeploy** qiling.
+> `VITE_` oʻzgaruvchilari build paytida saytga yoziladi. Ularni oʻzgartirsangiz, **Redeploy** qiling.
 > `ANTHROPIC_API_KEY` Vercel'da **kerak emas**: Claude kaliti Supabase secrets'da turadi.
 
 ### Supabase (bir marta)
