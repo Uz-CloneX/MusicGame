@@ -36,7 +36,13 @@ export const ORD = ['Birinchi', 'Ikkinchi', 'Uchinchi', 'Toʻrtinchi', 'Beshinch
 export const starsOf = p => (p >= 90 ? 3 : p >= 60 ? 2 : p > 0 ? 1 : 0);
 
 // Bola tanlaydigan rasmlar (ism belgisi) va rasmli PIN uchun 6 ta belgi
-export const AVATARS = ['dutor', 'rubob', 'doira', 'nay', 'karnay', 'qongiroq', 'tarvuz', 'sandiq', 'ari', 'eshak', 'mashina', 'yomgir'];
+export const AV_NAME = {
+  dutor: 'Dutor', rubob: 'Rubob', doira: 'Doira', nay: 'Nay', karnay: 'Karnay', qongiroq: 'Qoʻngʻiroqcha',
+  tarvuz: 'Tarvuz', sandiq: 'Sandiq', ari: 'Ari', eshak: 'Eshak', mashina: 'Mashina', yomgir: 'Yomgʻir',
+  olma: 'Olma', quyosh: 'Quyosh', oy: 'Oy', yulduz: 'Yulduz', gul: 'Gul', baliq: 'Baliq', mushuk: 'Mushuk',
+  qush: 'Qush', kapalak: 'Kapalak', anor: 'Anor', uzum: 'Uzum', choynak: 'Choynak', kema: 'Kema', daraxt: 'Daraxt'
+};
+export const AVATARS = Object.keys(AV_NAME);
 export const PIN_ICONS = ['dutor', 'doira', 'nay', 'karnay', 'tarvuz', 'qongiroq'];
 
 export const DEF = [

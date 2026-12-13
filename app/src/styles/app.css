@@ -223,6 +223,21 @@ h2 svg.av{width:44px;height:44px;vertical-align:middle}
 .avpick input{position:absolute;opacity:0}.avpick svg{width:52px;height:52px}
 .avpick label:has(input:checked){box-shadow:0 0 0 3px var(--tq) inset}
 .avpick label:has(input:focus-visible){outline:3px solid var(--sun)}
+.avpick label.busy{opacity:.4}
+/* guruh kartochkalari (chop etish varagʻi) */
+#sheet{display:none}
+body.sheet-on>*:not(#sheet):not(#ov){display:none!important}
+body.sheet-on #sheet{display:block;max-width:1000px;margin:0 auto;padding:16px;background:#fff;color:#111}
+.sheet-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.sh-head h1{margin:0 0 6px;font-size:26px}.sh-head p{margin:4px 0}
+.sh-code{font:800 22px/1 "Baloo 2",sans-serif;letter-spacing:.15em}
+.sh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.sh-card{display:flex;gap:12px;align-items:flex-start;border:2px dashed #888;border-radius:12px;padding:12px;break-inside:avoid;page-break-inside:avoid}
+.sh-card h2{margin:0;font-size:20px}.sh-card p{margin:4px 0;overflow-wrap:anywhere}.sh-card .grow{flex:1;min-width:0}
+.sh-av{display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:800;flex:none}.sh-av svg{width:64px;height:64px}
+.sh-pc{font:800 26px/1.1 "Baloo 2",monospace;letter-spacing:.18em}
+@media(max-width:640px){.sh-grid{grid-template-columns:minmax(0,1fr)}}
+@media print{body.sheet-on #sheet{padding:0;max-width:none}.sheet-bar{display:none!important}.sh-grid{gap:6px}.sh-card{padding:8px}}
 /* ota-ona kabineti */
 .kid{display:grid;gap:16px}
 .dot.big{width:72px;height:72px;border-radius:50%;background:var(--c);display:grid;place-items:center;flex:none}.dot.big svg{width:52px;height:52px}

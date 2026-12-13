@@ -103,6 +103,8 @@ npx supabase functions deploy tts
 
 ### Tadqiqot (pilot sinov)
 
+Guruhni tayyorlash («Guruhlar va bolalar»): **«Roʻyxat bilan qoʻshish»** butun guruhni bir yoʻla kiritadi (har qatorda bitta ism; raqamlar oʻzi olib tashlanadi, guruhda bor ism qayta qoʻshilmaydi). Har bir bolaga alohida rasm beriladi (26 ta rasm). **«Chop etish varagʻi»** har bir bola uchun kesiladigan kartochka chiqaradi: rasmi, guruh kodi, uyda oʻynash yoʻli va ota-ona kodi.
+
 Pedagog panelidagi **«Tadqiqot»** boʻlimi:
 
 1. Guruhlarni **tajriba** (oʻyin bilan shugʻullanadi) va **nazorat** (odatdagi mashgʻulotlar) guruhlariga ajratish.

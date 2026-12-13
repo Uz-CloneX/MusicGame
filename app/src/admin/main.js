@@ -5,13 +5,14 @@
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
 import { $, esc, modal, close, ask, toast, page, errText, fdt, fdShort, p2, downloadCsv } from '../lib/util.js';
-import { SND, HER, CRIT, LV, DEF, WELCOME, starsOf, AVATARS, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit } from '../lib/content.js';
+import { SND, HER, CRIT, LV, DEF, WELCOME, starsOf, AVATARS, AV_NAME, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit } from '../lib/content.js';
 import { IC, icon, STAR, LOGO } from '../lib/art.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
 import { coachSummary, alertsFor, autoLevel, BADGE } from '../lib/coach.js';
 import { PHASES, PHASE_NAME, COHORTS, COHORT_NAME, meanOf, levelFromMean, summarize, summaryRows, researchRows, chiText, r2 } from '../lib/research.js';
 import { downloadXlsx } from '../lib/xlsx.js';
+import { parseNames, freeAvatars } from '../lib/roster.js';
 
 const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
@@ -174,11 +175,12 @@ function aGroups() {
       return `<div class="si"><span class="dot" style="--c:var(--empty)">${icon(s.avatar, '')}</span><div class="grow"><b>${esc(s.name)}</b><div class="mut small">${n} / ${L.length} bekat · ${s.has_pin ? 'rasmli parol bor' : 'parolsiz'} · ota-ona: ${par}</div></div>
       <button class="btn ghost sm" data-act="pinSet" data-id="${esc(s.id)}">Parol</button><button class="btn ghost sm" data-act="parentCode" data-id="${esc(s.id)}">Ota-ona kodi</button><button class="btn ghost sm" data-act="playAs" data-id="${esc(s.id)}">Oʻyinga kiritish</button><button class="btn ghost sm" data-act="stuEdit" data-id="${esc(s.id)}">Tahrirlash</button><button class="btn pom sm" data-act="stuDel" data-id="${esc(s.id)}" aria-label="${esc(s.name)} ni oʻchirish">Oʻchirish</button></div>`;
     }).join('') || '<p class="mut">Hali bola qoʻshilmagan.</p>'}</div>
-    <form class="row addkid" data-g="${esc(g.id)}" style="margin-top:12px"><input type="text" name="n" required maxlength="80" placeholder="Bolaning ismi" aria-label="Bolaning ismi" style="max-width:320px"><button class="btn tq sm">+ Bola qoʻshish</button>
+    <form class="row addkid" data-g="${esc(g.id)}" style="margin-top:12px"><input type="text" name="n" required maxlength="80" placeholder="Bolaning ismi" aria-label="Bolaning ismi" style="max-width:320px"><button class="btn tq sm">+ Bola qoʻshish</button><button class="btn ghost sm" type="button" data-act="kidsBulk" data-id="${esc(g.id)}">Roʻyxat bilan qoʻshish</button>${list.length ? `<button class="btn ghost sm" type="button" data-act="sheet" data-id="${esc(g.id)}">Chop etish varagʻi</button>` : ''}
     <span style="margin-left:auto" class="row"><button class="btn ghost sm" type="button" data-act="gRename" data-id="${esc(g.id)}">Nomini oʻzgartirish</button><button class="btn pom sm" type="button" data-act="gDel" data-id="${esc(g.id)}">Guruhni oʻchirish</button></span></form></section>`;
   };
   return `<form class="card row" id="gNew" style="margin-bottom:16px"><label class="f" style="flex:1 1 260px">Yangi guruh nomi<input type="text" name="n" required maxlength="80" placeholder="masalan: Tayyorlov guruhi «Lola»"></label><button class="btn tq" style="align-self:end">Guruh ochish</button></form>
   <p class="mut small">Bolalar oʻyinga <b>guruh kodi</b> bilan kiradi: kodni terib, oʻz rasmini tanlaydi. Xohlasangiz, har bir bolaga 4 ta rasmdan iborat parol qoʻying. <b>Ota-ona kodi</b> esa ota-onaga farzandining natijalarini koʻrish uchun beriladi.</p>
+  <p class="mut small">Butun guruhni bir yoʻla kiritish uchun <b>«Roʻyxat bilan qoʻshish»</b>ni bosing (har qatorga bitta ism, Excel yoki Word’dan nusxalash mumkin). <b>«Chop etish varagʻi»</b> har bir bola uchun rasmi, guruh kodi va ota-ona kodi yozilgan kartochkalarni chiqaradi.</p>
   <div style="display:grid;gap:16px;margin-top:12px">${S.groups.map(groupCard).join('') || '<p class="mut">Hali guruh yoʻq. Yuqorida birinchi guruhni oching.</p>'}</div>`;
 }
 function pinModal(s, pin = '') {
@@ -192,8 +194,26 @@ function pinModal(s, pin = '') {
 function stuEditModal(s) {
   modal(`<h2>Bolani tahrirlash</h2><form id="stuF" data-id="${esc(s.id)}" class="aform"><label class="f">Ismi<input type="text" name="n" required maxlength="80" value="${esc(s.name)}"></label>
   <label class="f">Guruh<select name="g">${S.groups.map(g => `<option value="${esc(g.id)}" ${g.id === s.group_id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
-  <fieldset class="avpick"><legend>Rasm (bola oʻzini shu rasm orqali topadi)</legend>${AVATARS.map(a => `<label><input type="radio" name="a" value="${a}" ${a === s.avatar ? 'checked' : ''}>${icon(a, '')}</label>`).join('')}</fieldset>
+  <fieldset class="avpick"><legend>Rasm (bola oʻzini shu rasm orqali topadi; xira rasmlar guruhda band)</legend>${AVATARS.map(a => { const busy = a !== s.avatar && S.students.some(x => x.group_id === s.group_id && x.avatar === a); return `<label title="${esc(AV_NAME[a])}" class="${busy ? 'busy' : ''}"><input type="radio" name="a" value="${a}" aria-label="${esc(AV_NAME[a] + (busy ? ' (band)' : ''))}" ${a === s.avatar ? 'checked' : ''}>${icon(a, '')}</label>`; }).join('')}</fieldset>
   <div class="row"><button class="btn tq">Saqlash</button><button class="btn ghost" type="button" data-act="close">Bekor qilish</button></div></form>`);
+}
+
+// Guruhdagi eng kam ishlatilgan rasmlar: 26 tagacha bolada rasm takrorlanmaydi
+const groupAvatars = (gid, n) => freeAvatars(S.students.filter(s => s.group_id === gid).map(s => s.avatar), n);
+
+// Guruh uchun chop etiladigan kartochkalar: bola rasmi, guruh kodi, ota-ona kodi
+function showSheet(g, kids) {
+  const game = location.origin + page(''), par = location.origin + page('ota-ona.html');
+  let el = document.getElementById('sheet');
+  if (!el) { el = document.createElement('div'); el.id = 'sheet'; document.body.append(el); }
+  el.innerHTML = `<div class="sheet-bar"><button class="btn tq" data-act="sheetPrint">Chop etish</button><button class="btn ghost" data-act="sheetClose">← Panelga qaytish</button><span class="mut small">Chop etib, kesing va har bir ota-onaga oʻz farzandining kartochkasini bering. Ota-ona kodi maxfiy: boshqalarga koʻrsatilmasin.</span></div>
+  <section class="sh-head"><h1>${esc(g.name)}</h1><p>Oʻyin manzili: <b>${esc(game)}</b> · Guruh kodi: <b class="sh-code">${esc(g.join_code)}</b> · Bolalar: ${kids.length}</p>
+  <p class="small">Bola oʻyinda <b>«Oʻyinchi»</b> tugmasini bosadi, guruh kodini teradi va roʻyxatdan oʻz rasmini tanlaydi (rasmli parol qoʻyilgan boʻlsa, uni ham bosadi).</p></section>
+  <div class="sh-grid">${kids.map(s => `<article class="sh-card"><div class="sh-av">${icon(s.avatar, '')}<span>${esc(AV_NAME[s.avatar] || '')}</span></div><div class="grow"><h2>${esc(s.name)}</h2><p class="mut small">${esc(g.name)}</p>
+  <p class="small"><b>Uyda oʻynash:</b> ${esc(game)} → «Oʻyinchi» → guruh kodi <b>${esc(g.join_code)}</b> → «${esc(AV_NAME[s.avatar] || '')}» rasmi.</p>
+  <p class="small"><b>Natijalarni koʻrish:</b> ${esc(par)} sahifasida roʻyxatdan oʻting va «Farzandni ulash» maydoniga kodni kiriting:</p><p class="sh-pc">${esc(s.code)}</p></div></article>`).join('')}</div>`;
+  document.body.classList.add('sheet-on');
+  scrollTo(0, 0);
 }
 
 /* ---------- baholash jurnali ---------- */
@@ -377,6 +397,26 @@ const ACT = {
     <p class="mut small">Ulangan ota-onalar: ${par.length ? par.map(p => esc(p.profiles?.full_name || '—')).join(', ') : 'hali yoʻq'}</p>
     <div class="row"><button class="btn tq" data-act="copy" data-t="${esc(data)}">Nusxalash</button><button class="btn ghost" data-act="parentCode" data-id="${esc(s.id)}" data-r="1">Yangi kod</button><button class="btn ghost" data-act="close">Yopish</button></div><p class="mut small">Yangi kod yaratilsa, eskisi bilan endi ulanib boʻlmaydi (ulangan ota-onalar qoladi).</p>`);
   },
+  kidsBulk: b => {
+    const g = S.groups.find(x => x.id === b.dataset.id); if (!g) return;
+    modal(`<h2>${esc(g.name)}: roʻyxat bilan qoʻshish</h2><form id="kidsF" data-g="${esc(g.id)}" class="aform">
+    <label class="f">Har bir qatorga bitta bola (ism va familiya)<textarea name="t" rows="12" required placeholder="Aliyev Jasur&#10;Karimova Madina&#10;Toshpoʻlatov Sardor"></textarea></label>
+    <p class="mut small">Raqamlar («1.», «2)») oʻzi olib tashlanadi. Guruhda bor ism qayta qoʻshilmaydi. Har bir bolaga alohida rasm beriladi (keyin «Tahrirlash»da almashtirsa boʻladi).</p>
+    <div class="row"><button class="btn tq">Qoʻshish</button><button class="btn ghost" type="button" data-act="close">Bekor qilish</button></div></form>`);
+  },
+  sheet: async b => {
+    const g = S.groups.find(x => x.id === b.dataset.id); if (!g) return;
+    const kids = S.students.filter(s => s.group_id === g.id);
+    if (!kids.length) return toast('Avval guruhga bola qoʻshing.');
+    b.disabled = true;
+    try {
+      const res = await Promise.all(kids.map(s => sb.rpc('student_parent_code', { student: s.id, regenerate: false })));
+      const bad = res.find(r => r.error); if (bad) return toast(errText(bad.error));
+      showSheet(g, kids.map((s, i) => ({ ...s, code: res[i].data })));
+    } finally { b.disabled = false; }
+  },
+  sheetPrint: () => window.print(),
+  sheetClose: () => { document.body.classList.remove('sheet-on'); const el = document.getElementById('sheet'); if (el) el.innerHTML = ''; },
   playAs: async b => {
     const s = S.students.find(x => x.id === b.dataset.id); if (!s) return;
     const { data, error } = await sb.rpc('play_as', { student: s.id }); if (error || !data?.ok) return toast('Bu bola nomidan oʻynab boʻlmadi.');
@@ -585,6 +625,17 @@ document.addEventListener('submit', async e => {
   const f = e.target, fd = new FormData(f), id = f.id;
   const handlers = {
     gNew: async () => { const { error } = await sb.from('groups').insert({ teacher_id: S.user.id, name: fd.get('n').trim() }); if (error) return toast(errText(error)); reload(); },
+    kidsF: async () => {
+      const gid = f.dataset.g, have = new Set(S.students.filter(s => s.group_id === gid).map(s => s.name.toLowerCase()));
+      const all = parseNames(fd.get('t')), names = all.filter(n => !have.has(n.toLowerCase()));
+      if (!names.length) return toast(all.length ? 'Bu bolalar guruhda allaqachon bor.' : 'Roʻyxat boʻsh. Har bir qatorga bitta ism yozing.');
+      if (names.length > 60) return toast('Bir martada koʻpi bilan 60 ta bola qoʻshish mumkin.');
+      const av = groupAvatars(gid, names.length);
+      const { error } = await sb.from('students').insert(names.map((name, i) => ({ group_id: gid, name, avatar: av[i] })));
+      if (error) return toast(errText(error));
+      close(); await reload();
+      toast(`${names.length} ta bola qoʻshildi.${all.length > names.length ? ` ${all.length - names.length} tasi guruhda allaqachon bor edi.` : ''}`);
+    },
     gRenF: async () => { const { error } = await sb.from('groups').update({ name: fd.get('n').trim() }).eq('id', f.dataset.id); if (error) return toast(errText(error)); close(); reload(); },
     stuF: async () => { const { error } = await sb.from('students').update({ name: fd.get('n').trim(), group_id: fd.get('g'), avatar: fd.get('a') || 'nota' }).eq('id', f.dataset.id); if (error) return toast(errText(error)); close(); reload(); },
     setF: async () => { const { error } = await sb.from('settings').update({ lock: fd.get('lock') === 'on', welcome: String(fd.get('welcome') || '').trim(), updated_at: new Date().toISOString() }).eq('id', 1); if (error) return toast(errText(error)); toast('Sozlamalar saqlandi.'); reload(); },
@@ -593,8 +644,7 @@ document.addEventListener('submit', async e => {
   };
   if (f.classList.contains('addkid')) {
     e.preventDefault();
-    const gid = f.dataset.g, used = new Set(S.students.filter(s => s.group_id === gid).map(s => s.avatar));
-    const avatar = AVATARS.find(a => !used.has(a)) || AVATARS[(Math.random() * AVATARS.length) | 0];
+    const gid = f.dataset.g, [avatar] = groupAvatars(gid, 1);
     const { error } = await sb.from('students').insert({ group_id: gid, name: fd.get('n').trim(), avatar }); if (error) return toast(errText(error));
     reload(); return;
   }
