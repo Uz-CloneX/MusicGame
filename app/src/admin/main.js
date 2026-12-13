@@ -80,6 +80,9 @@ function render() {
   <nav aria-label="Panel boʻlimlari">${T.map(([k, n]) => `<a href="#${k}" ${k === S.tab ? 'aria-current="page"' : ''}>${n}${k === 'foydalanuvchilar' && pend ? ` <span class="badge">${pend}</span>` : ''}</a>`).join('')}</nav>
   <a class="back" href="${page('')}">← Oʻyinga oʻtish</a></aside>
   <main class="amain" id="main"><div class="row" style="justify-content:space-between;margin-bottom:18px"><h1>${E ? (E._new ? 'Yangi bekat' : 'Bekatni tahrirlash') : tabs[S.tab]}</h1>${E ? '' : '<button class="btn ghost sm" data-act="reload" aria-label="Maʼlumotlarni yangilash">↻ Yangilash</button>'}</div>${body}</main></div>`;
+  // telefonda menyu yonga suriladi: joriy boʻlim koʻrinib tursin (sahifa oʻzi surilmaydi)
+  const nav = root.querySelector('.side nav'), cur = nav?.querySelector('a[aria-current]');
+  if (nav && cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
 }
 
 /* ---------- diagrammalar ---------- */
@@ -303,7 +306,7 @@ function aResearch() {
   <h4 style="margin-top:16px">Mezonlar boʻyicha oʻrtacha ball (1–3) va oʻsish</h4><div class="scroll"><table class="stack"><thead><tr><th>Mezon</th>${keys.map(k => `<th colspan="3">${esc(COHORT_NAME[k])}: aniqlovchi → nazorat, oʻsish</th>`).join('')}</tr></thead><tbody>${[...CRIT.map(([c, n], i) => [c, `M${i + 1}. ${n}`]), [null, '<b>Umumiy</b>']].map(([c, n]) => `<tr><td>${c ? esc(n) : n}</td>${keys.map(k => growth(k, c)).join('')}</tr>`).join('')}</tbody></table></div>
   ${chi || sum.eff ? `<h4 style="margin-top:16px">Statistik tahlil</h4><ul>${chi}${sum.eff ? `<li><b>Samaradorlik koeffitsienti</b> (nazorat bosqichida tajriba guruhi oʻrtachasi / nazorat guruhi oʻrtachasi): <b>${num(sum.eff)}</b>${sum.eff > 1 ? ' — tajriba guruhi natijasi yuqori' : ''}.</li>` : ''}</ul>` : `<p class="mut small">Statistik solishtirish (Pirson χ², samaradorlik koeffitsienti) tajriba va nazorat guruhlari belgilanib, ikkalasida ham diagnostika oʻtkazilgach chiqadi.</p>`}
   </div>
-  <div class="card row" style="margin-top:16px;justify-content:space-between"><label class="ck"><input type="checkbox" id="rxNames" ${S.rxNames ? 'checked' : ''}> Faylda bolalarning ismlarini koʻrsatish (aks holda — anonim kod)</label><button class="btn tq" data-act="rxXlsx">Excel faylga yuklab olish (.xlsx)</button></div>`;
+  <div class="card row" style="margin-top:16px;justify-content:space-between"><label class="ck" style="white-space:normal"><input type="checkbox" id="rxNames" ${S.rxNames ? 'checked' : ''}> Faylda bolalarning ismlarini koʻrsatish (aks holda — anonim kod)</label><button class="btn tq" data-act="rxXlsx">Excel faylga yuklab olish (.xlsx)</button></div>`;
 }
 // Tez baholash: guruhdagi hamma bola bitta jadvalda, har mezon uchun 1·2·3 tugmalari.
 // Kiritilgan baholar S.rxEdit da saqlanadi (sahifa yangilansa ham yoʻqolmaydi), «Saqlash» bilan bazaga yoziladi.
@@ -326,7 +329,8 @@ function quickGrid(K, p) {
   }).join('');
   return `<p class="mut small"><b>${PHASE_NAME[p]}</b> bosqichi. Har bir mezon uchun ballni bosing: <b>1</b> — boshlangʻich, <b>2</b> — oʻrta, <b>3</b> — yuqori. «oʻyin: N» — oʻyin natijasidan chiqqan tavsiya (faqat yoʻl-yoʻriq). Tugatgach, «Saqlash»ni bosing. Izoh yozish uchun oddiy koʻrinishdagi katakchadan foydalaning.</p>
   <div class="scroll"><table class="stack qgrid"><thead><tr><th>Bola</th>${CRIT.map(([, n], i) => `<th title="${esc(n)}">M${i + 1}<div class="mut small qth">${esc(n)}</div></th>`).join('')}<th>Daraja</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <div class="row qbar">${qSaveBtn(p)}<span class="mut small">Saqlanmagan baholar sahifa yopilsa yoʻqoladi.</span><span class="row" style="margin-left:auto"><button class="btn ghost sm" data-act="protocol" data-p="${p}">Boʻsh blank (chop etish)</button><button class="btn ghost sm" data-act="protocol" data-p="${p}" data-fill="1">Toʻldirilgan bayonnoma</button></span></div>`;
+  <div class="row qbar">${qSaveBtn(p)}<span class="mut small qwarn">Saqlanmagan baholar sahifa yopilsa yoʻqoladi.</span></div>
+  <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="protocol" data-p="${p}">Boʻsh blank (chop etish)</button><button class="btn ghost sm" data-act="protocol" data-p="${p}" data-fill="1">Toʻldirilgan bayonnoma</button></div>`;
 }
 function quickMark(sid) {
   const p = S.rxQuick, cellEl = document.getElementById('ql-' + sid);
