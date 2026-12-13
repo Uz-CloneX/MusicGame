@@ -25,16 +25,26 @@ anonymous_users = 150
 # Oʻz SMTP xizmatingiz (Brevo, Resend ...) ulangach, true qiling — README, «Email» boʻlimi.
 enable_confirmations = false
 
-# Oʻzbekcha xat shablonlari. Supabase bepul tarifida shablonni faqat oʻz SMTP ulangach oʻzgartirish
-# mumkin — SMTP ulangach, quyidagi qatorlar boshidagi «# » ni olib tashlab, config push qiling.
-# [auth.email.template.confirmation]
-# subject = "Musiqiy ertaklar olamiga sayohat: emailni tasdiqlang"
-# content_path = "./supabase/templates/confirmation.html"
-#
-# [auth.email.template.recovery]
-# subject = "Musiqiy ertaklar olamiga sayohat: parolni tiklash"
-# content_path = "./supabase/templates/recovery.html"
-#
-# [auth.email.template.email_change]
-# subject = "Musiqiy ertaklar olamiga sayohat: yangi emailni tasdiqlang"
-# content_path = "./supabase/templates/email_change.html"
+# Oʻz pochta xizmati (Brevo SMTP). Login, kalit va yuboruvchi email gitga kirmaydigan
+# deploy/supabase/.env faylidan olinadi (namuna: deploy/supabase/.env.example).
+[auth.email.smtp]
+enabled = true
+host = "smtp-relay.brevo.com"
+port = 587
+user = "env(SMTP_USER)"
+pass = "env(SMTP_PASS)"
+admin_email = "env(SMTP_SENDER)"
+sender_name = "Musiqiy ertaklar olamiga sayohat"
+
+# Oʻzbekcha xat shablonlari (Supabase bepul tarifida faqat oʻz SMTP bilan ishlaydi)
+[auth.email.template.confirmation]
+subject = "Musiqiy ertaklar olamiga sayohat: emailni tasdiqlang"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Musiqiy ertaklar olamiga sayohat: parolni tiklash"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Musiqiy ertaklar olamiga sayohat: yangi emailni tasdiqlang"
+content_path = "./supabase/templates/email_change.html"

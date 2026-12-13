@@ -43,9 +43,10 @@ Supabase'ning bepul pochtasi soatiga bir necha xat yuboradi. Shuning uchun roʻy
 
 Oʻz SMTP xizmatingizni ulash (masalan, **Brevo** — bepul tarifda kuniga 300 xat, domen shart emas, oddiy Gmail manzilni yuboruvchi sifatida tasdiqlash mumkin):
 
-1. Brevo'da roʻyxatdan oʻting → **Senders** da yuboruvchi emailni tasdiqlang → **SMTP & API** boʻlimidan SMTP login va kalitni oling.
-2. Supabase Dashboard → **Authentication → Emails → SMTP Settings** → *Enable custom SMTP*: host `smtp-relay.brevo.com`, port `587`, login va kalit (kalitni faqat shu yerga yozing, gitga emas), yuboruvchi nomi: «Musiqiy ertaklar olamiga sayohat».
-3. `deploy/supabase/config.toml` da `enable_confirmations = true` qiling va oʻzbekcha xat shablonlari qatorlari boshidagi `#` ni olib tashlang (bepul tarifda shablon faqat oʻz SMTP bilan oʻzgaradi), soʻng `config push --workdir deploy`.
+1. Brevo'da roʻyxatdan oʻting → **Senders** da yuboruvchi emailni tasdiqlang → **SMTP & API → SMTP** boʻlimidan *Login* va yangi SMTP kalitni oling.
+2. `deploy/supabase/.env` faylini toʻldiring (namuna: `.env.example`; fayl gitga kirmaydi): `SMTP_USER`, `SMTP_PASS`, `SMTP_SENDER`.
+3. `npx supabase config diff --workdir deploy`, soʻng `npx supabase config push --workdir deploy`. SMTP va oʻzbekcha xat shablonlari (`deploy/supabase/templates/`) bulutga yoziladi; bepul tarifda shablon faqat oʻz SMTP bilan oʻzgaradi.
+4. «Parolni unutdingizmi?» orqali sinov xati yuborib tekshiring. Xat kelsa, xohlasangiz `enable_confirmations = true` qilib, yana `config push` qiling.
 
 ### Birinchi administrator
 
