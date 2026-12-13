@@ -1,0 +1,38 @@
+# Supabase bepul tarifida loyiha 7 kun ishlatilmasa "pauza"ga tushadi (sayt ishlamay qoladi).
+# Bu workflow har 2 kunda bazaga kichik soʻrov yuboradi va saytni tekshiradi.
+# Xato boʻlsa, GitHub repo egasiga xat yuboradi — bu oddiy monitoring vazifasini ham bajaradi.
+# Manzil va OCHIQ (publishable) kalit app/.env.production dan olinadi; maxfiy kalit kerak emas.
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: '17 6 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: app/.env.production
+          sparse-checkout-cone-mode: false
+      - name: Baza va saytni tekshirish
+        run: |
+          set -eu
+          URL=$(grep '^VITE_SUPABASE_URL=' app/.env.production | cut -d= -f2-)
+          KEY=$(grep '^VITE_SUPABASE_ANON_KEY=' app/.env.production | cut -d= -f2-)
+          ok=0
+          for i in 1 2 3; do
+            code=$(curl -s -o body.json -w '%{http_code}' "$URL/rest/v1/stations?select=id&limit=1" -H "apikey: $KEY" -H "Accept-Profile: public") || code=000
+            if [ "$code" = 200 ] && grep -q '"id"' body.json; then ok=1; break; fi
+            echo "Urinish $i: HTTP $code"; sleep 20
+          done
+          [ "$ok" = 1 ] || { echo "::error::Supabase javob bermadi (loyiha pauzada boʻlishi mumkin: supabase.com/dashboard → Restore)"; exit 1; }
+          echo "Supabase: OK"
+          site=$(curl -s -o /dev/null -w '%{http_code}' https://music-game-fa36.vercel.app/) || site=000
+          [ "$site" = 200 ] || { echo "::error::Sayt javobi: HTTP $site"; exit 1; }
+          echo "Sayt: OK"

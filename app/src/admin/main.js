@@ -201,19 +201,43 @@ function stuEditModal(s) {
 // Guruhdagi eng kam ishlatilgan rasmlar: 26 tagacha bolada rasm takrorlanmaydi
 const groupAvatars = (gid, n) => freeAvatars(S.students.filter(s => s.group_id === gid).map(s => s.avatar), n);
 
+// Chop etiladigan sahifa: panel yashiriladi, faqat #sheet koʻrinadi
+function openSheet(hint, html) {
+  let el = document.getElementById('sheet');
+  if (!el) { el = document.createElement('div'); el.id = 'sheet'; document.body.append(el); }
+  el.innerHTML = `<div class="sheet-bar"><button class="btn tq" data-act="sheetPrint">Chop etish</button><button class="btn ghost" data-act="sheetClose">← Panelga qaytish</button><span class="mut small">${hint}</span></div>${html}`;
+  document.body.classList.add('sheet-on');
+  scrollTo(0, 0);
+}
+
+// Diagnostika bayonnomasi: boʻsh blank (kuzatishda qoʻlda toʻldiriladi) yoki saqlangan baholar bilan
+const LV_DESC = { 3: 'topshiriqni mustaqil va toʻgʻri bajaradi', 2: 'qisman toʻgʻri yoki kattalar yordamida bajaradi', 1: 'bajara olmaydi yoki javobi tasodifiy' };
+function showProtocol(phase, fill) {
+  const K = kids(), gs = S.groups.filter(g => K.some(s => s.group_id === g.id));
+  const sec = (g, i) => {
+    const list = K.filter(s => s.group_id === g.id);
+    const rows = list.map((s, n) => {
+      const sc = fill ? asmOf(s.id, phase)?.scores || {} : {}, note = fill ? asmOf(s.id, phase)?.note || '' : '', m = meanOf(sc), lv = levelFromMean(m);
+      return `<tr><td class="n">${n + 1}</td><td>${esc(s.name)}</td>${CRIT.map(([k]) => `<td class="c">${sc[k] || ''}</td>`).join('')}<td class="c">${m == null ? '' : num(m)}</td><td>${lv ? LV[lv] : ''}</td><td class="pn">${esc(note)}</td></tr>`;
+    }).join('');
+    return `<section class="pr-sec"${i ? ' style="break-before:page"' : ''}><h1>Diagnostika bayonnomasi: ${esc(PHASE_NAME[phase].toLowerCase())}</h1>
+    <p>Guruh: <b>${esc(g.name)}</b>${g.cohort ? ` (${esc(COHORT_NAME[g.cohort].toLowerCase())})` : ''} · Bolalar: ${list.length} · Sana: ____________ · Pedagog: ______________________</p>
+    <table class="pr"><thead><tr><th>№</th><th>Bolaning ismi</th>${CRIT.map((_, j) => `<th>M${j + 1}</th>`).join('')}<th>Oʻrtacha</th><th>Daraja</th><th>Izoh</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="pr-legend"><p><b>Mezonlar:</b> ${CRIT.map(([, n], j) => `M${j + 1} — ${esc(n)}`).join('; ')}.</p>
+    <p><b>Ball:</b> ${[3, 2, 1].map(v => `${v} — ${LV[v].toLowerCase()} (${LV_DESC[v]})`).join('; ')}.</p>
+    <p><b>Umumiy daraja</b> (mezonlar oʻrtachasi): 1,00–1,66 — boshlangʻich; 1,67–2,33 — oʻrta; 2,34–3,00 — yuqori.</p></div></section>`;
+  };
+  openSheet(fill ? 'Saqlangan baholar bilan bayonnoma (dissertatsiya ilovasi uchun).' : 'Boʻsh blank: kuzatish paytida qoʻlda toʻldiring, keyin «Tez baholash» jadvaliga kiriting.', gs.map(sec).join('') || '<p>Bolalar yoʻq.</p>');
+}
+
 // Guruh uchun chop etiladigan kartochkalar: bola rasmi, guruh kodi, ota-ona kodi
 function showSheet(g, kids) {
   const game = location.origin + page(''), par = location.origin + page('ota-ona.html');
-  let el = document.getElementById('sheet');
-  if (!el) { el = document.createElement('div'); el.id = 'sheet'; document.body.append(el); }
-  el.innerHTML = `<div class="sheet-bar"><button class="btn tq" data-act="sheetPrint">Chop etish</button><button class="btn ghost" data-act="sheetClose">← Panelga qaytish</button><span class="mut small">Chop etib, kesing va har bir ota-onaga oʻz farzandining kartochkasini bering. Ota-ona kodi maxfiy: boshqalarga koʻrsatilmasin.</span></div>
-  <section class="sh-head"><h1>${esc(g.name)}</h1><p>Oʻyin manzili: <b>${esc(game)}</b> · Guruh kodi: <b class="sh-code">${esc(g.join_code)}</b> · Bolalar: ${kids.length}</p>
+  openSheet('Chop etib, kesing va har bir ota-onaga oʻz farzandining kartochkasini bering. Ota-ona kodi maxfiy: boshqalarga koʻrsatilmasin.', `<section class="sh-head"><h1>${esc(g.name)}</h1><p>Oʻyin manzili: <b>${esc(game)}</b> · Guruh kodi: <b class="sh-code">${esc(g.join_code)}</b> · Bolalar: ${kids.length}</p>
   <p class="small">Bola oʻyinda <b>«Oʻyinchi»</b> tugmasini bosadi, guruh kodini teradi va roʻyxatdan oʻz rasmini tanlaydi (rasmli parol qoʻyilgan boʻlsa, uni ham bosadi).</p></section>
   <div class="sh-grid">${kids.map(s => `<article class="sh-card"><div class="sh-av">${icon(s.avatar, '')}<span>${esc(AV_NAME[s.avatar] || '')}</span></div><div class="grow"><h2>${esc(s.name)}</h2><p class="mut small">${esc(g.name)}</p>
   <p class="small"><b>Uyda oʻynash:</b> ${esc(game)} → «Oʻyinchi» → guruh kodi <b>${esc(g.join_code)}</b> → «${esc(AV_NAME[s.avatar] || '')}» rasmi.</p>
-  <p class="small"><b>Natijalarni koʻrish:</b> ${esc(par)} sahifasida roʻyxatdan oʻting va «Farzandni ulash» maydoniga kodni kiriting:</p><p class="sh-pc">${esc(s.code)}</p></div></article>`).join('')}</div>`;
-  document.body.classList.add('sheet-on');
-  scrollTo(0, 0);
+  <p class="small"><b>Natijalarni koʻrish:</b> ${esc(par)} sahifasida roʻyxatdan oʻting va «Farzandni ulash» maydoniga kodni kiriting:</p><p class="sh-pc">${esc(s.code)}</p></div></article>`).join('')}</div>`);
 }
 
 /* ---------- baholash jurnali ---------- */
@@ -301,7 +325,7 @@ function quickGrid(K, p) {
   }).join('');
   return `<p class="mut small"><b>${PHASE_NAME[p]}</b> bosqichi. Har bir mezon uchun ballni bosing: <b>1</b> — boshlangʻich, <b>2</b> — oʻrta, <b>3</b> — yuqori. «oʻyin: N» — oʻyin natijasidan chiqqan tavsiya (faqat yoʻl-yoʻriq). Tugatgach, «Saqlash»ni bosing. Izoh yozish uchun oddiy koʻrinishdagi katakchadan foydalaning.</p>
   <div class="scroll"><table class="stack qgrid"><thead><tr><th>Bola</th>${CRIT.map(([, n], i) => `<th title="${esc(n)}">M${i + 1}<div class="mut small qth">${esc(n)}</div></th>`).join('')}<th>Daraja</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <div class="row qbar">${qSaveBtn(p)}<span class="mut small">Saqlanmagan baholar sahifa yopilsa yoʻqoladi.</span></div>`;
+  <div class="row qbar">${qSaveBtn(p)}<span class="mut small">Saqlanmagan baholar sahifa yopilsa yoʻqoladi.</span><span class="row" style="margin-left:auto"><button class="btn ghost sm" data-act="protocol" data-p="${p}">Boʻsh blank (chop etish)</button><button class="btn ghost sm" data-act="protocol" data-p="${p}" data-fill="1">Toʻldirilgan bayonnoma</button></span></div>`;
 }
 function quickMark(sid) {
   const p = S.rxQuick, cellEl = document.getElementById('ql-' + sid);
@@ -479,6 +503,10 @@ const ACT = {
   },
   diag: b => diagModal(b.dataset.id, b.dataset.p),
   rxQuick: b => { S.rxQuick = b.dataset.p; render(); },
+  protocol: b => {
+    if (b.dataset.fill && qPending(b.dataset.p)) return toast('Avval jadvaldagi oʻzgarishlarni saqlang.');
+    showProtocol(b.dataset.p, !!b.dataset.fill);
+  },
   rxQuickOff: async () => {
     if (qPending(S.rxQuick) && !await ask('Saqlanmagan baholar bor. Ular bekor qilinsinmi?', 'Ha, bekor qilish')) return;
     for (const k of Object.keys(S.rxEdit)) if (k.endsWith('|' + S.rxQuick)) delete S.rxEdit[k];

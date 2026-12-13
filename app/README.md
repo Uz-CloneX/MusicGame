@@ -108,7 +108,7 @@ Guruhni tayyorlash («Guruhlar va bolalar»): **«Roʻyxat bilan qoʻshish»** b
 Pedagog panelidagi **«Tadqiqot»** boʻlimi:
 
 1. Guruhlarni **tajriba** (oʻyin bilan shugʻullanadi) va **nazorat** (odatdagi mashgʻulotlar) guruhlariga ajratish.
-2. **Bosqichli diagnostika:** **«Tez baholash»** jadvalida butun guruh bir sahifada baholanadi (har mezon uchun 1·2·3 tugmalari, bitta «Saqlash»); izoh yozish uchun oddiy koʻrinishdagi katakchani bosing. Har bir bolani aniqlovchi, oraliq (ixtiyoriy) va nazorat bosqichlarida M1–M5 mezonlari boʻyicha baholash (1 — boshlangʻich, 2 — oʻrta, 3 — yuqori). Oʻyindagi natija tavsiya sifatida koʻrinadi. Baholarni faqat pedagog va administrator koʻradi (`assessments` jadvali, RLS).
+2. **Bosqichli diagnostika:** **«Tez baholash»** jadvalida butun guruh bir sahifada baholanadi (har mezon uchun 1·2·3 tugmalari, bitta «Saqlash»); izoh yozish uchun oddiy koʻrinishdagi katakchani bosing. Jadval ostida **diagnostika bayonnomasi** chop etiladi: boʻsh blank (kuzatishda qoʻlda toʻldirish uchun) yoki saqlangan baholar bilan (dissertatsiya ilovasi uchun). Har bir bolani aniqlovchi, oraliq (ixtiyoriy) va nazorat bosqichlarida M1–M5 mezonlari boʻyicha baholash (1 — boshlangʻich, 2 — oʻrta, 3 — yuqori). Oʻyindagi natija tavsiya sifatida koʻrinadi. Baholarni faqat pedagog va administrator koʻradi (`assessments` jadvali, RLS).
 3. **Natijalar:** darajalar taqsimoti, mezonlar boʻyicha oʻrtacha ball va oʻsish, tajriba va nazorat guruhlarini Pirson χ² mezoni bilan solishtirish, samaradorlik koeffitsienti.
 4. **Excel (.xlsx) eksport:** «Xulosa» (dissertatsiya jadvallari), «Bolalar» (har bir bola: diagnostika + oʻyin maʼlumotlari) va «Izoh» (metodika) varaqlari. Bolalar standart holatda anonim kod (`B-XXXXXX`) bilan beriladi.
 
@@ -143,7 +143,7 @@ Bekatlar namunasini oʻzgartirsangiz (`supabase/functions/_shared/content.js`), 
 
 ## 5. Vercel'ga joylash
 
-1. Vercel loyihasi GitHub repo'ga ulangan: `main` ga har push'da sayt avtomatik qayta yigʻiladi. Testlarni GitHub Actions (`.github/workflows/test.yml`, repo ildizida) tekshiradi.
+1. Vercel loyihasi GitHub repo'ga ulangan: `main` ga har push'da sayt avtomatik qayta yigʻiladi. Testlarni GitHub Actions (`.github/workflows/test.yml`, repo ildizida) tekshiradi. `keepalive.yml` har 2 kunda Supabase bazasiga kichik soʻrov yuboradi (bepul tarifda loyiha 7 kun ishlatilmasa pauzaga tushadi) va saytni tekshiradi; xato boʻlsa, GitHub repo egasiga xat yuboradi.
 2. **Settings → Build and Deployment:** Framework *Vite*, Build Command `cd app && npm run build`, Output Directory `app/dist`.
 3. Supabase manzili va ochiq (publishable) kalit `.env.production` faylida turadi, shuning uchun Vercel'da Environment Variables shart emas. **Settings → Environment Variables** da shu nomdagi oʻzgaruvchi (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, ixtiyoriy `VITE_AI`, `VITE_VOICE_PROVIDERS`) qoʻyilsa, u ustun turadi.
 4. Oʻzgaruvchilar build paytida saytga yoziladi: ularni oʻzgartirsangiz, **Deployments → Redeploy** qiling.

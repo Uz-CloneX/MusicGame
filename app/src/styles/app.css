@@ -249,6 +249,13 @@ body.sheet-on #sheet{display:block;max-width:1000px;margin:0 auto;padding:16px;b
 .sh-av{display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:800;flex:none}.sh-av svg{width:64px;height:64px}
 .sh-pc{font:800 26px/1.1 "Baloo 2",monospace;letter-spacing:.18em}
 @media(max-width:640px){.sh-grid{grid-template-columns:minmax(0,1fr)}}
+.pr-sec h1{font-size:22px;margin:0 0 6px}.pr-sec>p{margin:4px 0 10px}
+table.pr{width:100%;border-collapse:collapse;font-size:13px}
+.pr th,.pr td{border:1px solid #555;padding:6px 6px;text-align:start;vertical-align:top}
+.pr th{background:#f1f1f1}.pr td.c{text-align:center;width:44px;font-weight:800}.pr td.n{width:28px;text-align:center}
+.pr td.pn{width:30%}.pr tbody tr{height:30px;break-inside:avoid}
+.pr-legend{font-size:12px;margin-top:8px}.pr-legend p{margin:3px 0}
+@media print{.pr th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media print{body.sheet-on #sheet{padding:0;max-width:none}.sheet-bar{display:none!important}.sh-grid{gap:6px}.sh-card{padding:8px}}
 /* ota-ona kabineti */
 .kid{display:grid;gap:16px}
