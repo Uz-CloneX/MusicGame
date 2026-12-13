@@ -50,11 +50,13 @@ if (!model) {
 } else console.log(`Model: ${model}`);
 
 const cfg = aiConfig(k => ({ ...env, AI_MODEL: model })[k]);
+// ai/index.ts dagi ask() bilan bir xil: messages yoʻq boʻlsa user matnidan tuziladi
+const req = (p, maxTokens) => ({ system: p.system, messages: p.messages ?? [{ role: 'user', content: p.user ?? '' }], maxTokens });
 const t0 = Date.now();
-const chat = parseChat(await openaiChat(cfg, { ...chatPrompt({ hero: 'aziza', message: 'Dutor qanday cholgʻu?' }), maxTokens: 3000 }));
+const chat = parseChat(await openaiChat(cfg, req(chatPrompt({ hero: 'aziza', message: 'Dutor qanday cholgʻu?' }), 3000)));
 const t1 = Date.now();
 console.log(`\nSinov 1 — suhbat (${((t1 - t0) / 1000).toFixed(1)} s):\n  Bola: Dutor qanday cholgʻu?\n  Aziza: ${chat.text}`);
-const tasks = parseTasks(await openaiChat(cfg, { ...genPrompt('milliy cholgʻular', 'quiz', 2), maxTokens: 12000 }), 'quiz', 2);
+const tasks = parseTasks(await openaiChat(cfg, req(genPrompt('milliy cholgʻular', 'quiz', 2), 12000)), 'quiz', 2);
 console.log(`\nSinov 2 — topshiriq yaratish (${((Date.now() - t1) / 1000).toFixed(1)} s): ${tasks.length} ta topshiriq`);
 tasks.forEach((t, i) => console.log(`  ${i + 1}. ${t.q} — ${(t.opts || []).join(' / ')}`));
 if (!chat.text || !tasks.length) { console.error('\nAI javobi yaroqsiz — ulanmadi.'); process.exit(1); }
@@ -65,7 +67,7 @@ const run = args => execFileSync(npx, ['--yes', 'supabase', ...args], { cwd: APP
 const tmp = resolve(APP, 'deploy/supabase/.ai-secrets.env');
 writeFileSync(tmp, `AI_PROVIDER=${provider}\nAI_API_KEY=${key}\nAI_MODEL=${model}\n${env.AI_BASE_URL ? `AI_BASE_URL=${env.AI_BASE_URL}\n` : ''}`);
 try {
-  run(['secrets', 'set', '--env-file', tmp]);
+  run(['secrets', 'set', '--env-file', 'deploy/supabase/.ai-secrets.env', '--yes']); // nisbiy yoʻl: «Rahmon aka» dagi boʻshliq shell'da boʻlinmasin
   console.log('\nSupabase secrets yozildi (AI_PROVIDER, AI_API_KEY, AI_MODEL).');
 } finally { try { writeFileSync(tmp, ''); rmSync(tmp, { force: true }); } catch { /* */ } }
 run(['functions', 'deploy', 'ai', '--yes']);
