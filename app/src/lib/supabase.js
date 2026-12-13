@@ -18,6 +18,13 @@ const timedFetch = (url, opts = {}) => {
   return fetch(url, { ...opts, signal: AbortSignal.timeout(u.includes('/functions/v1/') ? 120000 : 25000) });
 };
 
+// Emaildagi havola ishlamasa (eskirgan, ishlatilgan) Supabase sahifaga #error_code=... bilan qaytaradi.
+// Mijoz manzilni oʻqib ulgurmasidan oldin olib qolamiz — kirish oynasi buni tushunarli xabar qilib koʻrsatadi.
+export const AUTH_LINK_ERROR = (() => {
+  const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  return h.get('error_code') || q.get('error_code') || h.get('error') || q.get('error') || '';
+})();
+
 export const sb = configured
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
       global: { fetch: timedFetch },

@@ -58,6 +58,7 @@ const MSG = {
 export function errText(e) {
   const m = String(e?.message || e?.error_description || e?.code || e || '');
   for (const [k, v] of Object.entries(MSG)) if (m.includes(k)) return v;
+  if (/only request this after|over_email_send_rate_limit/i.test(m)) return 'Xat yaqinda yuborilgan. Bir daqiqadan soʻng qayta urinib koʻring.';
   if (/rate limit|too many/i.test(m)) return 'Juda koʻp urinish. Birozdan soʻng qayta urinib koʻring.';
   if (/password/i.test(m) && /least|short|weak/i.test(m)) return 'Parol juda oddiy yoki qisqa (kamida 8 belgi).';
   if (/fetch|network|Failed to fetch/i.test(m)) return 'Internet aloqasini tekshiring.';

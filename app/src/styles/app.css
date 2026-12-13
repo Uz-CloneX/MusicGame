@@ -166,6 +166,7 @@ td.n{text-align:right;white-space:nowrap}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .plist button{border:0;border-radius:16px;padding:12px;background:var(--bg);box-shadow:0 0 0 2px var(--line) inset;font-weight:800;min-height:56px}
 .note{background:light-dark(#fff1c9,#3b3315);border-radius:14px;padding:10px 14px;font-weight:700}
+.okmsg{background:light-dark(#dcf5ec,#163a2f);border-radius:14px;padding:10px 14px;font-weight:700}
 /* Claude: ovoz va yordamchi */
 [hidden]{display:none!important}
 .spk{border:0;width:40px;height:40px;border-radius:50%;background:var(--tq);color:#fff;display:inline-grid;place-items:center;flex:none;box-shadow:0 3px 0 #09595a;padding:0;vertical-align:middle}

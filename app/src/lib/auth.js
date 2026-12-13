@@ -1,5 +1,5 @@
 // Kirish, roʻyxatdan oʻtish, parolni tiklash oynasi (pedagog, ota-ona va administrator sahifalari uchun umumiy).
-import { sb } from './supabase.js';
+import { sb, AUTH_LINK_ERROR } from './supabase.js';
 import { esc, errText, page } from './util.js';
 import { LOGO } from './art.js';
 
@@ -25,15 +25,38 @@ const ROLE = {
   }
 };
 
+// Emaildagi havola eskirgan yoki ishlatilgan boʻlsa (AUTH_LINK_ERROR) — faqat birinchi koʻrsatishda
+let linkErrShown = false;
+function linkError() {
+  const code = AUTH_LINK_ERROR;
+  if (!code || linkErrShown) return '';
+  linkErrShown = true;
+  if (/error/.test(location.hash + location.search)) history.replaceState(null, '', location.pathname);
+  return code === 'otp_expired'
+    ? 'Havolaning muddati tugagan yoki u allaqachon ishlatilgan. Pastdan yangi xat soʻrang.'
+    : 'Havola ishlamadi. Qaytadan urinib koʻring yoki yangi xat soʻrang.';
+}
+
 export function mountAuth(el, { role, mode = 'login', onSignedIn }) {
   const R = ROLE[role];
-  let msg = '', busy = false, sentTo = '';
+  let msg = linkError(), info = '', busy = false, sentTo = '', sentKind = '', unconfirmed = '';
   const here = location.origin + location.pathname;
+
+  // Tasdiqlash xatini qayta yuborish (Supabase bitta emailga daqiqasiga bir martadan koʻp yubormaydi)
+  const resendBtn = email => `<button class="btn ghost" data-a="resend" data-email="${esc(email)}" ${busy ? 'disabled' : ''}>Xatni qayta yuborish</button>`;
+  async function resend(email) {
+    busy = true; msg = ''; info = ''; render();
+    const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: here } });
+    busy = false;
+    if (error) msg = errText(error); else info = 'Xat qayta yuborildi. Pochtangizni (va «Spam» papkasini) tekshiring.';
+    render();
+  }
 
   function form() {
     const err = msg ? `<p class="note" role="alert">${esc(msg)}</p>` : '';
+    const ok = info ? `<p class="okmsg small" role="status">${esc(info)}</p>` : '';
     const dis = busy ? 'disabled' : '';
-    if (mode === 'sent') return `<h2>Pochtangizni tekshiring</h2><p><b>${esc(sentTo)}</b> manziliga havola yubordik. Havolani bosgach, shu sahifaga qaytasiz.</p><p class="mut small">Xat kelmasa, «Spam» papkasini ham koʻring.</p><button class="btn ghost" data-a="login">Kirish oynasiga qaytish</button>`;
+    if (mode === 'sent') return `<h2>Pochtangizni tekshiring</h2>${err}${ok}<p><b>${esc(sentTo)}</b> manziliga havola yubordik. Havolani bosgach, shu sahifaga qaytasiz${sentKind === 'signup' ? ' va hisobingiz faollashadi' : ''}.</p><p class="mut small">Xat kelmasa, «Spam» papkasini ham koʻring.</p><div class="row">${sentKind === 'signup' ? resendBtn(sentTo) : ''}<button class="btn ghost" data-a="login">Kirish oynasiga qaytish</button></div>`;
     if (mode === 'register') return `<h2>Roʻyxatdan oʻtish</h2>${err}<form data-f="register" class="aform">
       <label class="f">Ism va familiya<input type="text" name="full_name" required minlength="2" maxlength="120" autocomplete="name"></label>
       ${role === 'teacher' ? '<label class="f">Taʼlim muassasasi<input type="text" name="organization" maxlength="160" placeholder="masalan: 12-son DMTT" autocomplete="organization"></label>' : ''}
@@ -53,8 +76,8 @@ export function mountAuth(el, { role, mode = 'login', onSignedIn }) {
       <label class="f">Login<input type="text" name="login" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label class="f">Parol<input type="password" name="password" required autocomplete="current-password"></label>
       <button class="btn tq" ${dis}>${busy ? 'Kirilmoqda…' : 'Kirish'}</button></form>`;
-    return `<h2>Kirish</h2>${err}<form data-f="login" class="aform">
-      <label class="f">Email<input type="email" name="email" required autocomplete="email"></label>
+    return `<h2>Kirish</h2>${err}${ok}${unconfirmed ? `<p class="small">${resendBtn(unconfirmed)}</p>` : ''}<form data-f="login" class="aform">
+      <label class="f">Email<input type="email" name="email" required autocomplete="email" value="${esc(unconfirmed)}"></label>
       <label class="f">Parol<input type="password" name="password" required autocomplete="current-password"></label>
       <button class="btn tq" ${dis}>${busy ? 'Kirilmoqda…' : 'Kirish'}</button></form>
       <p class="small"><button class="link" data-a="forgot">Parolni unutdingizmi?</button></p>
@@ -69,11 +92,12 @@ export function mountAuth(el, { role, mode = 'login', onSignedIn }) {
   }
 
   async function submit(kind, fd) {
-    busy = true; msg = ''; render();
+    busy = true; msg = ''; info = ''; render();
     try {
       if (kind === 'login') {
         const email = R.login ? loginEmail(fd.get('login')) : fd.get('email').trim();
         const { data, error } = await sb.auth.signInWithPassword({ email, password: fd.get('password') });
+        unconfirmed = error && !R.login && (error.code === 'email_not_confirmed' || /not confirmed/i.test(error.message)) ? email : '';
         if (error) throw error;
         busy = false; return onSignedIn(data.session);
       }
@@ -89,13 +113,15 @@ export function mountAuth(el, { role, mode = 'login', onSignedIn }) {
         if (error) throw error;
         busy = false;
         if (data.session) return onSignedIn(data.session);
-        sentTo = email; mode = 'sent'; return render();
+        // Tasdiqlash yoqilganda band email uchun Supabase xato emas, «identities» boʻsh foydalanuvchi qaytaradi (xat ketmaydi)
+        if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('User already registered');
+        sentTo = email; sentKind = 'signup'; mode = 'sent'; return render();
       }
       if (kind === 'forgot') {
         const email = fd.get('email').trim();
         const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here });
         if (error) throw error;
-        busy = false; sentTo = email; mode = 'sent'; return render();
+        busy = false; sentTo = email; sentKind = 'recovery'; mode = 'sent'; return render();
       }
       if (kind === 'recovery') {
         const { data, error } = await sb.auth.updateUser({ password: fd.get('password') });
@@ -107,7 +133,12 @@ export function mountAuth(el, { role, mode = 'login', onSignedIn }) {
     }
   }
 
-  el.onclick = e => { const b = e.target.closest('[data-a]'); if (b) { e.preventDefault(); mode = b.dataset.a; msg = ''; render(); } };
+  el.onclick = e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    e.preventDefault();
+    if (b.dataset.a === 'resend') { if (!busy) resend(b.dataset.email); return; }
+    mode = b.dataset.a; msg = ''; info = ''; unconfirmed = ''; render();
+  };
   el.onsubmit = e => { const f = e.target.closest('form[data-f]'); if (!f) return; e.preventDefault(); if (!busy) submit(f.dataset.f, new FormData(f)); };
   render();
 }

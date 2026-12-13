@@ -17,13 +17,13 @@ minimum_password_length = 8
 [auth.rate_limit]
 # Bogʻchada barcha planshetlar bitta IP manzildan chiqadi (standart: soatiga 30 ta anonim kirish)
 anonymous_users = 150
+# Soatiga yuboriladigan xatlar (tasdiqlash + parol tiklash). Brevo bepul tarifi: kuniga 300 ta.
+email_sent = 60
 
 [auth.email]
-# Pedagogni administrator tasdiqlaydi, ota-ona esa pedagog bergan kodsiz hech narsa koʻrmaydi.
-# Shuning uchun roʻyxatdan oʻtishda email tasdiqlash oʻchirilgan: Supabase'ning bepul pochtasi
-# soatiga bir necha xat yuboradi va pilot paytida xatlar kelmay qolardi.
-# Oʻz SMTP xizmatingiz (Brevo, Resend ...) ulangach, true qiling — README, «Email» boʻlimi.
-enable_confirmations = false
+# Roʻyxatdan oʻtgan pedagog/ota-ona emaildagi havolani bosmaguncha kira olmaydi (xatlar Brevo orqali).
+# Oʻchirish kerak boʻlsa: false qiling va `config push --workdir deploy`.
+enable_confirmations = true
 
 # Oʻz pochta xizmati (Brevo SMTP). Login, kalit va yuboruvchi email gitga kirmaydigan
 # deploy/supabase/.env faylidan olinadi (namuna: deploy/supabase/.env.example).

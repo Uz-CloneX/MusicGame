@@ -39,7 +39,12 @@ Hamma qoidalar bazada (Row Level Security) bajariladi, brauzerga ishonilmaydi. M
 
 ### Email (SMTP)
 
-Supabase'ning bepul pochtasi soatiga bir necha xat yuboradi. Shuning uchun roʻyxatdan oʻtishda **email tasdiqlash oʻchirilgan** (`enable_confirmations = false`): pedagogni baribir administrator tasdiqlaydi, ota-ona esa pedagog bergan kodsiz hech narsa koʻrmaydi. Pochta faqat «Parolni unutdingizmi?» uchun ishlatiladi.
+Roʻyxatdan oʻtishda **email tasdiqlash yoqilgan** (`deploy/supabase/config.toml`: `enable_confirmations = true`, `email_sent = 60` xat/soat). Pedagog yoki ota-ona emaildagi havolani bosgach kira oladi; pedagogni bundan tashqari administrator ham tasdiqlaydi. Kirish oynasida:
+- tasdiqlanmagan email bilan kirishga urinilsa — «Xatni qayta yuborish» tugmasi chiqadi (Supabase bitta emailga daqiqasiga bir martadan koʻp yubormaydi);
+- havola eskirgan yoki ishlatilgan boʻlsa — tushunarli xabar chiqadi va yangi xat soʻrash mumkin;
+- band email bilan qayta roʻyxatdan oʻtilsa — «allaqachon roʻyxatdan oʻtilgan» deyiladi.
+
+Oʻchirish kerak boʻlsa (masalan, xatlar kelmay qolsa): `enable_confirmations = false` qilib, `config push --workdir deploy`. Supabase'ning oʻz bepul pochtasi soatiga 2 ta xat yuboradi — tasdiqlash faqat oʻz SMTP (pastda) bilan ishlaydi.
 
 Oʻz SMTP xizmatingizni ulash (masalan, **Brevo** — bepul tarifda kuniga 300 xat, domen shart emas, oddiy Gmail manzilni yuboruvchi sifatida tasdiqlash mumkin):
 
@@ -48,7 +53,7 @@ Oʻz SMTP xizmatingizni ulash (masalan, **Brevo** — bepul tarifda kuniga 300 x
 3. `npx supabase config diff --workdir deploy`, soʻng `npx supabase config push --workdir deploy`. SMTP va oʻzbekcha xat shablonlari (`deploy/supabase/templates/`) bulutga yoziladi; bepul tarifda shablon faqat oʻz SMTP bilan oʻzgaradi.
    - Brevo → **Security → Authorized IPs** da **SMTP keys** uchun bloklashni oʻchiring (*Deactivate for SMTP keys*): Supabase xatlarni oʻzgaruvchan IP manzillardan yuboradi, bloklash yoqilsa «Error sending recovery email» chiqadi.
    - Brevo SMTP kaliti **90 kun ishlatilmasa** oʻchadi: shunda yangi kalit yaratib, `.env` ga yozing va `config push` qiling.
-4. «Parolni unutdingizmi?» orqali sinov xati yuborib tekshiring. Xat kelsa, xohlasangiz `enable_confirmations = true` qilib, yana `config push` qiling.
+4. «Parolni unutdingizmi?» orqali sinov xati yuborib tekshiring.
 
 ### Birinchi administrator
 
