@@ -143,6 +143,18 @@ td.n{text-align:right;white-space:nowrap}
 .stk{display:flex;height:14px;min-width:120px;border-radius:7px;overflow:hidden;background:var(--empty)}.stk i{display:block;height:100%}
 .stk .l1{background:#e5737f}.stk .l2{background:#f2c14e}.stk .l3{background:#5cb85c}
 .dcell{min-width:118px;justify-content:center}
+/* tadqiqot: tez baholash jadvali */
+.seg{display:inline-flex;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px var(--line) inset;background:var(--card)}
+.seg label{position:relative;cursor:pointer}.seg label+label{border-inline-start:2px solid var(--line)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:block;min-width:32px;padding:6px 0;text-align:center;font-weight:800}
+.seg label:hover span{background:var(--bg)}
+.seg .v1:has(input:checked) span{background:#e5737f;color:#fff}.seg .v2:has(input:checked) span{background:#f2c14e;color:#3b2a00}.seg .v3:has(input:checked) span{background:#5cb85c;color:#fff}
+.seg label:has(input:focus-visible){outline:3px solid var(--sun);outline-offset:-3px}
+.qgrid th{vertical-align:bottom}.qth{font-weight:400;max-width:120px;white-space:normal;line-height:1.2}
+.qgrid tr.chg td:first-child{box-shadow:inset 4px 0 0 var(--sun)}
+.qhint{margin-top:2px}
+.qbar{position:sticky;bottom:0;background:var(--card);padding:10px 0;margin-top:8px;z-index:2}
 /* modal */
 .ov{position:fixed;inset:0;background:rgba(10,20,40,.55);display:grid;place-items:center;padding:16px;z-index:50}
 .modal{background:var(--card);border-radius:24px;padding:22px;width:min(560px,100%);max-height:90vh;overflow:auto;display:grid;gap:14px}

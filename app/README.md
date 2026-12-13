@@ -108,7 +108,7 @@ Guruhni tayyorlash («Guruhlar va bolalar»): **«Roʻyxat bilan qoʻshish»** b
 Pedagog panelidagi **«Tadqiqot»** boʻlimi:
 
 1. Guruhlarni **tajriba** (oʻyin bilan shugʻullanadi) va **nazorat** (odatdagi mashgʻulotlar) guruhlariga ajratish.
-2. **Bosqichli diagnostika:** har bir bolani aniqlovchi, oraliq (ixtiyoriy) va nazorat bosqichlarida M1–M5 mezonlari boʻyicha baholash (1 — boshlangʻich, 2 — oʻrta, 3 — yuqori). Oʻyindagi natija tavsiya sifatida koʻrinadi. Baholarni faqat pedagog va administrator koʻradi (`assessments` jadvali, RLS).
+2. **Bosqichli diagnostika:** **«Tez baholash»** jadvalida butun guruh bir sahifada baholanadi (har mezon uchun 1·2·3 tugmalari, bitta «Saqlash»); izoh yozish uchun oddiy koʻrinishdagi katakchani bosing. Har bir bolani aniqlovchi, oraliq (ixtiyoriy) va nazorat bosqichlarida M1–M5 mezonlari boʻyicha baholash (1 — boshlangʻich, 2 — oʻrta, 3 — yuqori). Oʻyindagi natija tavsiya sifatida koʻrinadi. Baholarni faqat pedagog va administrator koʻradi (`assessments` jadvali, RLS).
 3. **Natijalar:** darajalar taqsimoti, mezonlar boʻyicha oʻrtacha ball va oʻsish, tajriba va nazorat guruhlarini Pirson χ² mezoni bilan solishtirish, samaradorlik koeffitsienti.
 4. **Excel (.xlsx) eksport:** «Xulosa» (dissertatsiya jadvallari), «Bolalar» (har bir bola: diagnostika + oʻyin maʼlumotlari) va «Izoh» (metodika) varaqlari. Bolalar standart holatda anonim kod (`B-XXXXXX`) bilan beriladi.
 

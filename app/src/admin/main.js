@@ -18,7 +18,7 @@ const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
 const HOME_TAB = MODE === 'admin' ? 'foydalanuvchilar' : 'stat';
 const S = {
-  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {}, act: [], chats: [], asm: [], rxNames: false,
+  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {}, act: [], chats: [], asm: [], rxNames: false, rxQuick: null, rxEdit: {},
   tab: 'stat', gf: '', ai: { g: '', gKey: null, gBusy: false }, loadedAt: 0
 };
 let E = null, GEN = [];
@@ -269,8 +269,10 @@ function aResearch() {
   <div class="kpis"><div class="kpi"><b>${K.length}</b>bola</div>${PHASES.map(([p, n]) => `<div class="kpi"><b>${done(p)}</b>${n.toLowerCase()} baholangan</div>`).join('')}</div>
   <div class="card"><h3>1. Guruhlarning tadqiqotdagi oʻrni</h3><p class="mut small">Tajriba guruhi musiqiy kvest-oʻyin bilan shugʻullanadi, nazorat guruhi odatdagi mashgʻulotlarda qoladi. Ikkalasida ham diagnostika bir xil oʻtkaziladi.</p>
   <div class="scroll"><table class="stack"><thead><tr><th>Guruh</th><th>Bolalar</th><th>Tadqiqotdagi oʻrni</th></tr></thead><tbody>${gs.map(g => `<tr><td><b>${esc(g.name)}</b></td><td class="n">${S.students.filter(s => s.group_id === g.id).length}</td><td><select data-cohort="${esc(g.id)}" aria-label="${esc(g.name)}: tadqiqotdagi oʻrni"><option value="">— belgilanmagan —</option>${COHORTS.map(([k, n]) => `<option value="${k}" ${g.cohort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="3" class="mut">Guruhlar yoʻq.</td></tr>'}</tbody></table></div></div>
-  <div class="card" style="margin-top:16px"><h3>2. Diagnostika</h3><p class="mut small">Katakchani bosing va bolani 5 mezon boʻyicha baholang: 1 — boshlangʻich, 2 — oʻrta, 3 — yuqori. Oʻyindagi natija tavsiya sifatida koʻrsatiladi. Bu baholar faqat pedagog va administratorga koʻrinadi.</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Bola</th><th>Guruh</th>${PHASES.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${K.map(s => `<tr><td><b>${esc(s.name)}</b></td><td class="mut small">${esc(gname(s.group_id))}</td>${PHASES.map(([p]) => cell(s, p)).join('')}</tr>`).join('') || '<tr><td colspan="5" class="mut">Bolalar roʻyxati boʻsh.</td></tr>'}</tbody></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>2. Diagnostika</h3>
+  <div class="row" style="margin-bottom:8px"><b>Tez baholash (butun guruh bitta jadvalda):</b>${PHASES.map(([p, n]) => `<button class="btn ${S.rxQuick === p ? 'tq' : 'ghost'} sm" data-act="rxQuick" data-p="${p}">${n}</button>`).join('')}${S.rxQuick ? '<button class="btn ghost sm" data-act="rxQuickOff">Oddiy koʻrinish</button>' : ''}</div>
+  ${S.rxQuick ? quickGrid(K, S.rxQuick) : `<p class="mut small">Katakchani bosing va bolani 5 mezon boʻyicha baholang: 1 — boshlangʻich, 2 — oʻrta, 3 — yuqori. Oʻyindagi natija tavsiya sifatida koʻrsatiladi. Bu baholar faqat pedagog va administratorga koʻrinadi.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Bola</th><th>Guruh</th>${PHASES.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${K.map(s => `<tr><td><b>${esc(s.name)}</b></td><td class="mut small">${esc(gname(s.group_id))}</td>${PHASES.map(([p]) => cell(s, p)).join('')}</tr>`).join('') || '<tr><td colspan="5" class="mut">Bolalar roʻyxati boʻsh.</td></tr>'}</tbody></table></div>`}</div>
   <div class="card" style="margin-top:16px"><h3>3. Natijalar</h3>
   <h4>Darajalar taqsimoti (umumiy)</h4><div class="scroll"><table class="stack"><thead><tr><th>Guruh</th><th>Bosqich</th><th>Bolalar</th><th>Boshlangʻich</th><th>Oʻrta</th><th>Yuqori</th><th></th><th>Oʻrtacha ball</th></tr></thead><tbody>${t1 || '<tr><td colspan="8" class="mut">Hali diagnostika oʻtkazilmagan.</td></tr>'}</tbody></table></div>
   <h4 style="margin-top:16px">Mezonlar boʻyicha oʻrtacha ball (1–3) va oʻsish</h4><div class="scroll"><table class="stack"><thead><tr><th>Mezon</th>${keys.map(k => `<th colspan="3">${esc(COHORT_NAME[k])}: aniqlovchi → nazorat, oʻsish</th>`).join('')}</tr></thead><tbody>${[...CRIT.map(([c, n], i) => [c, `M${i + 1}. ${n}`]), [null, '<b>Umumiy</b>']].map(([c, n]) => `<tr><td>${c ? esc(n) : n}</td>${keys.map(k => growth(k, c)).join('')}</tr>`).join('')}</tbody></table></div>
@@ -278,6 +280,36 @@ function aResearch() {
   </div>
   <div class="card row" style="margin-top:16px;justify-content:space-between"><label class="ck"><input type="checkbox" id="rxNames" ${S.rxNames ? 'checked' : ''}> Faylda bolalarning ismlarini koʻrsatish (aks holda — anonim kod)</label><button class="btn tq" data-act="rxXlsx">Excel faylga yuklab olish (.xlsx)</button></div>`;
 }
+// Tez baholash: guruhdagi hamma bola bitta jadvalda, har mezon uchun 1·2·3 tugmalari.
+// Kiritilgan baholar S.rxEdit da saqlanadi (sahifa yangilansa ham yoʻqolmaydi), «Saqlash» bilan bazaga yoziladi.
+const qKey = (sid, p) => sid + '|' + p;
+const qScores = (sid, p) => ({ ...(asmOf(sid, p)?.scores || {}), ...(S.rxEdit[qKey(sid, p)] || {}) });
+const qPending = p => Object.keys(S.rxEdit).filter(k => k.endsWith('|' + p)).length;
+function qLevel(sid, p) {
+  const sc = qScores(sid, p), n = CRIT.filter(([k]) => sc[k]).length, m = meanOf(sc), lv = levelFromMean(m);
+  return n ? `<span class="lvl l${lv}">${LV[lv]} · ${num(m)}</span>${n < CRIT.length ? ` <span class="mut small">${n}/${CRIT.length}</span>` : ''}` : '<span class="mut">—</span>';
+}
+const qSaveBtn = p => { const n = qPending(p); return `<button class="btn tq qsave" data-act="rxQuickSave" ${n ? '' : 'disabled'}>${n ? `Saqlash (${n} ta bola)` : 'Oʻzgarish yoʻq'}</button>`; };
+function quickGrid(K, p) {
+  if (!K.length) return '<p class="mut">Bolalar roʻyxati boʻsh.</p>';
+  const rows = K.map(s => {
+    const sc = qScores(s.id, p), c = coachOf(s.id), chg = !!S.rxEdit[qKey(s.id, p)];
+    return `<tr class="${chg ? 'chg' : ''}"><td data-l="Bola"><b>${esc(s.name)}</b><div class="mut small">${esc(gname(s.group_id))}</div></td>${CRIT.map(([k, n], i) => {
+      const sk = c.skills[k], hint = sk.v != null ? `Oʻyinda ${sk.v}% — tavsiya: ${LV[autoLevel(sk.v)]}` : '';
+      return `<td data-l="M${i + 1}"><div class="seg" role="radiogroup" aria-label="${esc(s.name)}: M${i + 1}. ${esc(n)}"${hint ? ` title="${esc(hint)}"` : ''}>${[1, 2, 3].map(v => `<label class="v${v}"><input type="radio" name="q-${esc(s.id)}-${k}" value="${v}" data-qs="${esc(s.id)}" data-qc="${k}" ${+sc[k] === v ? 'checked' : ''} aria-label="${v} — ${LV[v]}"><span>${v}</span></label>`).join('')}</div>${sk.v != null ? `<div class="mut small qhint">oʻyin: ${autoLevel(sk.v)}</div>` : ''}</td>`;
+    }).join('')}<td data-l="Daraja" id="ql-${esc(s.id)}">${qLevel(s.id, p)}</td></tr>`;
+  }).join('');
+  return `<p class="mut small"><b>${PHASE_NAME[p]}</b> bosqichi. Har bir mezon uchun ballni bosing: <b>1</b> — boshlangʻich, <b>2</b> — oʻrta, <b>3</b> — yuqori. «oʻyin: N» — oʻyin natijasidan chiqqan tavsiya (faqat yoʻl-yoʻriq). Tugatgach, «Saqlash»ni bosing. Izoh yozish uchun oddiy koʻrinishdagi katakchadan foydalaning.</p>
+  <div class="scroll"><table class="stack qgrid"><thead><tr><th>Bola</th>${CRIT.map(([, n], i) => `<th title="${esc(n)}">M${i + 1}<div class="mut small qth">${esc(n)}</div></th>`).join('')}<th>Daraja</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="row qbar">${qSaveBtn(p)}<span class="mut small">Saqlanmagan baholar sahifa yopilsa yoʻqoladi.</span></div>`;
+}
+function quickMark(sid) {
+  const p = S.rxQuick, cellEl = document.getElementById('ql-' + sid);
+  if (cellEl) { cellEl.innerHTML = qLevel(sid, p); cellEl.closest('tr')?.classList.add('chg'); }
+  document.querySelectorAll('.qsave').forEach(b => { b.outerHTML = qSaveBtn(p); });
+}
+addEventListener('beforeunload', e => { if (Object.keys(S.rxEdit).length) { e.preventDefault(); e.returnValue = ''; } });
+
 function diagModal(id, phase) {
   const s = S.students.find(x => x.id === id); if (!s) return;
   const rec = asmOf(id, phase), sc = rec?.scores || {}, c = coachOf(id);
@@ -446,6 +478,33 @@ const ACT = {
     downloadCsv(`baholash-jurnali-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   },
   diag: b => diagModal(b.dataset.id, b.dataset.p),
+  rxQuick: b => { S.rxQuick = b.dataset.p; render(); },
+  rxQuickOff: async () => {
+    if (qPending(S.rxQuick) && !await ask('Saqlanmagan baholar bor. Ular bekor qilinsinmi?', 'Ha, bekor qilish')) return;
+    for (const k of Object.keys(S.rxEdit)) if (k.endsWith('|' + S.rxQuick)) delete S.rxEdit[k];
+    S.rxQuick = null; render();
+  },
+  rxQuickSave: async b => {
+    const p = S.rxQuick, ins = [], upd = [];
+    for (const key of Object.keys(S.rxEdit)) {
+      const [sid, ph] = key.split('|'); if (ph !== p) continue;
+      const rec = asmOf(sid, ph), scores = qScores(sid, ph);
+      if (!rec) ins.push({ student_id: sid, phase: ph, scores });
+      else if (CRIT.some(([k]) => +(rec.scores || {})[k] !== +(scores[k] || 0) && scores[k])) upd.push([sid, scores]);
+      else delete S.rxEdit[key];
+    }
+    if (!ins.length && !upd.length) { render(); return; }
+    b.disabled = true; b.textContent = 'Saqlanmoqda…';
+    let saved = 0, err = null;
+    if (ins.length) {
+      const { error } = await sb.from('assessments').insert(ins);
+      if (error) err = error; else { saved += ins.length; ins.forEach(r => delete S.rxEdit[qKey(r.student_id, p)]); }
+    }
+    const res = await Promise.all(upd.map(([sid, scores]) => sb.from('assessments').update({ scores }).eq('student_id', sid).eq('phase', p).then(r => [sid, r.error])));
+    for (const [sid, e] of res) { if (e) err = err || e; else { saved++; delete S.rxEdit[qKey(sid, p)]; } }
+    await reload();
+    toast(err ? `${saved} ta bola saqlandi, qolganlarida xatolik: ${errText(err)} Baholar jadvalda qoldi — qayta «Saqlash»ni bosing.` : `${saved} ta bolaning baholari saqlandi.`);
+  },
   diagSave: async b => {
     const sid = b.dataset.id, phase = b.dataset.p, scores = readAssess(), note = $('#dnote').value.trim();
     if (!Object.keys(scores).length && !note) return toast('Kamida bitta mezonni baholang.');
@@ -603,6 +662,7 @@ document.addEventListener('change', async e => {
   const x = e.target;
   if (x.id === 'gf') { S.gf = x.value; render(); return; }
   if (x.id === 'rxNames') { S.rxNames = x.checked; return; }
+  if (x.dataset.qs && S.rxQuick) { (S.rxEdit[qKey(x.dataset.qs, S.rxQuick)] ||= {})[x.dataset.qc] = +x.value; quickMark(x.dataset.qs); return; }
   if (x.dataset.cohort) {
     const g = S.groups.find(y => y.id === x.dataset.cohort); if (!g) return;
     const { error } = await sb.from('groups').update({ cohort: x.value || null }).eq('id', g.id);
