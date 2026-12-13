@@ -10,8 +10,17 @@ export const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 // "Yuklanmoqda…"da qotib qoladi — shuning uchun "sozlanmagan" xabarini koʻrsatamiz.
 export const configured = /^https?:\/\/[^/]+/.test(SUPABASE_URL) && Boolean(SUPABASE_KEY);
 
+// Sekin internetda soʻrov cheksiz osilib qolmasin: 25 soniyadan soʻng xato (oʻyin natijasi navbatga tushadi).
+// AI (Edge Function) javobi uzoqroq boʻlishi mumkin — unga 2 daqiqa.
+const timedFetch = (url, opts = {}) => {
+  if (opts.signal || typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') return fetch(url, opts);
+  const u = typeof url === 'string' ? url : url?.url || String(url);
+  return fetch(url, { ...opts, signal: AbortSignal.timeout(u.includes('/functions/v1/') ? 120000 : 25000) });
+};
+
 export const sb = configured
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
+      global: { fetch: timedFetch },
       // administrator.html sessiyasini alohida saqlaydi (<html data-auth-key>); pedagog va ota-ona sahifalari umumiy
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: document.documentElement.dataset.authKey || 'mq-auth' }
     })

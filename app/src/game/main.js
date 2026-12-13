@@ -11,6 +11,7 @@ import { voice } from '../lib/voice.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
+import { createOutbox, isNetErr } from '../lib/outbox.js';
 
 document.body.innerHTML = `
 <a class="skip" href="#app">Asosiy qismga oʻtish</a>
@@ -44,11 +45,46 @@ const resOf = sid => (isKid() ? S.results[sid] : S.player === 'guest' ? S.local[
 const pname = () => (!S.player ? 'tanlanmagan' : S.player === 'guest' ? 'Mehmon' : S.player.name);
 const pr = () => PRAISE[(Math.random() * PRAISE.length) | 0];
 
+// Internet uzilganda natijalar shu qurilmada navbatda turadi (src/lib/outbox.js)
+const outbox = createOutbox((() => { try { return localStorage; } catch { return { getItem: () => null, setItem() { }, removeItem() { } }; } })());
 function savePlayer() {
   try { localStorage.setItem('mq-player', JSON.stringify(S.player)); } catch { /* */ }
-  $('#who').textContent = 'Oʻyinchi: ' + pname();
+  const n = outbox.count();
+  $('#who').textContent = 'Oʻyinchi: ' + pname() + (n ? ` · ⏳${n}` : '');
+  $('#who').title = n ? `${n} ta natija hali yuborilmagan: internet tiklanganda oʻzi yuboriladi` : '';
   $('#chatfab').hidden = !chatAllowed();
 }
+// Navbatdagi bitta yozuvni yuborish. Bola sessiyasi faqat oʻsha bolaniki boʻlsa yuboriladi;
+// katta foydalanuvchi (pedagog, ota-ona) oʻz bolalari nomidan play_as bilan yuboradi.
+async function sendItem(item) {
+  if (S.mode === 'adult') {
+    if (!S.kids.some(k => k.id === item.student)) return 'skip';
+    const { data, error, status } = await sb.rpc('play_as', { student: item.student });
+    if (error) return isNetErr(error, status) ? 'retry' : 'skip';
+    if (!data?.ok) return 'skip';
+  } else if (!(S.mode === 'child' && isKid() && S.player.id === item.student)) return 'skip';
+  if (item.step !== 'activity') {
+    const { data, error, status } = await sb.rpc('submit_result', { station: item.station, score: item.score, task_scores: item.ts || [] });
+    if (error) return isNetErr(error, status) ? 'retry' : /no_child_session/.test(error.message || '') ? 'skip' : 'drop';
+    if (isKid() && S.player.id === item.student) S.results[item.station] = mapResult(data);
+  }
+  if (item.items?.length) {
+    const { error, status } = await sb.rpc('log_activity', { station: item.station, items: item.items });
+    if (error && isNetErr(error, status)) return { step: 'activity' };
+  }
+  return 'ok';
+}
+async function flushOutbox() {
+  if (!sb || !outbox.count() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  const cur = isKid() ? S.player.id : null;
+  const { sent } = await outbox.flush(sendItem);
+  // katta foydalanuvchi boshqa bolalar nomidan yuborgan boʻlsa, sessiyani joriy bolaga qaytaramiz
+  if (sent && S.mode === 'adult' && cur) { try { await sb.rpc('play_as', { student: cur }); } catch { /* */ } }
+  savePlayer();
+  if (sent && !/^#bekat-/.test(location.hash)) rerender();
+}
+addEventListener('online', () => flushOutbox());
+setInterval(() => flushOutbox(), 60000);
 const mapAct = a => ({ station: a.station_id, i: a.task_idx, type: a.task_type, score: Number(a.score), ms: a.ms, at: Date.parse(a.at) });
 async function loadResults() {
   S.results = {}; S.act = [];
@@ -59,6 +95,12 @@ async function loadResults() {
   ]);
   (data || []).forEach(r => { S.results[r.station_id] = mapResult(r); });
   S.act = (act.data || []).map(mapAct);
+  // hali yuborilmagan natijalar xaritada koʻrinib tursin
+  for (const it of outbox.list()) if (it.student === S.player.id && it.step !== 'activity') applyLocal(it);
+}
+function applyLocal(it) {
+  const p = S.results[it.station];
+  S.results[it.station] = { student: it.student, station: it.station, score: it.score, best: Math.max(p?.best ?? 0, it.score), tries: (p?.tries || 0) + 1, ts: it.ts || [], hist: p?.hist || [], at: it.at || Date.now(), pending: true };
 }
 // Murabbiy agenti: joriy bolaning holati (seriya, maqsad, nishonlar, keyingi qadam)
 const coach = () => coachSummary({ stations: stations(), results: Object.values(S.results), activity: S.act });
@@ -218,14 +260,14 @@ function vReward() {
   R.rewardText = head + '. Konvertni bosing!';
   const nb = (R.newBadges || []).map(id => BADGE[id]).filter(Boolean);
   if (nb.length) R.rewardText += ' Yangi nishon: ' + nb.map(b => b.n).join(', ') + '!';
-  return `<div class="reward"><h2>${spk(R.rewardText, st.hero)} ${esc(head)}</h2><div class="bigstars" aria-label="${s} yulduz">${[1, 2, 3].map(k => STAR(k <= s)).join('')}</div><p class="mut">Natija: ${pct}%. ${pct < 60 ? 'Xafa boʻlmang, keyinroq yana urinib koʻrish mumkin!' : ''}</p>${R.saveErr ? `<p class="note">${esc(R.saveErr)}</p>` : ''}
+  return `<div class="reward"><h2>${spk(R.rewardText, st.hero)} ${esc(head)}</h2><div class="bigstars" aria-label="${s} yulduz">${[1, 2, 3].map(k => STAR(k <= s)).join('')}</div><p class="mut">Natija: ${pct}%. ${pct < 60 ? 'Xafa boʻlmang, keyinroq yana urinib koʻrish mumkin!' : ''}</p>${R.saveErr ? `<p class="note">${esc(R.saveErr)}</p>` : ''}${R.saveNote ? `<p class="mut small">⏳ ${esc(R.saveNote)}</p>` : ''}
   ${nb.length ? `<div class="newb" role="status"><b>Yangi nishon!</b>${nb.map(b => `<span class="bdg on">${icon(b.icon, '')}<small>${esc(b.n)}</small></span>`).join('')}</div>` : ''}
   <button class="env" data-act="env" aria-label="Konvertni ochish"><svg viewBox="0 -64 200 214"><g class="letter"><rect x="40" y="30" width="120" height="90" rx="6" fill="#fff" stroke="#ecdcc4"/><g transform="translate(70 34) scale(.3)">${mosaic(L, x => x.id === st.id, 200).replace(/<\/?svg[^>]*>/g, '')}</g></g><rect x="20" y="50" width="160" height="96" rx="8" fill="#f3d9a4"/><path d="M20 146l80-56 80 56z" fill="#ecc985"/><path class="flap" d="M20 50h160l-80 56z" fill="#e0b56a"/><path d="M28 54h144M28 142h144" stroke="#d7263d" stroke-width="3" stroke-dasharray="10 8"/></svg></button><p class="mut small">Konvertni bosing!</p>
   <div class="row">${nxt ? `<button class="btn tq" data-act="go" data-h="bekat-${esc(nxt.id)}">Keyingi bekat: ${esc(nxt.title)} →</button>` : '<button class="btn pom" data-act="go" data-h="mukofot">Mukofotni olish →</button>'}<button class="btn ghost" data-act="go" data-h="xarita">Xaritaga qaytish</button></div></div>`;
 }
 async function finish() {
   const T = R.st.tasks || [], pct = T.length ? Math.round(R.sc.reduce((a, b) => a + (b || 0), 0) / T.length * 100) : 100, sid = R.st.id;
-  R.pct = pct; R.saveErr = '';
+  R.pct = pct; R.saveErr = ''; R.saveNote = '';
   [72, 76, 79, 84].forEach((m, i) => bell(m, ac().currentTime + 0.1 + i * 0.15, 0.2));
   if (!isKid()) {
     const p = S.local[sid];
@@ -235,17 +277,34 @@ async function finish() {
   }
   const ts = Array.from({ length: T.length }, (_, i) => Math.round((R.sc[i] || 0) * 100) / 100);
   const before = new Set(coach().badges);
+  // Murabbiy uchun: har bir topshiriq natijasi va unga ketgan vaqt
+  const items = T.map((t, i) => ({ i, type: t.type, score: ts[i], ms: Math.round(R.ms[i] || 0) }));
+  const addAct = () => { const now = new Date().toISOString(); S.act = [...items.map(x => mapAct({ station_id: sid, task_idx: x.i, task_type: x.type, score: x.score, ms: x.ms, at: now })), ...S.act]; };
+  const rec = { student: S.player.id, station: sid, score: pct, ts, items };
   try {
-    if (S.mode === 'adult') { const { data } = await sb.rpc('play_as', { student: S.player.id }); if (!data?.ok) throw new Error('forbidden'); }
-    const { data, error } = await sb.rpc('submit_result', { station: sid, score: pct, task_scores: ts });
-    if (error) throw error;
+    if (S.mode === 'adult') {
+      const { data, error, status } = await sb.rpc('play_as', { student: S.player.id });
+      if (error) throw Object.assign(error, { status });
+      if (!data?.ok) throw new Error('forbidden');
+    }
+    const { data, error, status } = await sb.rpc('submit_result', { station: sid, score: pct, task_scores: ts });
+    if (error) throw Object.assign(error, { status });
     S.results[sid] = mapResult(data);
-    // Murabbiy uchun: har bir topshiriq natijasi va unga ketgan vaqt
-    const items = T.map((t, i) => ({ i, type: t.type, score: ts[i], ms: Math.round(R.ms[i] || 0) }));
-    const { error: aErr } = await sb.rpc('log_activity', { station: sid, items });
-    if (!aErr) { const now = new Date().toISOString(); S.act = [...items.map(x => mapAct({ station_id: sid, task_idx: x.i, task_type: x.type, score: x.score, ms: x.ms, at: now })), ...S.act]; }
+    const { error: aErr, status: aSt } = await sb.rpc('log_activity', { station: sid, items });
+    if (!aErr) addAct();
+    else if (isNetErr(aErr, aSt)) { outbox.add({ ...rec, step: 'activity' }); addAct(); savePlayer(); }
     R.newBadges = coach().badges.filter(b => !before.has(b));
+    flushOutbox();
   } catch (e) {
+    if (isNetErr(e, e?.status)) {
+      // internet yoʻq: natija qurilmada qoladi, bola uchun hammasi odatdagidek davom etadi
+      outbox.add({ ...rec, step: 'result' });
+      applyLocal({ ...rec, at: Date.now() }); addAct();
+      R.newBadges = coach().badges.filter(b => !before.has(b));
+      R.saveNote = 'Internet yoʻq: natija shu qurilmada saqlandi va internet tiklanganda oʻzi yuboriladi.';
+      savePlayer();
+      return;
+    }
     R.saveErr = /no_child_session/.test(e?.message || '') ? 'Sessiya muddati tugagan: natija saqlanmadi. Qaytadan kiring.' : 'Natijani saqlab boʻlmadi: ' + errText(e);
     if (/no_child_session/.test(e?.message || '')) { S.player = null; savePlayer(); }
   }
@@ -359,7 +418,7 @@ async function childLogin(kid, pin) {
     }
     S.mode = 'child'; S.player = data.student; savePlayer();
     W2.roster = null; W2.pick = null; W2.pin = ''; W2.busy = false;
-    await loadResults(); close(); afterPick();
+    await loadResults(); close(); afterPick(); flushOutbox();
   } catch (e) { W2.busy = false; W2.pin = ''; W2.err = errText(e); whoModal(); }
 }
 function afterPick() { if (R && R.step < 0) ACT.next(); else route(true); }
@@ -626,5 +685,6 @@ async function boot() {
   }
   savePlayer();
   route(true);
+  flushOutbox();
 }
 boot();

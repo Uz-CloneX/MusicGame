@@ -118,6 +118,8 @@ Hisob-kitoblar `src/lib/research.js` da, testlari `tests/research.test.mjs` da.
 
 Supabase bepul tarifida yuklab olinadigan zaxira yoʻq. Administrator **«Sozlamalar» → «Zaxira nusxani yuklab olish»** tugmasi bilan barcha maʼlumotni (guruhlar, bolalar, natijalar, urinishlar jurnali, diagnostika, bekatlar, foydalanuvchilar roʻyxati) bitta JSON faylga oladi; pilot davomida haftasiga bir marta. PIN xeshlari va ota-ona kodlari faylga tushmaydi (ular RLS bilan yopiq; kodlarni qayta yaratish mumkin). Tiklash kerak boʻlsa, fayldagi jadvallar SQL orqali qaytariladi.
 
+**Internet uzilsa:** bolaning natijasi qurilmada navbatga yoziladi (`src/lib/outbox.js`, `localStorage` → `mq-outbox`), bola odatdagidek davom etadi, «Oʻyinchi» tugmasida ⏳N koʻrinadi. Internet tiklanganda (yoki har daqiqada, sahifa ochilganda) navbat tartib bilan yuboriladi. Umumiy planshetda boshqa bola kirgan boʻlsa, uning natijasi oʻsha bola qayta kirganda yoki pedagog hisobidan oʻynalganda yuboriladi. Supabase soʻrovlari 25 soniyada (AI — 2 daqiqada) uziladi.
+
 Diqqat: PostgREST bitta soʻrovga koʻpi bilan 1000 qator qaytaradi (`max_rows`), `.limit()` buni oshirmaydi. Katta jadvallar (`activity`, natijalar) `src/lib/paged.js` dagi `selectAll` bilan sahifalab oʻqiladi.
 
 ## 3. Ovoz (TTS)
