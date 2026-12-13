@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -54,6 +55,19 @@ export default defineConfig(({ mode }) => {
       name: 'mq-csp',
       apply: 'build',
       transformIndexHtml: html => html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${csp}">`)
+    }, {
+      // Service worker: build natijasidagi barcha fayllar oldindan keshga olinadi (src/sw.js)
+      name: 'mq-sw',
+      apply: 'build',
+      enforce: 'post',
+      generateBundle(_, bundle) {
+        const base = env.BASE_PATH || '/';
+        const files = Object.keys(bundle).filter(f => !f.endsWith('.map')).sort();
+        const precache = [...new Set([base, ...files.map(f => base + f), base + 'favicon.svg'])];
+        const version = createHash('sha256').update(files.join('|') + Object.values(bundle).map(b => b.code || (typeof b.source === 'string' ? b.source : b.source?.length || '')).join('')).digest('hex').slice(0, 12);
+        const src = readFileSync(resolve(import.meta.dirname, 'src/sw.js'), 'utf8');
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source: `const VERSION = ${JSON.stringify(version)};\nconst BASE = ${JSON.stringify(base)};\nconst PRECACHE = ${JSON.stringify(precache)};\n${src}` });
+      }
     }]
   };
 });

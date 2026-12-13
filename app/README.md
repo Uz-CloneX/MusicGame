@@ -120,6 +120,8 @@ Supabase bepul tarifida yuklab olinadigan zaxira yoʻq. Administrator **«Sozlam
 
 **Internet uzilsa:** bolaning natijasi qurilmada navbatga yoziladi (`src/lib/outbox.js`, `localStorage` → `mq-outbox`), bola odatdagidek davom etadi, «Oʻyinchi» tugmasida ⏳N koʻrinadi. Internet tiklanganda (yoki har daqiqada, sahifa ochilganda) navbat tartib bilan yuboriladi. Umumiy planshetda boshqa bola kirgan boʻlsa, uning natijasi oʻsha bola qayta kirganda yoki pedagog hisobidan oʻynalganda yuboriladi. Supabase soʻrovlari 25 soniyada (AI — 2 daqiqada) uziladi.
 
+**Internet umuman yoʻq boʻlsa:** service worker (`src/sw.js`, build paytida `dist/sw.js` ga fayllar roʻyxati bilan yigʻiladi) sayt fayllari va shriftlarni keshga oladi, bekatlar, sozlamalar, bolalar roʻyxati va natijalar esa `localStorage` da (`mq-cache:*`) saqlanadi. Qurilmada sayt bir marta internet bilan ochilgan boʻlsa, keyin internetsiz ham ochiladi va oxirgi oʻyinchi bilan davom etadi; natijalar navbatga tushadi. Ishga tushishda server 3 soniya ichida javob bermasa, oʻyin darhol keshdan ishlaydi.
+
 Diqqat: PostgREST bitta soʻrovga koʻpi bilan 1000 qator qaytaradi (`max_rows`), `.limit()` buni oshirmaydi. Katta jadvallar (`activity`, natijalar) `src/lib/paged.js` dagi `selectAll` bilan sahifalab oʻqiladi.
 
 ## 3. Ovoz (TTS)

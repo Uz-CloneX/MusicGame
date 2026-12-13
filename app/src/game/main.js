@@ -2,7 +2,7 @@
 // Oʻyinchi turlari: mehmon (natija shu qurilmada), bola (guruh kodi + rasmli PIN, anonim sessiya),
 // katta (pedagog yoki ota-ona oʻz hisobidan bola nomidan oʻynatadi — play_as).
 import '../styles/app.css';
-import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
+import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
 import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, mosaic, LOGO, IKAT } from '../lib/art.js';
@@ -48,7 +48,7 @@ const pr = () => PRAISE[(Math.random() * PRAISE.length) | 0];
 // Internet uzilganda natijalar shu qurilmada navbatda turadi (src/lib/outbox.js)
 const outbox = createOutbox((() => { try { return localStorage; } catch { return { getItem: () => null, setItem() { }, removeItem() { } }; } })());
 function savePlayer() {
-  try { localStorage.setItem('mq-player', JSON.stringify(S.player)); } catch { /* */ }
+  try { localStorage.setItem('mq-player', JSON.stringify(S.player)); localStorage.setItem('mq-mode', S.mode); } catch { /* */ }
   const n = outbox.count();
   $('#who').textContent = 'Oʻyinchi: ' + pname() + (n ? ` · ⏳${n}` : '');
   $('#who').title = n ? `${n} ta natija hali yuborilmagan: internet tiklanganda oʻzi yuboriladi` : '';
@@ -75,7 +75,10 @@ async function sendItem(item) {
   return 'ok';
 }
 async function flushOutbox() {
-  if (!sb || !outbox.count() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+  if (!sb) return;
+  // internet qaytdimi — avval tezkor tekshiruv (soʻrovlar sessiya yangilanishini kutib osilib qolmasin)
+  if (NET.offline || outbox.count()) { NET.offline = !(await reachable()); if (NET.offline) return savePlayer(); }
+  if (!outbox.count()) return;
   const cur = isKid() ? S.player.id : null;
   const { sent } = await outbox.flush(sendItem);
   // katta foydalanuvchi boshqa bolalar nomidan yuborgan boʻlsa, sessiyani joriy bolaga qaytaramiz
@@ -89,10 +92,21 @@ const mapAct = a => ({ station: a.station_id, i: a.task_idx, type: a.task_type, 
 async function loadResults() {
   S.results = {}; S.act = [];
   if (!isKid() || !sb) return;
-  const [{ data }, act] = await Promise.all([
-    sb.from('results').select('*').eq('student_id', S.player.id),
-    sb.from('activity').select('station_id, task_idx, task_type, score, ms, at').eq('student_id', S.player.id).order('at', { ascending: false }).limit(1000)
+  const id = S.player.id;
+  if (NET.offline) {
+    const c = cacheGet('res:' + id) || {};
+    (c.results || []).forEach(r => { S.results[r.station_id] = mapResult(r); });
+    S.act = (c.act || []).map(mapAct);
+    for (const it of outbox.list()) if (it.student === id && it.step !== 'activity') applyLocal(it);
+    return;
+  }
+  let [{ data, error }, act] = await Promise.all([
+    sb.from('results').select('*').eq('student_id', id),
+    sb.from('activity').select('station_id, task_idx, task_type, score, ms, at').eq('student_id', id).order('at', { ascending: false }).limit(1000)
   ]);
+  // internet yoʻq: shu qurilmada oxirgi koʻrilgan natijalar
+  if (error || act.error) { const c = cacheGet('res:' + id); data = error ? c?.results || [] : data; act = { data: act.error ? c?.act || [] : act.data }; }
+  else cacheSet('res:' + id, { results: data || [], act: (act.data || []).slice(0, 200) });
   (data || []).forEach(r => { S.results[r.station_id] = mapResult(r); });
   S.act = (act.data || []).map(mapAct);
   // hali yuborilmagan natijalar xaritada koʻrinib tursin
@@ -282,6 +296,7 @@ async function finish() {
   const addAct = () => { const now = new Date().toISOString(); S.act = [...items.map(x => mapAct({ station_id: sid, task_idx: x.i, task_type: x.type, score: x.score, ms: x.ms, at: now })), ...S.act]; };
   const rec = { student: S.player.id, station: sid, score: pct, ts, items };
   try {
+    if (NET.offline) throw Object.assign(new Error('offline'), { status: 0 });
     if (S.mode === 'adult') {
       const { data, error, status } = await sb.rpc('play_as', { student: S.player.id });
       if (error) throw Object.assign(error, { status });
@@ -298,6 +313,7 @@ async function finish() {
   } catch (e) {
     if (isNetErr(e, e?.status)) {
       // internet yoʻq: natija qurilmada qoladi, bola uchun hammasi odatdagidek davom etadi
+      NET.offline = true;
       outbox.add({ ...rec, step: 'result' });
       applyLocal({ ...rec, at: Date.now() }); addAct();
       R.newBadges = coach().badges.filter(b => !before.has(b));
@@ -495,8 +511,9 @@ const ACT = {
   setGuest: () => { S.player = 'guest'; savePlayer(); close(); afterPick(); },
   playAs: async b => {
     const k = S.kids.find(x => x.id === b.dataset.id); if (!k) return;
-    const { data, error } = await sb.rpc('play_as', { student: k.id });
-    if (error || !data?.ok) return toast('Bu bola nomidan oʻynab boʻlmadi.');
+    const { data, error, status } = NET.offline ? { error: { message: 'offline' }, status: 0 } : await sb.rpc('play_as', { student: k.id });
+    // internet yoʻq: baribir oʻynaymiz, natija navbatga tushadi va keyin shu bola nomidan yuboriladi
+    if (!(error && isNetErr(error, status)) && (error || !data?.ok)) return toast('Bu bola nomidan oʻynab boʻlmadi.');
     S.player = { id: k.id, name: k.name, avatar: k.avatar }; savePlayer(); await loadResults(); close(); afterPick();
   },
   childOut: async () => { await sb.rpc('child_logout'); S.player = null; S.results = {}; savePlayer(); close(); route(true); },
@@ -655,36 +672,63 @@ let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() 
 
 /* ---------- ishga tushirish ---------- */
 async function boot() {
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem('mq-player') || 'null'); } catch { /* */ }
+  let saved = null, savedMode = 'none';
+  try { saved = JSON.parse(localStorage.getItem('mq-player') || 'null'); savedMode = localStorage.getItem('mq-mode') || 'none'; } catch { /* */ }
   if (saved === 'guest') S.player = 'guest';
   savePlayer(); route();
   voice.init();
   if (!sb) return;
+  const kidSaved = saved && saved !== 'guest' && saved.id;
+  // Internet yoʻq: oxirgi oʻyinchi bilan davom etamiz (natijalar navbatga tushadi, keyin yuboriladi)
+  const resumeOffline = () => {
+    if (!kidSaved || (savedMode !== 'child' && savedMode !== 'adult')) return false;
+    S.mode = savedMode; S.player = saved;
+    if (savedMode === 'adult') { S.profile = cacheGet('profile') || { full_name: '', role: 'teacher' }; S.kids = cacheGet('kids') || []; }
+    return true;
+  };
+  // Internet yoʻq boʻlsa serverni kutmaymiz: darhol keshdan ishlaymiz
+  if (!(await reachable(3000))) {
+    NET.offline = true;
+    S.stations = cacheGet('stations') || S.stations; S.set = cacheGet('settings') || {};
+    if (!resumeOffline() && S.player !== 'guest') S.player = null;
+    await loadResults().catch(() => { });
+    savePlayer(); route(true);
+    return;
+  }
+  let offline = false;
   try {
-    const [st, set, { data: { session } }] = await Promise.all([loadStations(), loadSettings(), sb.auth.getSession()]);
+    const [st, set, sess] = await Promise.all([loadStations(), loadSettings(), sb.auth.getSession()]);
     if (st.length) S.stations = st;
     S.set = set;
-    const u = session?.user;
+    if (sess.error && isNetErr(sess.error)) offline = true;
+    const u = sess.data?.session?.user;
     if (u?.is_anonymous) {
       S.mode = 'child';
-      const { data: sid } = await sb.rpc('session_student');
-      if (saved && saved !== 'guest' && saved.id === sid) S.player = saved; else if (S.player !== 'guest') S.player = null;
+      const { data: sid, error, status } = await sb.rpc('session_student');
+      if (error && isNetErr(error, status)) offline = true;
+      if (kidSaved && (saved.id === sid || offline)) S.player = saved; else if (S.player !== 'guest') S.player = null;
     } else if (u) {
-      const prof = await getProfile(u.id).catch(() => null);
+      let prof = null;
+      try { prof = await getProfile(u.id); if (prof) cacheSet('profile', prof); } catch (e) { if (isNetErr(e)) { offline = true; prof = cacheGet('profile'); } }
       if (prof && prof.status === 'active') {
         S.mode = 'adult'; S.profile = prof;
-        const { data: kids } = await sb.from('students').select('id, name, avatar, group_id, groups(name)').order('name');
-        S.kids = (kids || []).map(k => ({ id: k.id, name: k.name, avatar: k.avatar, group: k.groups?.name || '' }));
-        if (saved && saved !== 'guest' && S.kids.some(k => k.id === saved.id)) S.player = saved; else if (S.player !== 'guest') S.player = null;
+        const { data: kids, error } = await sb.from('students').select('id, name, avatar, group_id, groups(name)').order('name');
+        if (error) S.kids = cacheGet('kids') || [];
+        else { S.kids = (kids || []).map(k => ({ id: k.id, name: k.name, avatar: k.avatar, group: k.groups?.name || '' })); cacheSet('kids', S.kids); }
+        if (kidSaved && S.kids.some(k => k.id === saved.id)) S.player = saved; else if (S.player !== 'guest') S.player = null;
       }
-    } else if (S.player !== 'guest') S.player = null;
+    } else if (!(offline && resumeOffline()) && S.player !== 'guest') S.player = null;
     await loadResults();
   } catch (e) {
     console.error(e);
+    if (resumeOffline()) await loadResults().catch(() => { });
   }
   savePlayer();
   route(true);
   flushOutbox();
 }
 boot();
+// Bir marta internet bilan ochilgach, oʻyin internetsiz ham ochiladi (src/sw.js)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(e => console.warn('sw', e)));
+}

@@ -38,15 +38,36 @@ export async function getProfile(uid) {
   return data;
 }
 
+// Internet holati. offline boʻlsa oʻyin serverga soʻrov yubormaydi (sessiya yangilanishi uzoq kutib qoladi),
+// keshdan ishlaydi va natijalarni darhol navbatga yozadi.
+export const NET = { offline: false };
+export async function reachable(ms = 4000) {
+  if (!configured) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  try {
+    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
+    await fetch(SUPABASE_URL + '/auth/v1/health', { cache: 'no-store', signal });
+    return true; // har qanday HTTP javob (hatto 401) — server bor
+  } catch { return false; }
+}
+
+// Oxirgi yuklangan maʼlumot qurilmada saqlanadi: internet boʻlmasa oʻyin shundan foydalanadi
+export const cacheGet = key => { try { return JSON.parse(localStorage.getItem('mq-cache:' + key) || 'null'); } catch { return null; } };
+export const cacheSet = (key, v) => { try { localStorage.setItem('mq-cache:' + key, JSON.stringify(v)); } catch { /* xotira toʻla */ } };
+
 export async function loadStations({ all = false } = {}) {
   let q = sb.from('stations').select('*').order('ord');
   if (!all) q = q.eq('active', true);
   const { data, error } = await q;
-  if (error) throw error;
+  const key = all ? 'stations-all' : 'stations';
+  if (error) { const c = cacheGet(key); if (c) return c; throw error; }
+  cacheSet(key, data || []);
   return data || [];
 }
 
 export async function loadSettings() {
-  const { data } = await sb.from('settings').select('lock, welcome').eq('id', 1).maybeSingle();
+  const { data, error } = await sb.from('settings').select('lock, welcome').eq('id', 1).maybeSingle();
+  if (error) return cacheGet('settings') || {};
+  cacheSet('settings', data || {});
   return data || {};
 }
