@@ -23,21 +23,33 @@ Hamma qoidalar bazada (Row Level Security) bajariladi, brauzerga ishonilmaydi. M
 ## 1. Supabase loyihasini sozlash
 
 1. [supabase.com](https://supabase.com) da yangi loyiha oching.
-2. **SQL Editor** da quyidagi uch faylni ketma-ket ishga tushiring (yoki `supabase db push`):
+2. Migratsiyalarni qoʻllang: `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push --remote` (yoki **SQL Editor** da ketma-ket):
    - `supabase/migrations/20261208000000_init.sql`: jadvallar, RLS, funksiyalar;
    - `supabase/migrations/20261208000100_seed_stations.sql`: 6 ta namunaviy bekat;
-   - `supabase/migrations/20261213000000_agents.sql`: AI agentlar uchun urinishlar jurnali (`activity`), suhbat jurnali (`chat_log`) va «Xotira bogʻi» bekati.
-3. **Authentication → Sign In / Providers:**
-   - **Email** yoqilgan boʻlsin (tasdiqlash xati bilan);
-   - **Allow anonymous sign-ins** ni yoqing (bolalar kirishi uchun shart).
-4. **Authentication → URL Configuration:**
-   - *Site URL*: saytingiz manzili: `https://music-game-fa36.vercel.app`;
-   - *Redirect URLs*: `https://music-game-fa36.vercel.app/admin.html`, `https://music-game-fa36.vercel.app/ota-ona.html` (mahalliy ishlash uchun `http://localhost:5173/*` ham).
-5. Tavsiya: **Authentication → Attack Protection** da CAPTCHA va parolni sizib chiqqanlar roʻyxatidan tekshirishni yoqing. Real foydalanuvchilar uchun oʻz SMTP serveringizni ulang (standart pochta limiti kichik).
+   - `supabase/migrations/20261213000000_agents.sql`: AI agentlar uchun urinishlar jurnali (`activity`), suhbat jurnali (`chat_log`) va «Xotira bogʻi» bekati;
+   - `supabase/migrations/20261214000000_research.sql`: tadqiqot — tajriba/nazorat guruhlari va bosqichli diagnostika (`assessments`).
+3. Auth sozlamalari `deploy/supabase/config.toml` da (anonim kirish, sayt manzillari, parol uzunligi, anonim kirish limiti, email tasdiqlash). Qoʻllash:
+   ```bash
+   npx supabase link --project-ref <ref> --workdir deploy
+   npx supabase config diff --workdir deploy   # avval koʻrib chiqing
+   npx supabase config push --workdir deploy
+   ```
+   `supabase/config.toml` esa faqat mahalliy ishga tushirish uchun (localhost) — uni bulutga yubormang.
+4. Tavsiya: **Authentication → Attack Protection** da CAPTCHA'ni yoqing.
+
+### Email (SMTP)
+
+Supabase'ning bepul pochtasi soatiga bir necha xat yuboradi. Shuning uchun roʻyxatdan oʻtishda **email tasdiqlash oʻchirilgan** (`enable_confirmations = false`): pedagogni baribir administrator tasdiqlaydi, ota-ona esa pedagog bergan kodsiz hech narsa koʻrmaydi. Pochta faqat «Parolni unutdingizmi?» uchun ishlatiladi.
+
+Oʻz SMTP xizmatingizni ulash (masalan, **Brevo** — bepul tarifda kuniga 300 xat, domen shart emas, oddiy Gmail manzilni yuboruvchi sifatida tasdiqlash mumkin):
+
+1. Brevo'da roʻyxatdan oʻting → **Senders** da yuboruvchi emailni tasdiqlang → **SMTP & API** boʻlimidan SMTP login va kalitni oling.
+2. Supabase Dashboard → **Authentication → Emails → SMTP Settings** → *Enable custom SMTP*: host `smtp-relay.brevo.com`, port `587`, login va kalit (kalitni faqat shu yerga yozing, gitga emas), yuboruvchi nomi: «Musiqiy ertaklar olamiga sayohat».
+3. `deploy/supabase/config.toml` da `enable_confirmations = true` qiling va oʻzbekcha xat shablonlari qatorlari boshidagi `#` ni olib tashlang (bepul tarifda shablon faqat oʻz SMTP bilan oʻzgaradi), soʻng `config push --workdir deploy`.
 
 ### Birinchi administrator
 
-`admin.html` da oddiy pedagog sifatida roʻyxatdan oʻting va emailni tasdiqlang. Soʻng **SQL Editor** da:
+`admin.html` da oddiy pedagog sifatida roʻyxatdan oʻting. Soʻng **SQL Editor** da (yoki `npx supabase db query --remote "select public.bootstrap_admin('...')"`):
 
 ```sql
 select public.bootstrap_admin('sizning@email.uz');
@@ -85,6 +97,17 @@ npx supabase functions deploy tts
 - AI'ga bolalarning ismlari yuborilmaydi, faqat natijalar va baholar ketadi. Promptlar serverda bazadagi maʼlumotdan tuziladi (`supabase/functions/_shared/prompts.js`).
 - Kalit qoʻyilmasa, sayt ishlayveradi: AI tugmalari «AI ulanmagan» deydi, murabbiy statistikasi va nishonlar baribir ishlaydi.
 - AI'ni butunlay oʻchirish uchun saytni `VITE_AI=off` bilan build qiling.
+
+### Tadqiqot (pilot sinov)
+
+Pedagog panelidagi **«Tadqiqot»** boʻlimi:
+
+1. Guruhlarni **tajriba** (oʻyin bilan shugʻullanadi) va **nazorat** (odatdagi mashgʻulotlar) guruhlariga ajratish.
+2. **Bosqichli diagnostika:** har bir bolani aniqlovchi, oraliq (ixtiyoriy) va nazorat bosqichlarida M1–M5 mezonlari boʻyicha baholash (1 — boshlangʻich, 2 — oʻrta, 3 — yuqori). Oʻyindagi natija tavsiya sifatida koʻrinadi. Baholarni faqat pedagog va administrator koʻradi (`assessments` jadvali, RLS).
+3. **Natijalar:** darajalar taqsimoti, mezonlar boʻyicha oʻrtacha ball va oʻsish, tajriba va nazorat guruhlarini Pirson χ² mezoni bilan solishtirish, samaradorlik koeffitsienti.
+4. **Excel (.xlsx) eksport:** «Xulosa» (dissertatsiya jadvallari), «Bolalar» (har bir bola: diagnostika + oʻyin maʼlumotlari) va «Izoh» (metodika) varaqlari. Bolalar standart holatda anonim kod (`B-XXXXXX`) bilan beriladi.
+
+Hisob-kitoblar `src/lib/research.js` da, testlari `tests/research.test.mjs` da.
 
 ## 3. Ovoz (TTS)
 
@@ -170,8 +193,9 @@ index.html, admin.html, ota-ona.html   sahifalar
 src/game/        oʻyin (xarita, bekatlar, ustaxona, bolalar kirishi)
 src/admin/       pedagog va administrator paneli
 src/parent/      ota-onalar kabineti
-src/lib/         supabase, auth, ovoz, AI, audio sintez, SVG rasmlar, yordamchilar
+src/lib/         supabase, auth, ovoz, AI, audio sintez, SVG rasmlar, tadqiqot statistikasi, .xlsx, yordamchilar
 supabase/migrations/        sxema, RLS, RPC, seed
+deploy/supabase/            bulutdagi loyihaning Auth sozlamalari va oʻzbekcha xat shablonlari
 supabase/functions/ai/      AI agentlar Edge Function (suhbatdosh, kontent, murabbiy)
 supabase/functions/tts/     ovoz AI uchun ulanish nuqtasi
 supabase/functions/_shared/ kontent, promptlar, murabbiy (coach.js) va AI ulagich (llm.js); brauzer bilan umumiy

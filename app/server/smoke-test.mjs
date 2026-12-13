@@ -60,6 +60,13 @@ try {
   ok(pr.length === 1 && pr[0].best === 80, 'ota-ona farzand natijasini koʻradi');
   ok(must(await P.from('activity').select('task_type'), 'ota-ona faolligi').length === 2, 'ota-ona farzand faolligini koʻradi');
 
+  must(await T.from('groups').update({ cohort: 'exp' }).eq('id', g.id), 'tajriba guruhi');
+  must(await T.from('assessments').insert({ student_id: kid.id, phase: 'pre', scores: { c1: 1, c2: 2 } }), 'diagnostika');
+  const as = must(await T.from('assessments').select('phase, scores, assessed_by'), 'diagnostika oʻqish');
+  ok(as.length === 1 && as[0].scores.c2 === 2 && as[0].assessed_by === teacher.id, 'tadqiqot: pedagog diagnostika yozadi (kim baholagani bazada)');
+  ok(!!(await T.from('assessments').insert({ student_id: kid.id, phase: 'post', scores: { c1: 9 } })).error, 'tadqiqot: notoʻgʻri baho rad etiladi');
+  ok(must(await P.from('assessments').select('*'), 'ota-ona').length === 0, 'tadqiqot: ota-ona diagnostikani koʻrmaydi');
+
   await signUp(X, 'parent', 'Begona');
   ok(must(await X.from('students').select('id'), 'begona').length === 0, 'begona ota-ona hech kimni koʻrmaydi');
   ok(must(await X.from('results').select('*'), 'begona').length === 0, 'begona natijalarni koʻrmaydi');

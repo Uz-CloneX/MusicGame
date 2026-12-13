@@ -311,6 +311,36 @@ test('murabbiy: urinishlar jurnali faqat bola sessiyasidan yoziladi va tegishli 
   });
 });
 
+test('tadqiqot: guruh tajriba/nazorat, bosqichli diagnostika faqat pedagog va adminga', async () => {
+  await as('t1', async () => {
+    await q(`update public.groups set cohort = 'exp' where id = $1`, [G1]);
+    await assert.rejects(q(`update public.groups set cohort = 'boshqa' where id = $1`, [G1]), /check constraint/);
+    await q(`insert into public.assessments (student_id, phase, scores, assessed_by) values ($1, 'pre', '{"c1":1,"c2":2}', $2)`, [S1, U.t2]);
+    const a = await one(`select scores, assessed_by from public.assessments where student_id = $1 and phase = 'pre'`, [S1]);
+    assert.deepEqual(a.scores, { c1: 1, c2: 2 });
+    assert.equal(a.assessed_by, U.t1, 'kim baholaganini baza yozadi, mijoz emas');
+    // bir bosqichga bitta yozuv: qayta saqlash yangilaydi
+    await q(`insert into public.assessments (student_id, phase, scores) values ($1, 'pre', '{"c1":2}')
+      on conflict (student_id, phase) do update set scores = excluded.scores`, [S1]);
+    assert.deepEqual((await one(`select scores from public.assessments where student_id = $1 and phase = 'pre'`, [S1])).scores, { c1: 2 });
+    await assert.rejects(q(`insert into public.assessments (student_id, phase, scores) values ($1, 'post', '{"c1":4}')`, [S1]), /check constraint/);
+    await assert.rejects(q(`insert into public.assessments (student_id, phase, scores) values ($1, 'post', '{"c9":1}')`, [S1]), /check constraint/);
+    await assert.rejects(q(`insert into public.assessments (student_id, phase) values ($1, 'yil')`, [S1]), /check constraint/);
+    await assert.rejects(q(`insert into public.assessments (student_id, phase) values ($1, 'pre')`, [S3]), /row-level security/, 'begona bola');
+  });
+  await as('t2', async () => {
+    assert.equal((await rows('select * from public.assessments')).length, 0);
+    assert.equal((await q(`update public.groups set cohort = 'ctrl' where id = $1`, [G1])).affectedRows, 0);
+  });
+  await as('p1', async () => { assert.equal((await rows('select * from public.assessments')).length, 0, 'ota-ona tadqiqot diagnostikasini koʻrmaydi'); });
+  await as('child1', async () => { assert.equal((await rows('select * from public.assessments')).length, 0); });
+  await as('admin', async () => { assert.equal((await rows('select * from public.assessments')).length, 1); });
+  await asUser(null, false, async () => {
+    await assert.rejects(q('select * from public.assessments'), /permission denied/);
+  });
+  assert.equal((await one('select cohort from public.groups where id = $1', [G1])).cohort, 'exp');
+});
+
 test('guruh kodini yangilash eski kod bilan kirgan bolalarni chiqaradi', async () => {
   await as('t1', async () => {
     const c = (await one('select public.regenerate_join_code($1) c', [G1])).c;

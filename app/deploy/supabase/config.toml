@@ -1,0 +1,40 @@
+# Bulutdagi (production) Supabase loyihasining Auth sozlamalari.
+# app/supabase/config.toml esa mahalliy ishga tushirish uchun (localhost) — uni bulutga yubormang.
+#
+# Qoʻllash (app papkasida, `npx supabase login` dan keyin):
+#   npx supabase link --project-ref reekhgopdperowwzptfb --workdir deploy
+#   npx supabase config diff --workdir deploy     # avval nima oʻzgarishini koʻring
+#   npx supabase config push --workdir deploy
+# Bu faylda yozilmagan sozlamalarga tegilmaydi.
+project_id = "musiqiy-kvest"
+
+[auth]
+site_url = "https://music-game-fa36.vercel.app"
+additional_redirect_urls = ["https://music-game-fa36.vercel.app/admin.html", "https://music-game-fa36.vercel.app/ota-ona.html", "https://music-game-fa36.vercel.app/administrator.html", "http://localhost:5173/*"]
+enable_anonymous_sign_ins = true
+minimum_password_length = 8
+
+[auth.rate_limit]
+# Bogʻchada barcha planshetlar bitta IP manzildan chiqadi (standart: soatiga 30 ta anonim kirish)
+anonymous_users = 150
+
+[auth.email]
+# Pedagogni administrator tasdiqlaydi, ota-ona esa pedagog bergan kodsiz hech narsa koʻrmaydi.
+# Shuning uchun roʻyxatdan oʻtishda email tasdiqlash oʻchirilgan: Supabase'ning bepul pochtasi
+# soatiga bir necha xat yuboradi va pilot paytida xatlar kelmay qolardi.
+# Oʻz SMTP xizmatingiz (Brevo, Resend ...) ulangach, true qiling — README, «Email» boʻlimi.
+enable_confirmations = false
+
+# Oʻzbekcha xat shablonlari. Supabase bepul tarifida shablonni faqat oʻz SMTP ulangach oʻzgartirish
+# mumkin — SMTP ulangach, quyidagi qatorlar boshidagi «# » ni olib tashlab, config push qiling.
+# [auth.email.template.confirmation]
+# subject = "Musiqiy ertaklar olamiga sayohat: emailni tasdiqlang"
+# content_path = "./supabase/templates/confirmation.html"
+#
+# [auth.email.template.recovery]
+# subject = "Musiqiy ertaklar olamiga sayohat: parolni tiklash"
+# content_path = "./supabase/templates/recovery.html"
+#
+# [auth.email.template.email_change]
+# subject = "Musiqiy ertaklar olamiga sayohat: yangi emailni tasdiqlang"
+# content_path = "./supabase/templates/email_change.html"

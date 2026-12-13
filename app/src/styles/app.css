@@ -139,6 +139,10 @@ td.n{text-align:right;white-space:nowrap}
 .kpi{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 0 0 2px var(--line) inset}.kpi b{display:block;font:800 32px/1 "Baloo 2",sans-serif}
 .lvl{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:800;font-size:13px}
 .l1{background:#fbd9dd;color:#7c1020}.l2{background:#ffeab0;color:#6a4a00}.l3{background:#d8f3d3;color:#164d1c}
+/* tadqiqot: darajalar taqsimoti chizigʻi */
+.stk{display:flex;height:14px;min-width:120px;border-radius:7px;overflow:hidden;background:var(--empty)}.stk i{display:block;height:100%}
+.stk .l1{background:#e5737f}.stk .l2{background:#f2c14e}.stk .l3{background:#5cb85c}
+.dcell{min-width:118px;justify-content:center}
 /* modal */
 .ov{position:fixed;inset:0;background:rgba(10,20,40,.55);display:grid;place-items:center;padding:16px;z-index:50}
 .modal{background:var(--card);border-radius:24px;padding:22px;width:min(560px,100%);max-height:90vh;overflow:auto;display:grid;gap:14px}

@@ -10,12 +10,14 @@ import { IC, icon, STAR, LOGO } from '../lib/art.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
 import { coachSummary, alertsFor, autoLevel, BADGE } from '../lib/coach.js';
+import { PHASES, PHASE_NAME, COHORTS, COHORT_NAME, meanOf, levelFromMean, summarize, summaryRows, researchRows, chiText, r2 } from '../lib/research.js';
+import { downloadXlsx } from '../lib/xlsx.js';
 
 const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
 const HOME_TAB = MODE === 'admin' ? 'foydalanuvchilar' : 'stat';
 const S = {
-  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {}, act: [], chats: [],
+  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {}, act: [], chats: [], asm: [], rxNames: false,
   tab: 'stat', gf: '', ai: { g: '', gKey: null, gBusy: false }, loadedAt: 0
 };
 let E = null, GEN = [];
@@ -25,7 +27,7 @@ const isAdmin = () => S.prof?.role === 'admin';
 async function load() {
   const q = [
     loadStations({ all: isAdmin() }),
-    sb.from('groups').select('id, name, join_code, teacher_id, created_at, profiles(full_name)').order('name'),
+    sb.from('groups').select('id, name, join_code, teacher_id, cohort, created_at, profiles(full_name)').order('name'),
     sb.from('students').select('id, group_id, name, avatar, has_pin, assess, note, assessed_at, created_at').order('name'),
     sb.from('results').select('*'),
     sb.from('student_parents').select('student_id, parent_id, profiles(full_name)')
@@ -33,15 +35,17 @@ async function load() {
   // murabbiy maʼlumotlari (agentlar migratsiyasi qoʻllanmagan boʻlsa — boʻsh)
   const extra = Promise.all([
     sb.from('activity').select('student_id, station_id, task_idx, task_type, score, ms, at').order('at', { ascending: false }).limit(20000),
-    sb.from('chat_log').select('student_id, hero, kid_text, hero_text, at').order('at', { ascending: false }).limit(300)
+    sb.from('chat_log').select('student_id, hero, kid_text, hero_text, at').order('at', { ascending: false }).limit(300),
+    sb.from('assessments').select('student_id, phase, scores, note, at')
   ]);
   if (isAdmin()) q.push(loadSettings(), sb.rpc('admin_list_users'));
-  const [[st, g, s, r, sp, set, users], [act, chats]] = await Promise.all([Promise.all(q), extra]);
+  const [[st, g, s, r, sp, set, users], [act, chats, asm]] = await Promise.all([Promise.all(q), extra]);
   for (const x of [g, s, r, sp, users]) if (x?.error) throw x.error;
   S.stations = st; S.groups = g.data || []; S.students = s.data || []; S.results = (r.data || []).map(mapResult);
   S.parents = sp.data || [];
   S.act = (act.data || []).map(a => ({ student: a.student_id, station: a.station_id, i: a.task_idx, type: a.task_type, score: Number(a.score), ms: a.ms, at: Date.parse(a.at) }));
   S.chats = chats.data || [];
+  S.asm = asm.data || [];
   if (isAdmin()) { S.set = set || {}; S.users = users.data || []; }
   S.loadedAt = Date.now();
 }
@@ -60,7 +64,7 @@ function levelOf(a) { const v = Object.values(a || {}).map(Number).filter(Boolea
 
 /* ---------- qobiq ---------- */
 const TABS = () => {
-  const work = [['stat', 'Statistika'], ['nazorat', 'Nazorat'], ['murabbiy', 'Murabbiy'], ['guruhlar', 'Guruhlar va bolalar'], ['baho', 'Baholash']];
+  const work = [['stat', 'Statistika'], ['nazorat', 'Nazorat'], ['murabbiy', 'Murabbiy'], ['guruhlar', 'Guruhlar va bolalar'], ['baho', 'Baholash'], ['tadqiqot', 'Tadqiqot']];
   const adm = isAdmin() ? [['foydalanuvchilar', 'Foydalanuvchilar'], ['bekatlar', 'Bekatlar'], ['sozlamalar', 'Sozlamalar']] : [];
   // administrator sahifasida boshqaruv boʻlimlari birinchi turadi
   return [...(MODE === 'admin' ? [...adm, ...work] : [...work, ...adm]), ['profil', 'Profil']];
@@ -69,7 +73,7 @@ function render() {
   const T = TABS(), tabs = Object.fromEntries(T);
   if (!tabs[S.tab]) S.tab = HOME_TAB;
   const pend = S.users.filter(u => u.status === 'pending').length;
-  const body = E ? vEditor() : { stat: aStat, nazorat: aMonitor, murabbiy: aCoach, guruhlar: aGroups, baho: aJournal, foydalanuvchilar: aUsers, bekatlar: aStations, sozlamalar: aSettings, profil: aProfile }[S.tab]();
+  const body = E ? vEditor() : { stat: aStat, nazorat: aMonitor, murabbiy: aCoach, guruhlar: aGroups, baho: aJournal, tadqiqot: aResearch, foydalanuvchilar: aUsers, bekatlar: aStations, sozlamalar: aSettings, profil: aProfile }[S.tab]();
   root.innerHTML = `<div class="adm-shell"><aside class="side"><div class="slogo">${LOGO.replace('<svg ', '<svg width="40" height="40" ')}<span>${isAdmin() ? 'Administrator' : 'Pedagog paneli'}<small>${esc(S.prof.full_name)}</small></span></div>
   <nav aria-label="Panel boʻlimlari">${T.map(([k, n]) => `<a href="#${k}" ${k === S.tab ? 'aria-current="page"' : ''}>${n}${k === 'foydalanuvchilar' && pend ? ` <span class="badge">${pend}</span>` : ''}</a>`).join('')}</nav>
   <a class="back" href="${page('')}">← Oʻyinga oʻtish</a></aside>
@@ -212,6 +216,57 @@ function assessModal(id) {
 }
 const readAssess = () => { const a = {}; document.querySelectorAll('.modal select[data-c]').forEach(x => { if (x.value) a[x.dataset.c] = +x.value; }); return a; };
 
+/* ---------- tadqiqot: tajriba/nazorat guruhlari, bosqichli diagnostika ---------- */
+const num = x => (x == null ? '—' : String(r2(x)).replace('.', ','));
+const pct = (c, p) => `${c} <span class="mut small">(${String(p).replace('.', ',')}%)</span>`;
+const stk = d => `<div class="stk" title="Boshlangʻich ${d.p[0]}%, oʻrta ${d.p[1]}%, yuqori ${d.p[2]}%">${d.p.map((p, i) => `<i class="l${i + 1}" style="width:${p}%"></i>`).join('')}</div>`;
+const asmOf = (sid, p) => S.asm.find(a => a.student_id === sid && a.phase === p);
+function rxData() {
+  const K = kids(), ids = new Set(K.map(s => s.id));
+  return { K, sum: summarize({ students: K, groups: S.groups, assessments: S.asm.filter(a => ids.has(a.student_id)) }) };
+}
+function aResearch() {
+  const { K, sum } = rxData(), keys = Object.keys(sum.cohorts);
+  const gs = S.groups.filter(g => !gfil() || g.id === gfil());
+  const done = p => K.filter(s => asmOf(s.id, p)).length;
+  const cell = (s, p) => {
+    const a = asmOf(s.id, p), m = a ? meanOf(a.scores) : null, lv = levelFromMean(m);
+    return `<td><button class="btn ghost sm dcell" data-act="diag" data-id="${esc(s.id)}" data-p="${p}" aria-label="${esc(s.name)}: ${PHASE_NAME[p]}">${a ? (lv ? `<span class="lvl l${lv}">${LV[lv]} · ${num(m)}</span>` : 'qisman') : '+ baholash'}</button></td>`;
+  };
+  const t1 = keys.flatMap(k => PHASES.filter(([p]) => sum.cohorts[k].ph[p].n).map(([p, pn]) => {
+    const o = sum.cohorts[k].ph[p].overall;
+    return `<tr><td><b>${esc(COHORT_NAME[k])}</b></td><td>${pn}</td><td class="n">${o.n}</td><td class="n">${pct(o.dist.c[0], o.dist.p[0])}</td><td class="n">${pct(o.dist.c[1], o.dist.p[1])}</td><td class="n">${pct(o.dist.c[2], o.dist.p[2])}</td><td>${stk(o.dist)}</td><td class="n"><b>${num(o.mean)}</b></td></tr>`;
+  })).join('');
+  const growth = (k, c) => {
+    const ph = sum.cohorts[k].ph, a = c ? ph.pre.crit[c].mean : ph.pre.overall.mean, b = c ? ph.post.crit[c].mean : ph.post.overall.mean;
+    const g = a != null && b != null ? b - a : null;
+    return `<td class="n">${num(a)}</td><td class="n">${num(b)}</td><td class="n">${g == null ? '—' : `<b>${g > 0 ? '+' : ''}${num(g)}</b>`}</td>`;
+  };
+  const E = sum.cohorts.exp, C = sum.cohorts.ctrl;
+  const same = p => E && C && !sum.chi2[p] && E.ph[p].n && C.ph[p].n ? `<li><b>${PHASE_NAME[p]}:</b> ikki guruhning darajalar taqsimoti bir xil — farq yoʻq (χ² hisoblanmaydi).</li>` : '';
+  const chi = same('pre') + Object.entries(sum.chi2).filter(([, t]) => t).map(([p, t]) => `<li><b>${PHASE_NAME[p]}:</b> χ² = ${num(t.chi2)} (kritik qiymat ${num(t.crit)}, erkinlik darajasi ${t.df}, p = ${String(t.p).replace('.', ',')}) — ${esc(chiText(t))}.</li>`).join('');
+  return gsel() + `<p class="mut">Pilot sinov uchun: guruhlarni <b>tajriba</b> va <b>nazorat</b> guruhlariga ajrating, har bir bolani sinov boshida (<b>aniqlovchi</b>) va oxirida (<b>nazorat</b>) 5 mezon boʻyicha baholang. Natijalar va statistik tahlil avtomatik hisoblanadi, Excel faylga dissertatsiya jadvallari koʻrinishida yuklanadi.</p>
+  <div class="kpis"><div class="kpi"><b>${K.length}</b>bola</div>${PHASES.map(([p, n]) => `<div class="kpi"><b>${done(p)}</b>${n.toLowerCase()} baholangan</div>`).join('')}</div>
+  <div class="card"><h3>1. Guruhlarning tadqiqotdagi oʻrni</h3><p class="mut small">Tajriba guruhi musiqiy kvest-oʻyin bilan shugʻullanadi, nazorat guruhi odatdagi mashgʻulotlarda qoladi. Ikkalasida ham diagnostika bir xil oʻtkaziladi.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Guruh</th><th>Bolalar</th><th>Tadqiqotdagi oʻrni</th></tr></thead><tbody>${gs.map(g => `<tr><td><b>${esc(g.name)}</b></td><td class="n">${S.students.filter(s => s.group_id === g.id).length}</td><td><select data-cohort="${esc(g.id)}" aria-label="${esc(g.name)}: tadqiqotdagi oʻrni"><option value="">— belgilanmagan —</option>${COHORTS.map(([k, n]) => `<option value="${k}" ${g.cohort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="3" class="mut">Guruhlar yoʻq.</td></tr>'}</tbody></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>2. Diagnostika</h3><p class="mut small">Katakchani bosing va bolani 5 mezon boʻyicha baholang: 1 — boshlangʻich, 2 — oʻrta, 3 — yuqori. Oʻyindagi natija tavsiya sifatida koʻrsatiladi. Bu baholar faqat pedagog va administratorga koʻrinadi.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Bola</th><th>Guruh</th>${PHASES.map(([, n]) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${K.map(s => `<tr><td><b>${esc(s.name)}</b></td><td class="mut small">${esc(gname(s.group_id))}</td>${PHASES.map(([p]) => cell(s, p)).join('')}</tr>`).join('') || '<tr><td colspan="5" class="mut">Bolalar roʻyxati boʻsh.</td></tr>'}</tbody></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>3. Natijalar</h3>
+  <h4>Darajalar taqsimoti (umumiy)</h4><div class="scroll"><table class="stack"><thead><tr><th>Guruh</th><th>Bosqich</th><th>Bolalar</th><th>Boshlangʻich</th><th>Oʻrta</th><th>Yuqori</th><th></th><th>Oʻrtacha ball</th></tr></thead><tbody>${t1 || '<tr><td colspan="8" class="mut">Hali diagnostika oʻtkazilmagan.</td></tr>'}</tbody></table></div>
+  <h4 style="margin-top:16px">Mezonlar boʻyicha oʻrtacha ball (1–3) va oʻsish</h4><div class="scroll"><table class="stack"><thead><tr><th>Mezon</th>${keys.map(k => `<th colspan="3">${esc(COHORT_NAME[k])}: aniqlovchi → nazorat, oʻsish</th>`).join('')}</tr></thead><tbody>${[...CRIT.map(([c, n], i) => [c, `M${i + 1}. ${n}`]), [null, '<b>Umumiy</b>']].map(([c, n]) => `<tr><td>${c ? esc(n) : n}</td>${keys.map(k => growth(k, c)).join('')}</tr>`).join('')}</tbody></table></div>
+  ${chi || sum.eff ? `<h4 style="margin-top:16px">Statistik tahlil</h4><ul>${chi}${sum.eff ? `<li><b>Samaradorlik koeffitsienti</b> (nazorat bosqichida tajriba guruhi oʻrtachasi / nazorat guruhi oʻrtachasi): <b>${num(sum.eff)}</b>${sum.eff > 1 ? ' — tajriba guruhi natijasi yuqori' : ''}.</li>` : ''}</ul>` : `<p class="mut small">Statistik solishtirish (Pirson χ², samaradorlik koeffitsienti) tajriba va nazorat guruhlari belgilanib, ikkalasida ham diagnostika oʻtkazilgach chiqadi.</p>`}
+  </div>
+  <div class="card row" style="margin-top:16px;justify-content:space-between"><label class="ck"><input type="checkbox" id="rxNames" ${S.rxNames ? 'checked' : ''}> Faylda bolalarning ismlarini koʻrsatish (aks holda — anonim kod)</label><button class="btn tq" data-act="rxXlsx">Excel faylga yuklab olish (.xlsx)</button></div>`;
+}
+function diagModal(id, phase) {
+  const s = S.students.find(x => x.id === id); if (!s) return;
+  const rec = asmOf(id, phase), sc = rec?.scores || {}, c = coachOf(id);
+  modal(`<h2>${esc(s.name)}: ${PHASE_NAME[phase].toLowerCase()}</h2><p class="mut">Bolani kuzatish, suhbat yoki topshiriq asosida har bir mezonni baholang.</p>
+  ${CRIT.map(([k, n], i) => { const sk = c.skills[k]; return `<label class="f">M${i + 1}. ${n}${sk.v != null ? ` <span class="mut small">(oʻyinda ${sk.v}% — tavsiya: ${LV[autoLevel(sk.v)]})</span>` : ''}<select data-c="${k}"><option value="">— baholanmagan —</option>${[1, 2, 3].map(v => `<option value="${v}" ${+sc[k] === v ? 'selected' : ''}>${v} — ${LV[v]}</option>`).join('')}</select></label>`; }).join('')}
+  <label class="f">Izoh (faqat pedagog va administratorga koʻrinadi)<textarea id="dnote" maxlength="2000">${esc(rec?.note || '')}</textarea></label>${rec ? `<p class="mut small">Saqlangan: ${fdt(rec.at)}</p>` : ''}
+  <div class="row"><button class="btn tq" data-act="diagSave" data-id="${esc(id)}" data-p="${phase}">Saqlash</button>${rec ? `<button class="btn pom" data-act="diagDel" data-id="${esc(id)}" data-p="${phase}">Oʻchirish</button>` : ''}<button class="btn ghost" data-act="close">Yopish</button></div>`);
+}
+
 /* ---------- administrator: foydalanuvchilar ---------- */
 const RL = { admin: 'Administrator', teacher: 'Pedagog', parent: 'Ota-ona' };
 const STL = { pending: 'Kutmoqda', active: 'Faol', blocked: 'Bloklangan' };
@@ -350,6 +405,57 @@ const ACT = {
     list.forEach(s => rows.push([s.name, gname(s.group_id), ...L.map(x => { const r = resOf(s.id, x.id); return r ? best(r) : ''; }), avgOf(s.id), LV[levelOf(s.assess)] || '', ...CRIT.map(c => LV[s.assess?.[c[0]]] || ''), s.note || '']));
     downloadCsv(`baholash-jurnali-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   },
+  diag: b => diagModal(b.dataset.id, b.dataset.p),
+  diagSave: async b => {
+    const sid = b.dataset.id, phase = b.dataset.p, scores = readAssess(), note = $('#dnote').value.trim();
+    if (!Object.keys(scores).length && !note) return toast('Kamida bitta mezonni baholang.');
+    b.disabled = true;
+    const { error } = asmOf(sid, phase)
+      ? await sb.from('assessments').update({ scores, note }).eq('student_id', sid).eq('phase', phase)
+      : await sb.from('assessments').insert({ student_id: sid, phase, scores, note });
+    b.disabled = false;
+    if (error) return toast(errText(error));
+    close(); toast('Saqlandi.'); reload();
+  },
+  diagDel: async b => {
+    if (!await ask(`${PHASE_NAME[b.dataset.p]} natijasi oʻchirilsinmi?`, 'Ha, oʻchirish')) return;
+    const { error } = await sb.from('assessments').delete().eq('student_id', b.dataset.id).eq('phase', b.dataset.p);
+    if (error) return toast(errText(error));
+    close(); reload();
+  },
+  rxXlsx: () => {
+    const { K, sum } = rxData(), L = active(), ids = new Set(K.map(s => s.id));
+    const extra = s => {
+      const c = coachOf(s.id), mine = S.act.filter(a => a.student === s.id);
+      return {
+        skills: Object.fromEntries(CRIT.map(([k]) => [k, c.skills[k].v ?? null])),
+        done: L.filter(x => resOf(s.id, x.id)).length, total: L.length, avg: avgOf(s.id),
+        minutes: Math.round(c.timeMs / 60000), days: new Set(mine.map(a => new Date(a.at).toDateString())).size
+      };
+    };
+    const kidsRows = researchRows({ students: K, groups: S.groups, assessments: S.asm.filter(a => ids.has(a.student_id)), extra, names: S.rxNames });
+    const { rows, bold } = summaryRows(sum);
+    const about = [
+      ['Musiqiy ertaklar olamiga sayohat — pilot sinov maʼlumotlari'],
+      ['Yuklangan sana', new Date().toLocaleString('uz-UZ')],
+      ['Bolalar soni', K.length],
+      [],
+      ['Mezonlar'], ...CRIT.map(([, n], i) => [`M${i + 1}`, n]),
+      [],
+      ['Baholash shkalasi', '1 — boshlangʻich, 2 — oʻrta, 3 — yuqori daraja'],
+      ['Umumiy daraja', 'Mezonlar oʻrtachasi: 1,00–1,66 — boshlangʻich; 1,67–2,33 — oʻrta; 2,34–3,00 — yuqori'],
+      ['Bosqichlar', PHASES.map(([, n]) => n).join(', ')],
+      ['Pirson χ²', 'Tajriba va nazorat guruhlari darajalar taqsimotining farqi; hisoblangan χ² kritik qiymatdan katta boʻlsa, farq statistik ahamiyatli (p < 0,05)'],
+      ['Samaradorlik koeffitsienti', 'Nazorat bosqichida tajriba guruhi oʻrtacha bali / nazorat guruhi oʻrtacha bali'],
+      ['Oʻyin maʼlumotlari', 'Oʻyin M1–M5, % — oʻyindagi topshiriqlarning mezon boʻyicha toʻgʻriligi; oʻyin vaqti va faol kunlar — urinishlar jurnalidan'],
+      ['Maxfiylik', S.rxNames ? 'Faylda bolalarning ismlari bor — uni uchinchi shaxslarga bermang' : 'Bolalar anonim kod bilan berilgan (B-XXXXXX)']
+    ];
+    downloadXlsx(`tadqiqot-${new Date().toISOString().slice(0, 10)}.xlsx`, [
+      { name: 'Xulosa', rows, bold },
+      { name: 'Bolalar', rows: kidsRows, bold: [0], freeze: true },
+      { name: 'Izoh', rows: about, bold: [0, 4] }
+    ]);
+  },
   uSet: async b => {
     const u = S.users.find(x => x.id === b.dataset.id); if (!u) return;
     if (b.dataset.s === 'blocked' && !await ask(`${u.full_name} bloklansinmi? U hech qanday maʼlumotni koʻra olmaydi.`, 'Ha, bloklash')) return;
@@ -456,6 +562,13 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const x = e.target;
   if (x.id === 'gf') { S.gf = x.value; render(); return; }
+  if (x.id === 'rxNames') { S.rxNames = x.checked; return; }
+  if (x.dataset.cohort) {
+    const g = S.groups.find(y => y.id === x.dataset.cohort); if (!g) return;
+    const { error } = await sb.from('groups').update({ cohort: x.value || null }).eq('id', g.id);
+    if (error) { x.value = g.cohort || ''; return toast(errText(error)); }
+    g.cohort = x.value || null; toast('Saqlandi.'); render(); return;
+  }
   if (E && x.dataset.act2 === 'instr') {
     const t = E.tasks[+x.dataset.i]; if (!t) return;
     t.items = INSTR.filter(k => (k === x.value ? x.checked : (t.items || []).includes(k)));
