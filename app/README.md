@@ -46,6 +46,8 @@ Oʻz SMTP xizmatingizni ulash (masalan, **Brevo** — bepul tarifda kuniga 300 x
 1. Brevo'da roʻyxatdan oʻting → **Senders** da yuboruvchi emailni tasdiqlang → **SMTP & API → SMTP** boʻlimidan *Login* va yangi SMTP kalitni oling.
 2. `deploy/supabase/.env` faylini toʻldiring (namuna: `.env.example`; fayl gitga kirmaydi): `SMTP_USER`, `SMTP_PASS`, `SMTP_SENDER`.
 3. `npx supabase config diff --workdir deploy`, soʻng `npx supabase config push --workdir deploy`. SMTP va oʻzbekcha xat shablonlari (`deploy/supabase/templates/`) bulutga yoziladi; bepul tarifda shablon faqat oʻz SMTP bilan oʻzgaradi.
+   - Brevo → **Security → Authorized IPs** da **SMTP keys** uchun bloklashni oʻchiring (*Deactivate for SMTP keys*): Supabase xatlarni oʻzgaruvchan IP manzillardan yuboradi, bloklash yoqilsa «Error sending recovery email» chiqadi.
+   - Brevo SMTP kaliti **90 kun ishlatilmasa** oʻchadi: shunda yangi kalit yaratib, `.env` ga yozing va `config push` qiling.
 4. «Parolni unutdingizmi?» orqali sinov xati yuborib tekshiring. Xat kelsa, xohlasangiz `enable_confirmations = true` qilib, yana `config push` qiling.
 
 ### Birinchi administrator
