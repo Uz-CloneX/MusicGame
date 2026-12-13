@@ -13,6 +13,7 @@ import { coachSummary, alertsFor, autoLevel, BADGE } from '../lib/coach.js';
 import { PHASES, PHASE_NAME, COHORTS, COHORT_NAME, meanOf, levelFromMean, summarize, summaryRows, researchRows, chiText, r2 } from '../lib/research.js';
 import { downloadXlsx } from '../lib/xlsx.js';
 import { parseNames, freeAvatars } from '../lib/roster.js';
+import { selectAll } from '../lib/paged.js';
 
 const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
@@ -30,21 +31,21 @@ async function load() {
     loadStations({ all: isAdmin() }),
     sb.from('groups').select('id, name, join_code, teacher_id, cohort, created_at, profiles(full_name)').order('name'),
     sb.from('students').select('id, group_id, name, avatar, has_pin, assess, note, assessed_at, created_at').order('name'),
-    sb.from('results').select('*'),
+    selectAll(o => sb.from('results').select('*', o).order('student_id').order('station_id')),
     sb.from('student_parents').select('student_id, parent_id, profiles(full_name)')
   ];
   // murabbiy maʼlumotlari (agentlar migratsiyasi qoʻllanmagan boʻlsa — boʻsh)
   const extra = Promise.all([
-    sb.from('activity').select('student_id, station_id, task_idx, task_type, score, ms, at').order('at', { ascending: false }).limit(20000),
+    selectAll(o => sb.from('activity').select('student_id, station_id, task_idx, task_type, score, ms, at', o).order('id')),
     sb.from('chat_log').select('student_id, hero, kid_text, hero_text, at').order('at', { ascending: false }).limit(300),
-    sb.from('assessments').select('student_id, phase, scores, note, at')
+    selectAll(o => sb.from('assessments').select('student_id, phase, scores, note, at', o).order('student_id').order('phase'))
   ]);
   if (isAdmin()) q.push(loadSettings(), sb.rpc('admin_list_users'));
   const [[st, g, s, r, sp, set, users], [act, chats, asm]] = await Promise.all([Promise.all(q), extra]);
   for (const x of [g, s, r, sp, users]) if (x?.error) throw x.error;
   S.stations = st; S.groups = g.data || []; S.students = s.data || []; S.results = (r.data || []).map(mapResult);
   S.parents = sp.data || [];
-  S.act = (act.data || []).map(a => ({ student: a.student_id, station: a.station_id, i: a.task_idx, type: a.task_type, score: Number(a.score), ms: a.ms, at: Date.parse(a.at) }));
+  S.act = (act.data || []).reverse().map(a => ({ student: a.student_id, station: a.station_id, i: a.task_idx, type: a.task_type, score: Number(a.score), ms: a.ms, at: Date.parse(a.at) }));
   S.chats = chats.data || [];
   S.asm = asm.data || [];
   if (isAdmin()) { S.set = set || {}; S.users = users.data || []; }
@@ -403,7 +404,39 @@ function aSettings() {
   const c = S.set || {};
   return `<form class="card" id="setF" style="display:grid;gap:14px;max-width:720px"><label class="ck" style="white-space:normal"><input type="checkbox" name="lock" ${c.lock ? 'checked' : ''}> Bekatlar faqat tartib bilan ochilsin (oldingisini oʻtmaguncha keyingisi yopiq)</label>
   <label class="f">Xaritadagi Azizaning salomi<textarea name="welcome" maxlength="500">${esc(c.welcome || WELCOME)}</textarea></label><div><button class="btn tq">Saqlash</button></div></form>
-  <div class="card" style="margin-top:16px;max-width:720px;display:grid;gap:10px"><h3>Namunaviy bekatlar</h3><p class="mut">5 ta namunaviy bekatni qayta yuklash mumkin. Shu nomdagi bekatlar namunaviy holatiga qaytadi, boshqa bekatlarga tegilmaydi.</p><div><button class="btn ghost" data-act="seed">Namunaviy bekatlarni tiklash</button></div></div>`;
+  <div class="card" style="margin-top:16px;max-width:720px;display:grid;gap:10px"><h3>Namunaviy bekatlar</h3><p class="mut">5 ta namunaviy bekatni qayta yuklash mumkin. Shu nomdagi bekatlar namunaviy holatiga qaytadi, boshqa bekatlarga tegilmaydi.</p><div><button class="btn ghost" data-act="seed">Namunaviy bekatlarni tiklash</button></div></div>
+  ${backupCard()}`;
+}
+// Zaxira nusxa: bulutdagi barcha maʼlumot (RLS administratorga koʻrsatgani) bitta JSON faylga.
+// Supabase bepul tarifida yuklab olinadigan zaxira yoʻq, shuning uchun pilot davomida haftasiga bir marta olish tavsiya etiladi.
+const BK_KEY = 'mq-last-backup';
+function backupCard() {
+  let last = 0; try { last = +localStorage.getItem(BK_KEY) || 0; } catch { /* */ }
+  const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  return `<div class="card" style="margin-top:16px;max-width:720px;display:grid;gap:10px"><h3>Zaxira nusxa</h3>
+  <p class="mut">Barcha guruhlar, bolalar, oʻyin natijalari, urinishlar jurnali, diagnostika baholari va bekatlar bitta faylga yuklanadi. Pilot davomida <b>haftasiga bir marta</b> oling va faylni fleshka yoki Google Drive’da saqlang. Faylda bolalarning ismlari bor: uni begonalarga bermang.</p>
+  <p class="${days == null || days >= 7 ? 'note' : 'mut small'}">${last ? `Bu brauzerda oxirgi zaxira: ${fdt(last)}${days >= 7 ? ` (${days} kun oldin — yangisini oling)` : ''}.` : 'Bu brauzerda hali zaxira olinmagan.'}</p>
+  <div><button class="btn tq" data-act="backup">Zaxira nusxani yuklab olish (.json)</button></div></div>`;
+}
+async function makeBackup() {
+  const all = (t, cols, ...ord) => selectAll(o => ord.reduce((q, c) => q.order(c), sb.from(t).select(cols, o)));
+  const spec = {
+    stations: all('stations', '*', 'id'),
+    settings: all('settings', '*', 'id'),
+    groups: all('groups', 'id, name, join_code, teacher_id, cohort, created_at', 'id'),
+    students: all('students', 'id, group_id, name, avatar, has_pin, assess, note, assessed_at, created_at', 'id'),
+    results: all('results', '*', 'student_id', 'station_id'),
+    student_parents: all('student_parents', '*', 'student_id', 'parent_id'),
+    assessments: all('assessments', '*', 'student_id', 'phase'),
+    activity: all('activity', '*', 'id'),
+    chat_log: all('chat_log', '*', 'id')
+  };
+  const keys = Object.keys(spec), res = await Promise.all(Object.values(spec)), tables = {}, missing = [];
+  res.forEach((r, i) => { if (r.error) missing.push(keys[i]); else tables[keys[i]] = r.data; });
+  if (missing.some(k => ['groups', 'students', 'results'].includes(k))) throw res[keys.indexOf(missing[0])].error;
+  const users = await sb.rpc('admin_list_users');
+  tables.profiles = users.error ? [] : users.data;
+  return { app: 'musiqiy-ertaklar', version: 1, created_at: new Date().toISOString(), by: S.user.id, missing, counts: Object.fromEntries(Object.entries(tables).map(([k, v]) => [k, v.length])), tables };
 }
 
 function aProfile() {
@@ -502,6 +535,19 @@ const ACT = {
     downloadCsv(`baholash-jurnali-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   },
   diag: b => diagModal(b.dataset.id, b.dataset.p),
+  backup: async b => {
+    b.disabled = true; b.textContent = 'Tayyorlanmoqda…';
+    try {
+      const d = await makeBackup(), t = new Date(), p = n => String(n).padStart(2, '0');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' }));
+      a.download = `musiqiy-ertaklar-zaxira-${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}.json`;
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      try { localStorage.setItem(BK_KEY, String(Date.now())); } catch { /* */ }
+      render();
+      toast(`Zaxira tayyor: ${d.counts.groups} guruh, ${d.counts.students} bola, ${d.counts.results} natija, ${d.counts.activity ?? 0} urinish, ${d.counts.assessments ?? 0} diagnostika bahosi.${d.missing.length ? ` Oʻqilmadi: ${d.missing.join(', ')}.` : ''}`);
+    } catch (e) { toast(errText(e)); b.disabled = false; b.textContent = 'Zaxira nusxani yuklab olish (.json)'; }
+  },
   rxQuick: b => { S.rxQuick = b.dataset.p; render(); },
   protocol: b => {
     if (b.dataset.fill && qPending(b.dataset.p)) return toast('Avval jadvaldagi oʻzgarishlarni saqlang.');

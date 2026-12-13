@@ -114,6 +114,12 @@ Pedagog panelidagi **«Tadqiqot»** boʻlimi:
 
 Hisob-kitoblar `src/lib/research.js` da, testlari `tests/research.test.mjs` da.
 
+### Zaxira nusxa (bulut)
+
+Supabase bepul tarifida yuklab olinadigan zaxira yoʻq. Administrator **«Sozlamalar» → «Zaxira nusxani yuklab olish»** tugmasi bilan barcha maʼlumotni (guruhlar, bolalar, natijalar, urinishlar jurnali, diagnostika, bekatlar, foydalanuvchilar roʻyxati) bitta JSON faylga oladi; pilot davomida haftasiga bir marta. PIN xeshlari va ota-ona kodlari faylga tushmaydi (ular RLS bilan yopiq; kodlarni qayta yaratish mumkin). Tiklash kerak boʻlsa, fayldagi jadvallar SQL orqali qaytariladi.
+
+Diqqat: PostgREST bitta soʻrovga koʻpi bilan 1000 qator qaytaradi (`max_rows`), `.limit()` buni oshirmaydi. Katta jadvallar (`activity`, natijalar) `src/lib/paged.js` dagi `selectAll` bilan sahifalab oʻqiladi.
+
 ## 3. Ovoz (TTS)
 
 Ovoz manbalari `VITE_VOICE_PROVIDERS` dagi tartibda tanlanadi:

@@ -8,6 +8,7 @@ import { icon, STAR, LOGO, IKAT, mosaic } from '../lib/art.js';
 import { coachSummary, BADGES, autoLevel } from '../lib/coach.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
+import { selectAll } from '../lib/paged.js';
 
 const root = document.getElementById('root');
 const S = { user: null, prof: null, kids: [], stations: [], results: [], act: [], rep: {}, err: '' };
@@ -17,11 +18,11 @@ async function load() {
     loadStations(),
     sb.from('students').select('id, name, avatar, assess, note, assessed_at').order('name'),
     sb.from('results').select('*'),
-    sb.from('activity').select('student_id, station_id, task_idx, task_type, score, ms, at').order('at', { ascending: false }).limit(5000)
+    selectAll(o => sb.from('activity').select('student_id, station_id, task_idx, task_type, score, ms, at', o).order('id'))
   ]);
   if (k.error) throw k.error;
   S.stations = st; S.kids = k.data || []; S.results = (r.data || []).map(mapResult);
-  S.act = (a.data || []).map(x => ({ student: x.student_id, station: x.station_id, i: x.task_idx, type: x.task_type, score: Number(x.score), ms: x.ms, at: Date.parse(x.at) }));
+  S.act = (a.data || []).reverse().map(x => ({ student: x.student_id, station: x.station_id, i: x.task_idx, type: x.task_type, score: Number(x.score), ms: x.ms, at: Date.parse(x.at) }));
 }
 
 // Murabbiy agenti: farzandning muntazamligi, nishonlari va koʻnikmalari
