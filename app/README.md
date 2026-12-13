@@ -95,6 +95,11 @@ npx supabase functions deploy ai
 npx supabase functions deploy tts
 ```
 
+**Kalitni chatga yoki terminalga yozmasdan ulash (tavsiya):**
+1. `deploy/supabase/ai.env.example` dan `deploy/supabase/ai.env` nusxasini oling (gitignore'da), `AI_API_KEY=` ga kalitni qoʻying, `AI_MODEL` ni boʻsh qoldiring.
+2. `npm run ai:check` — kalitni tekshiradi (ekranga chiqarmaydi), mos modelni tanlab faylga yozadi, oʻzbekcha suhbat va topshiriq yaratishni sinaydi.
+3. `npm run ai:connect` — secrets'ni Supabase'ga yozadi va `ai` funksiyasini qayta joylaydi.
+
 - Claude uchun **server-side fallback** yoqilgan (`server-side-fallback-2026-07-01`): soʻrov rad etilsa, Anthropic uni avtomatik ravishda zaxira modelga yoʻnaltiradi.
 - Kunlik limit: pedagog 200 ta, bola 40 ta, ota-ona 20 ta soʻrov (`ai_consume` funksiyasi).
 - AI'ga bolalarning ismlari yuborilmaydi, faqat natijalar va baholar ketadi. Promptlar serverda bazadagi maʼlumotdan tuziladi (`supabase/functions/_shared/prompts.js`).

@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.mjs\"",
     "seed": "node scripts/gen-seed.mjs",
+    "ai:check": "node scripts/ai-connect.mjs",
+    "ai:connect": "node scripts/ai-connect.mjs --connect",
     "server:setup": "node server/setup.mjs",
     "server:start": "node server/start.mjs",
     "server:build": "node server/build.mjs",
