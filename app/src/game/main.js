@@ -3,7 +3,7 @@
 // katta (pedagog yoki ota-ona oʻz hisobidan bola nomidan oʻynatadi — play_as).
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
-import { $, esc, modal, close, toast, page, errText, isModalOpen } from '../lib/util.js';
+import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
 import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, mosaic, LOGO, IKAT } from '../lib/art.js';
 import { ac, stopAll, play, playPattern, bell, osc, pluck, flute, brass, bum, tak, clap, stomp, PLAY } from '../lib/audio.js';
@@ -21,8 +21,7 @@ document.body.innerHTML = `
   <button class="chip" data-act="who" id="who">Oʻyinchi: …</button>
 </div>${IKAT}</header>
 <main id="app" class="band" tabindex="-1"><div class="wrap"><h1>Musiqiy ertaklar olamiga sayohat</h1><p>Yuklanmoqda…</p></div></main>
-<footer class="band"><div class="wrap">Magistrlik tadqiqoti doirasida yaratilgan interaktiv musiqiy-didaktik kvest-oʻyin · Maktabgacha taʼlimda xalq va zamonaviy qoʻshiqlar vositasida bolalarning etnomadaniy komponentlarini rivojlantirish.
-<nav class="flinks" aria-label="Kabinetlar"><a href="${page('admin.html')}">Pedagog paneli</a><a href="${page('ota-ona.html')}">Ota-onalar kabineti</a></nav></div></footer>
+<footer class="band"><div class="wrap">Magistrlik tadqiqoti doirasida yaratilgan interaktiv musiqiy-didaktik kvest-oʻyin · Maktabgacha taʼlimda xalq va zamonaviy qoʻshiqlar vositasida bolalarning etnomadaniy komponentlarini rivojlantirish.</div></footer>
 <button class="chatfab" id="chatfab" data-act="chat" hidden aria-label="Ertak qahramoni bilan suhbat">${hero('aziza')}<span>Suhbat</span></button>
 <div id="ov"></div>`;
 const app = $('#app');
