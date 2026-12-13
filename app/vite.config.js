@@ -1,8 +1,22 @@
 import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  // Hosting (Vercel) oʻzgaruvchisi .env.production dan ustun turadi. U URL boʻlmasa (masalan, kalit
+  // adashib yozilgan) — fayldagi qiymatni olamiz va build logida ogohlantiramiz.
+  const isUrl = v => /^https?:\/\/[^/]+/.test(v || '') || v === 'same-origin';
+  const define = {};
+  if (!isUrl(env.VITE_SUPABASE_URL)) {
+    const file = resolve(import.meta.dirname, `.env.${mode}`);
+    const fromFile = existsSync(file) && (readFileSync(file, 'utf8').match(/^VITE_SUPABASE_URL=(.*)$/m)?.[1] || '').trim();
+    if (fromFile && isUrl(fromFile)) {
+      if (env.VITE_SUPABASE_URL) console.warn(`[mq] VITE_SUPABASE_URL is not a URL (check hosting env vars); using .env.${mode} value.`);
+      env.VITE_SUPABASE_URL = fromFile;
+      define['import.meta.env.VITE_SUPABASE_URL'] = JSON.stringify(fromFile);
+    }
+  }
   let sb = '';
   try { sb = new URL(env.VITE_SUPABASE_URL).origin; } catch { /* sozlanmagan */ }
   const wss = sb.replace(/^https:/, 'wss:');
@@ -24,6 +38,7 @@ export default defineConfig(({ mode }) => {
   return {
     // GitHub Pages: https://<user>.github.io/<repo>/ uchun BASE_PATH=/<repo>/ (workflow avtomatik qoʻyadi)
     base: env.BASE_PATH || '/',
+    define,
     build: {
       target: 'es2022',
       rolldownOptions: {
