@@ -257,6 +257,20 @@ test('bekatlar: mehmon oʻqiydi, pedagog yoza olmaydi, admin yozadi', async () =
   assert.equal((await one('select lock from public.settings')).lock, true);
 });
 
+test('pilot taqvimi: pedagog oʻqiydi, faqat admin yozadi; shakl cheklangan', async () => {
+  const plan = `'{"start":"2027-01-11","end":"2027-03-07","minWeekly":2}'::jsonb`;
+  await as('t1', async () => {
+    assert.deepEqual((await one('select pilot from public.settings')).pilot, {});
+    assert.equal((await q(`update public.settings set pilot = ${plan}`)).affectedRows, 0);
+  });
+  await as('admin', async () => {
+    await q(`update public.settings set pilot = ${plan}`);
+    await assert.rejects(q(`update public.settings set pilot = '[1,2]'::jsonb`), /settings_pilot_shape/);
+    await assert.rejects(q(`update public.settings set pilot = jsonb_build_object('x', repeat('a', 5000))`), /settings_pilot_shape/);
+  });
+  await as('t1', async () => assert.equal((await one('select pilot from public.settings')).pilot.start, '2027-01-11'));
+});
+
 test('AI limiti: bola 40, pedagog 200 soʻrov/kun; bloklangan foydalanuvchi ruxsatsiz', async () => {
   await as('child1', async () => {
     const r = (await one('select public.ai_consume() r')).r;

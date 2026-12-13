@@ -256,6 +256,16 @@ body.sheet-on #sheet{display:block;max-width:1000px;margin:0 auto;padding:16px;b
 .sh-pc{font:800 26px/1.1 "Baloo 2",monospace;letter-spacing:.18em}
 @media(max-width:640px){.sh-grid{grid-template-columns:minmax(0,1fr)}}
 .pr-sec h1{font-size:22px;margin:0 0 6px}.pr-sec>p{margin:4px 0 10px}
+/* pilot rejasi */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 14px;align-items:end}
+.pbar{height:10px;border-radius:6px;background:var(--empty);overflow:hidden;margin:6px 0 10px}.pbar i{display:block;height:100%;background:var(--tq)}
+.plist{margin:0;padding-left:20px;display:grid;gap:6px}
+/* ota-ona roziligi xati */
+.cns{font-size:15px;line-height:1.5}.cns+.cns{break-before:page;page-break-before:always;margin-top:32px;padding-top:24px;border-top:2px dashed #bbb}
+.cns h1{font-size:22px;margin:0 0 10px;text-align:center}.cns ul{padding-left:20px}.cns li{margin:4px 0}
+.cns-sign{margin-top:18px;border-top:1px solid #999;padding-top:10px}.cns-sign p{margin:8px 0}
+.cns-box{display:flex;gap:40px;font-size:17px;font-weight:800}
+@media print{.cns+.cns{margin-top:0;padding-top:0;border-top:0}}
 table.pr{width:100%;border-collapse:collapse;font-size:13px}
 .pr th,.pr td{border:1px solid #555;padding:6px 6px;text-align:start;vertical-align:top}
 .pr th{background:#f1f1f1}.pr td.c{text-align:center;width:44px;font-weight:800}.pr td.n{width:28px;text-align:center}

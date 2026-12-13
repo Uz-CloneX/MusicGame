@@ -14,12 +14,13 @@ import { PHASES, PHASE_NAME, COHORTS, COHORT_NAME, meanOf, levelFromMean, summar
 import { downloadXlsx } from '../lib/xlsx.js';
 import { parseNames, freeAvatars } from '../lib/roster.js';
 import { selectAll } from '../lib/paged.js';
+import { normPilot, validatePilot, pilotStatus, fidelity, PILOT_PHASES } from '../lib/pilot.js';
 
 const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
 const HOME_TAB = MODE === 'admin' ? 'foydalanuvchilar' : 'stat';
 const S = {
-  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {}, act: [], chats: [], asm: [], rxNames: false, rxQuick: null, rxEdit: {},
+  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {}, act: [], chats: [], asm: [], rxNames: false, rxQuick: null, rxEdit: {}, pilot: normPilot(null), pilotEdit: false,
   tab: 'stat', gf: '', ai: { g: '', gKey: null, gBusy: false }, loadedAt: 0
 };
 let E = null, GEN = [];
@@ -38,16 +39,18 @@ async function load() {
   const extra = Promise.all([
     selectAll(o => sb.from('activity').select('student_id, station_id, task_idx, task_type, score, ms, at', o).order('id')),
     sb.from('chat_log').select('student_id, hero, kid_text, hero_text, at').order('at', { ascending: false }).limit(300),
-    selectAll(o => sb.from('assessments').select('student_id, phase, scores, note, at', o).order('student_id').order('phase'))
+    selectAll(o => sb.from('assessments').select('student_id, phase, scores, note, at', o).order('student_id').order('phase')),
+    sb.from('settings').select('pilot').eq('id', 1).maybeSingle()
   ]);
   if (isAdmin()) q.push(loadSettings(), sb.rpc('admin_list_users'));
-  const [[st, g, s, r, sp, set, users], [act, chats, asm]] = await Promise.all([Promise.all(q), extra]);
+  const [[st, g, s, r, sp, set, users], [act, chats, asm, pil]] = await Promise.all([Promise.all(q), extra]);
   for (const x of [g, s, r, sp, users]) if (x?.error) throw x.error;
   S.stations = st; S.groups = g.data || []; S.students = s.data || []; S.results = (r.data || []).map(mapResult);
   S.parents = sp.data || [];
   S.act = (act.data || []).reverse().map(a => ({ student: a.student_id, station: a.station_id, i: a.task_idx, type: a.task_type, score: Number(a.score), ms: a.ms, at: Date.parse(a.at) }));
   S.chats = chats.data || [];
   S.asm = asm.data || [];
+  if (!pil?.error) S.pilot = normPilot(pil?.data?.pilot);
   if (isAdmin()) { S.set = set || {}; S.users = users.data || []; }
   S.loadedAt = Date.now();
 }
@@ -273,6 +276,72 @@ function rxData() {
   const K = kids(), ids = new Set(K.map(s => s.id));
   return { K, sum: summarize({ students: K, groups: S.groups, assessments: S.asm.filter(a => ids.has(a.student_id)) }) };
 }
+/* ---------- pilot rejasi: taqvim va tajriba sifati ---------- */
+const dmy = s => (s ? s.split('-').reverse().join('.') : '—');
+function pilotForm() {
+  const p = S.pilot, inp = (k, l) => `<label class="f">${l}<input type="date" name="${k}" value="${esc(p[k])}"></label>`;
+  return `<form id="pilotF" class="aform pgrid">${inp('start', 'Pilot boshlanishi')}${inp('end', 'Pilot tugashi')}${PHASES.map(([k, n]) => inp(k, `${n}: diagnostika kuni`)).join('')}
+  <label class="f">Tajriba guruhidagi bola haftasiga kamida necha kun oʻynashi kerak<input type="number" name="minWeekly" min="1" max="7" required value="${p.minWeekly}"></label>
+  <div class="row" style="align-self:end"><button class="btn tq">Saqlash</button>${pilotStatus(p).set ? '<button class="btn ghost" type="button" data-act="pilotEdit">Bekor qilish</button>' : ''}</div></form>`;
+}
+const kidList = rows => rows.map(r => `${esc(r.name)} <span class="mut small">(${esc(gname(r.group))})</span>`).join(', ');
+function pilotCard() {
+  const p = S.pilot, st = pilotStatus(p);
+  if (!st.set || S.pilotEdit) {
+    return `<div class="card" style="margin-bottom:16px"><h3>Pilot rejasi</h3>${isAdmin()
+      ? `<p class="mut small">Pilot sanalarini kiriting. Shunda panel joriy haftani, keyingi diagnostika kunini va tajriba qanday borayotganini koʻrsatadi. Sanalar barcha pedagoglarga koʻrinadi.</p>${pilotForm()}`
+      : '<p class="mut">Pilot sanalarini administrator (tadqiqotchi) belgilaydi.</p>'}</div>`;
+  }
+  const K = kids();
+  const head = st.state === 'before' ? `Pilot ${st.daysToStart} kundan soʻng boshlanadi (${dmy(p.start)})` : st.state === 'done' ? `Pilot yakunlangan (${dmy(p.start)} – ${dmy(p.end)})` : `${st.week}-hafta, jami ${st.weeks} hafta · tugashiga ${st.daysLeft} kun qoldi`;
+  const ms = st.phases.map(x => {
+    const n = K.filter(s => asmOf(s.id, x.phase)).length, all = K.length, full = all > 0 && n >= all;
+    const [cls, txt] = full ? ['l3', 'oʻtkazildi'] : x.days > 0 ? ['', `${x.days} kundan soʻng`] : x.days === 0 ? ['l2', 'bugun'] : ['l1', `muddati ${-x.days} kun oldin oʻtgan`];
+    return `<li><b>${PHASE_NAME[x.phase]}</b> — ${dmy(x.date)} · <span class="lvl ${cls}">${txt}</span> <span class="mut small">${n}/${all} bola baholangan</span></li>`;
+  }).join('');
+  let fid = '';
+  const f = st.state === 'before' ? null : fidelity({ students: K, groups: S.groups, activity: S.act, pilot: p });
+  if (f) {
+    const C = f.ctrl.contaminated;
+    fid = `<h4 style="margin-top:14px">Tajriba qanday borayapti</h4>
+    ${f.exp.n ? `<div class="kpis"><div class="kpi"><b>${f.exp.onTrack}/${f.exp.n}</b>tajriba guruhida rejaga muvofiq (haftasiga ≥ ${f.minWeekly} kun)</div><div class="kpi"><b>${String(f.exp.avgPerWeek).replace('.', ',')}</b>kun/hafta — oʻrtacha oʻyin</div>${f.running ? `<div class="kpi"><b>${f.exp.idle.length}</b>soʻnggi 7 kunda oʻynamagan</div>` : ''}<div class="kpi"><b>${C.length}</b>nazorat guruhidan oʻyinga kirgan</div></div>` : '<p class="mut small">Tajriba guruhi belgilanmagan: pastdagi 1-jadvalda guruhlarni tajriba va nazorat guruhiga ajrating.</p>'}
+    ${C.length ? `<p class="note">Nazorat guruhidagi ${C.length} ta bola oʻyinda topshiriq bajargan: ${kidList(C)}. Nazorat guruhi oʻyinsiz qolishi kerak — aks holda solishtirish buziladi. Pedagog bilan gaplashing; tahlilda bu bolalarni alohida koʻrsating.</p>` : ''}
+    ${f.exp.low.length ? `<details style="margin-top:8px"><summary><b>Rejadan orqada qolganlar: ${f.exp.low.length} ta bola</b></summary><div class="scroll"><table class="stack"><thead><tr><th>Bola</th><th>Guruh</th><th>Oʻynagan kunlar</th><th>Kun/hafta</th><th>Oxirgi oʻyin</th></tr></thead><tbody>${f.exp.low.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(gname(r.group))}</td><td class="n">${r.days}</td><td class="n">${String(r.perWeek).replace('.', ',')}</td><td>${r.lastAt ? fdShort(r.lastAt) : 'hali oʻynamagan'}</td></tr>`).join('')}</tbody></table></div><p class="mut small">Kun — bola oʻyinda kamida bitta topshiriq bajargan kun. Mashgʻulotda ularga navbat bering yoki ota-onaga uyda oʻynashni eslating.</p></details>` : ''}
+    ${f.unassigned ? `<p class="mut small">${f.unassigned} ta bola tajriba yoki nazorat guruhiga biriktirilmagan (hisobga olinmaydi).</p>` : ''}`;
+  }
+  return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3>Pilot rejasi</h3>${isAdmin() ? '<button class="btn ghost sm" data-act="pilotEdit">Sanalarni oʻzgartirish</button>' : ''}</div>
+  <p style="margin:6px 0"><b>${head}</b></p><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(st.progress * 100)}" aria-label="Pilot jarayoni"><i style="width:${st.progress * 100}%"></i></div>
+  ${ms ? `<ul class="plist">${ms}</ul>` : '<p class="mut small">Diagnostika sanalari belgilanmagan.</p>'}${fid}</div>`;
+}
+
+// Ota-ona (qonuniy vakil) roziligi xati: har bir bola uchun alohida sahifa
+function showConsent(g) {
+  const list = S.students.filter(s => s.group_id === g.id);
+  if (!list.length) return toast('Avval guruhga bola qoʻshing.');
+  const own = g.teacher_id === S.user.id, ped = own ? S.prof.full_name : g.profiles?.full_name || '';
+  const org = own && S.prof.organization ? esc(S.prof.organization) : '______________________________';
+  const st = pilotStatus(S.pilot), when = st.set ? `${dmy(S.pilot.start)} – ${dmy(S.pilot.end)}` : '____________ – ____________';
+  const exp = g.cohort !== 'ctrl';
+  const what = exp
+    ? 'Guruh tadqiqotda <b>tajriba guruhi</b> sifatida qatnashadi: bolalar mashgʻulotlarda (xohishga koʻra uyda ham) «Musiqiy ertaklar olamiga sayohat» planshet oʻyini orqali oʻzbek milliy cholgʻulari, kuy va qoʻshiqlari bilan tanishadi.'
+    : 'Guruh tadqiqotda <b>nazorat guruhi</b> sifatida qatnashadi: mashgʻulotlar odatdagidek oʻtadi, qoʻshimcha oʻyin oʻynalmaydi.';
+  const page1 = s => `<section class="cns"><h1>Ota-ona (qonuniy vakil) roziligi</h1>
+  <p>Hurmatli ota-ona! ${org} «${esc(g.name)}» guruhida maktabgacha yoshdagi bolalarni milliy musiqa madaniyati asosida tarbiyalash boʻyicha ilmiy tadqiqot (magistrlik dissertatsiyasi) oʻtkaziladi. Tadqiqot muddati: <b>${when}</b>.</p>
+  <p>${what} Tadqiqot boshida va oxirida (zarur boʻlsa, oʻrtasida ham) pedagog bolani oʻyin va suhbat jarayonida kuzatib, musiqiy rivojlanishini 5 mezon boʻyicha baholaydi. Bu odatiy mashgʻulot shaklida oʻtadi, bola uchun hech qanday sinov yoki imtihon emas.</p>
+  <ul>
+    <li><b>Qanday maʼlumot saqlanadi:</b> bolaning ismi, ${exp ? 'oʻyindagi natijalari (bajarilgan topshiriqlar, ballar, vaqt) va ' : ''}pedagog baholari. Rasm va video olinmaydi.${exp ? ' Bola oʻyinda ertak qahramoni bilan gaplashsa, ovoz yozib olinmaydi: suhbat matni 60 kun saqlanadi, qahramon javobi uchun matn (bola ismisiz) sunʼiy intellekt xizmatiga yuboriladi.' : ''}</li>
+    <li><b>Kim koʻradi:</b> guruh pedagogi va tadqiqotchi. Siz farzandingiz natijalarini ota-onalar kabinetida koʻrishingiz mumkin.</li>
+    <li><b>Qanday ishlatiladi:</b> faqat ilmiy maqsadda. Dissertatsiya va maqolalarda natijalar umumlashtirilgan holda, bolaning ismi koʻrsatilmasdan beriladi.</li>
+    <li><b>Ishtirok ixtiyoriy.</b> Rozilikni istalgan vaqtda qaytarib olishingiz mumkin — bu farzandingizning bogʻchadagi tarbiyasiga hech qanday taʼsir qilmaydi. Soʻrovingiz bilan uning maʼlumotlari oʻchiriladi.</li>
+  </ul>
+  <p>Savollar boʻlsa: pedagog <b>${ped ? esc(ped) : '______________________'}</b>; tadqiqotchi ______________________, tel. ____________________.</p>
+  <div class="cns-sign"><p>Men, ________________________________________ (ota-ona yoki qonuniy vakilning F.I.Sh.),</p>
+  <p>farzandim <b>${esc(s.name)}</b>ning ushbu tadqiqotda ishtirok etishiga:</p>
+  <p class="cns-box"><span>☐ roziman</span><span>☐ rozi emasman</span></p>
+  <p>Imzo: ____________________ &nbsp;&nbsp; Sana: «____» ______________ 20____ y.</p></div></section>`;
+  openSheet(`${list.length} ta bola uchun rozilik xati (har biri alohida sahifada). Imzolangan xatlarni tadqiqot tugaguncha saqlang.`, list.map(page1).join(''));
+}
+
 function aResearch() {
   const { K, sum } = rxData(), keys = Object.keys(sum.cohorts);
   const gs = S.groups.filter(g => !gfil() || g.id === gfil());
@@ -294,9 +363,11 @@ function aResearch() {
   const same = p => E && C && !sum.chi2[p] && E.ph[p].n && C.ph[p].n ? `<li><b>${PHASE_NAME[p]}:</b> ikki guruhning darajalar taqsimoti bir xil — farq yoʻq (χ² hisoblanmaydi).</li>` : '';
   const chi = same('pre') + Object.entries(sum.chi2).filter(([, t]) => t).map(([p, t]) => `<li><b>${PHASE_NAME[p]}:</b> χ² = ${num(t.chi2)} (kritik qiymat ${num(t.crit)}, erkinlik darajasi ${t.df}, p = ${String(t.p).replace('.', ',')}) — ${esc(chiText(t))}.</li>`).join('');
   return gsel() + `<p class="mut">Pilot sinov uchun: guruhlarni <b>tajriba</b> va <b>nazorat</b> guruhlariga ajrating, har bir bolani sinov boshida (<b>aniqlovchi</b>) va oxirida (<b>nazorat</b>) 5 mezon boʻyicha baholang. Natijalar va statistik tahlil avtomatik hisoblanadi, Excel faylga dissertatsiya jadvallari koʻrinishida yuklanadi.</p>
+  ${pilotCard()}
   <div class="kpis"><div class="kpi"><b>${K.length}</b>bola</div>${PHASES.map(([p, n]) => `<div class="kpi"><b>${done(p)}</b>${n.toLowerCase()} baholangan</div>`).join('')}</div>
   <div class="card"><h3>1. Guruhlarning tadqiqotdagi oʻrni</h3><p class="mut small">Tajriba guruhi musiqiy kvest-oʻyin bilan shugʻullanadi, nazorat guruhi odatdagi mashgʻulotlarda qoladi. Ikkalasida ham diagnostika bir xil oʻtkaziladi.</p>
-  <div class="scroll"><table class="stack"><thead><tr><th>Guruh</th><th>Bolalar</th><th>Tadqiqotdagi oʻrni</th></tr></thead><tbody>${gs.map(g => `<tr><td><b>${esc(g.name)}</b></td><td class="n">${S.students.filter(s => s.group_id === g.id).length}</td><td><select data-cohort="${esc(g.id)}" aria-label="${esc(g.name)}: tadqiqotdagi oʻrni"><option value="">— belgilanmagan —</option>${COHORTS.map(([k, n]) => `<option value="${k}" ${g.cohort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="3" class="mut">Guruhlar yoʻq.</td></tr>'}</tbody></table></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Guruh</th><th>Bolalar</th><th>Tadqiqotdagi oʻrni</th><th></th></tr></thead><tbody>${gs.map(g => `<tr><td><b>${esc(g.name)}</b></td><td class="n">${S.students.filter(s => s.group_id === g.id).length}</td><td><select data-cohort="${esc(g.id)}" aria-label="${esc(g.name)}: tadqiqotdagi oʻrni"><option value="">— belgilanmagan —</option>${COHORTS.map(([k, n]) => `<option value="${k}" ${g.cohort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td><button class="btn ghost sm" data-act="consent" data-id="${esc(g.id)}">Rozilik xatlari</button></td></tr>`).join('') || '<tr><td colspan="4" class="mut">Guruhlar yoʻq.</td></tr>'}</tbody></table></div>
+  <p class="mut small">«Rozilik xatlari» — har bir bola uchun ota-ona roziligi varagʻi (tajriba va nazorat guruhi uchun matn farq qiladi). Pilotdan oldin tarqatib, imzolatib oling.</p></div>
   <div class="card" style="margin-top:16px"><h3>2. Diagnostika</h3>
   <div class="row" style="margin-bottom:8px"><b>Tez baholash (butun guruh bitta jadvalda):</b>${PHASES.map(([p, n]) => `<button class="btn ${S.rxQuick === p ? 'tq' : 'ghost'} sm" data-act="rxQuick" data-p="${p}">${n}</button>`).join('')}${S.rxQuick ? '<button class="btn ghost sm" data-act="rxQuickOff">Oddiy koʻrinish</button>' : ''}</div>
   ${S.rxQuick ? quickGrid(K, S.rxQuick) : `<p class="mut small">Katakchani bosing va bolani 5 mezon boʻyicha baholang: 1 — boshlangʻich, 2 — oʻrta, 3 — yuqori. Oʻyindagi natija tavsiya sifatida koʻrsatiladi. Bu baholar faqat pedagog va administratorga koʻrinadi.</p>
@@ -553,6 +624,8 @@ const ACT = {
     } catch (e) { toast(errText(e)); b.disabled = false; b.textContent = 'Zaxira nusxani yuklab olish (.json)'; }
   },
   rxQuick: b => { S.rxQuick = b.dataset.p; render(); },
+  pilotEdit: () => { S.pilotEdit = !S.pilotEdit; render(); },
+  consent: b => { const g = S.groups.find(x => x.id === b.dataset.id); if (g) showConsent(g); },
   protocol: b => {
     if (b.dataset.fill && qPending(b.dataset.p)) return toast('Avval jadvaldagi oʻzgarishlarni saqlang.');
     showProtocol(b.dataset.p, !!b.dataset.fill);
@@ -777,6 +850,16 @@ document.addEventListener('submit', async e => {
     gRenF: async () => { const { error } = await sb.from('groups').update({ name: fd.get('n').trim() }).eq('id', f.dataset.id); if (error) return toast(errText(error)); close(); reload(); },
     stuF: async () => { const { error } = await sb.from('students').update({ name: fd.get('n').trim(), group_id: fd.get('g'), avatar: fd.get('a') || 'nota' }).eq('id', f.dataset.id); if (error) return toast(errText(error)); close(); reload(); },
     setF: async () => { const { error } = await sb.from('settings').update({ lock: fd.get('lock') === 'on', welcome: String(fd.get('welcome') || '').trim(), updated_at: new Date().toISOString() }).eq('id', 1); if (error) return toast(errText(error)); toast('Sozlamalar saqlandi.'); reload(); },
+    pilotF: async () => {
+      const raw = Object.fromEntries(['start', 'end', ...PILOT_PHASES].map(k => [k, String(fd.get(k) || '')]));
+      raw.minWeekly = Number(fd.get('minWeekly'));
+      const bad = validatePilot(raw); if (bad) return toast(bad);
+      const pilot = normPilot(raw);
+      const { data, error } = await sb.from('settings').update({ pilot, updated_at: new Date().toISOString() }).eq('id', 1).select('pilot');
+      if (error) return toast(errText(error));
+      if (!data?.length) return toast('Saqlanmadi: pilot sanalarini faqat administrator oʻzgartira oladi.');
+      S.pilot = normPilot(data[0].pilot); S.pilotEdit = false; render(); toast('Pilot rejasi saqlandi.');
+    },
     profF: async () => { const { error } = await sb.from('profiles').update({ full_name: fd.get('full_name').trim(), organization: fd.get('organization').trim() || null }).eq('id', S.user.id); if (error) return toast(errText(error)); S.prof = await getProfile(S.user.id); toast('Saqlandi.'); render(); },
     pwF: async () => { const { error } = await sb.auth.updateUser({ password: fd.get('password') }); if (error) return toast(errText(error)); f.reset(); toast('Parol almashtirildi.'); }
   };
