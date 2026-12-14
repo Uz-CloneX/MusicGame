@@ -111,6 +111,89 @@ export function mannWhitney(a, b) {
   return { ...base, p: Math.min(1, p), exact };
 }
 
+// ---------- Spirmen ranglar korrelyatsiyasi ----------
+// lnΓ(x) — Lanczos yaqinlashuvi (g = 7)
+const LG = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lgamma(x) {
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x);
+  x -= 1;
+  let a = LG[0];
+  const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += LG[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+// Toʻliqmas beta-funksiya uchun uzluksiz kasr (Numerical Recipes, betacf)
+function betacf(a, b, x) {
+  const TINY = 1e-300, qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - (qab * x) / qap;
+  if (Math.abs(d) < TINY) d = TINY;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m;
+    let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < TINY) d = TINY;
+    c = 1 + aa / c; if (Math.abs(c) < TINY) c = TINY;
+    d = 1 / d; h *= d * c;
+    aa = (-(a + m) * (qab + m) * x) / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < TINY) d = TINY;
+    c = 1 + aa / c; if (Math.abs(c) < TINY) c = TINY;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+    if (Math.abs(del - 1) < 3e-15) break;
+  }
+  return h;
+}
+/** Regulyarlangan toʻliqmas beta-funksiya I_x(a, b) */
+export function betai(a, b, x) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? (bt * betacf(a, b, x)) / a : 1 - (bt * betacf(b, a, 1 - x)) / b;
+}
+/** Styudent t-taqsimoti: ikki tomonlama p */
+export const tTwoSided = (t, df) => betai(df / 2, 0.5, df / (df + t * t));
+
+function pearson(x, y) {
+  const n = x.length, mx = mean(x), my = mean(y);
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) { const a = x[i] - mx, b = y[i] - my; sxy += a * b; sxx += a * a; syy += b * b; }
+  return sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : null;
+}
+
+/**
+ * Spirmen ranglar korrelyatsiyasi ρ (teng qiymatlar oʻrtacha rang oladi).
+ * p: n ≤ 9 boʻlsa — barcha n! joylashuvni sanab aniq; aks holda t-taqsimot bilan (df = n − 2).
+ * Qiymati yoʻq (null) juftliklar tashlanadi. n < 3 yoki oʻzgaruvchi doimiy boʻlsa — ρ = null.
+ */
+export function spearman(xs, ys) {
+  const P = xs.map((x, i) => [x, ys[i]]).filter(([a, b]) => fin(a) && fin(b)), n = P.length;
+  if (n < 3) return { n, rho: null, p: null };
+  const rx = ranks(P.map(p => p[0])).r, ry = ranks(P.map(p => p[1])).r, rho = pearson(rx, ry);
+  if (rho == null) return { n, rho: null, p: null };
+  const exact = n <= 9;
+  let p;
+  if (exact) {
+    // Heap algoritmi bilan ry ning barcha joylashuvlari
+    const a = ry.slice(), c = new Array(n).fill(0), lim = Math.abs(rho) - 1e-9;
+    let hit = Math.abs(pearson(rx, a)) >= lim ? 1 : 0, all = 1;
+    for (let i = 0; i < n;) {
+      if (c[i] < i) {
+        const j = i % 2 ? c[i] : 0;
+        [a[j], a[i]] = [a[i], a[j]];
+        all++;
+        if (Math.abs(pearson(rx, a) ?? 0) >= lim) hit++;
+        c[i]++; i = 0;
+      } else { c[i] = 0; i++; }
+    }
+    p = hit / all;
+  } else p = Math.abs(rho) >= 1 ? 0 : tTwoSided(rho * Math.sqrt((n - 2) / (1 - rho * rho)), n - 2);
+  return { n, rho, p: Math.min(1, p), exact };
+}
+/** Bogʻliqlik kuchi (|ρ|): < 0,3 — kuchsiz, < 0,7 — oʻrtacha, aks holda kuchli */
+export const rhoName = rho => (rho == null ? '' : `${Math.abs(rho) < 0.3 ? 'kuchsiz' : Math.abs(rho) < 0.7 ? 'oʻrtacha' : 'kuchli'} ${rho >= 0 ? 'musbat' : 'manfiy'}`);
+
 /** Samara kattaligi (Koen) */
 export const effName = r => (r == null ? '' : r < 0.1 ? 'juda kichik' : r < 0.3 ? 'kichik' : r < 0.5 ? 'oʻrtacha' : 'katta');
 /** p ni matn sifatida: «p = 0,032» yoki «p < 0,001» */

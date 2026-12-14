@@ -2,7 +2,7 @@
 // tajriba va nazorat guruhlarini solishtirish (Pirson χ²), samaradorlik koeffitsienti.
 // DOM'ga bogʻliq emas — Node testlarida ham ishlaydi.
 import { CRIT, LV } from '../../supabase/functions/_shared/content.js';
-import { erfc, wilcoxon, mannWhitney, effName, pText } from './stats.js';
+import { erfc, wilcoxon, mannWhitney, spearman, effName, rhoName, pText } from './stats.js';
 
 export const PHASES = [['pre', 'Aniqlovchi bosqich'], ['mid', 'Oraliq bosqich'], ['post', 'Nazorat bosqichi']];
 export const PHASE_NAME = Object.fromEntries(PHASES);
@@ -113,6 +113,37 @@ export function summarize({ students, groups, assessments }) {
   return out;
 }
 
+/** Oʻyindagi faollik koʻrsatkichlari (extra(s) maydonlari) */
+export const ENGAGE = [['days', 'Faol kunlar soni'], ['done', 'Oʻtilgan bekatlar soni'], ['minutes', 'Oʻyin vaqti (daqiqa)'], ['avg', 'Oʻyindagi oʻrtacha natija (%)']];
+
+/**
+ * Oʻyin va diagnostika bogʻliqligi (Spirmen ρ), tajriba guruhida (guruhlar belgilanmagan boʻlsa — barcha bolalarda):
+ *   gain  — faollik koʻrsatkichlari ↔ oʻsish (nazorat − aniqlovchi bosqich umumiy bali);
+ *   valid — oʻyindagi mezon natijasi (%) ↔ pedagogning nazorat bosqichidagi bahosi (oʻyinning diagnostik muvofiqligi).
+ * extra(s) → { skills: {c1: % | null, ...}, done, avg, minutes, days }
+ */
+export function engagement({ students, groups, assessments, extra }) {
+  const coh = Object.fromEntries(groups.map(g => [g.id, g.cohort || null]));
+  const exp = students.filter(s => coh[s.group_id] === 'exp'), list = exp.length ? exp : students;
+  const A = {};
+  for (const a of assessments) (A[a.student_id] ??= {})[a.phase] = a.scores || {};
+  const X = list.map(extra);
+  const mOf = (s, p) => (A[s.id]?.[p] ? meanOf(A[s.id][p]) : null);
+  const gain = list.map(s => { const a = mOf(s, 'pre'), b = mOf(s, 'post'); return a != null && b != null ? b - a : null; });
+  const post = (s, c) => { const v = Number(A[s.id]?.post?.[c]); return ok(v) ? v : null; };
+  return {
+    scope: exp.length ? 'exp' : 'all',
+    gain: ENGAGE.map(([k, label]) => ({ k, label, t: spearman(X.map(x => x[k]), gain) })),
+    valid: [
+      ...CRIT.map(([c, n], i) => ({ k: c, label: `M${i + 1}. ${n}`, t: spearman(X.map(x => x.skills?.[c] ?? null), list.map(s => post(s, c))) })),
+      { k: 'overall', label: 'Umumiy: oʻyindagi oʻrtacha natija ↔ nazorat bosqichi bali', t: spearman(X.map(x => x.avg), list.map(s => mOf(s, 'post'))) }
+    ]
+  };
+}
+const hasRho = e => !!e && [...e.gain, ...e.valid].some(x => x.t.rho != null);
+/** Spirmen natijasi xulosasi */
+export const rhoText = t => (t?.rho == null ? 'Hisoblab boʻlmaydi (maʼlumot yetarli emas)' : t.p < 0.05 ? `${rhoName(t.rho)[0].toUpperCase() + rhoName(t.rho).slice(1)} bogʻliqlik, statistik ahamiyatli (p < 0,05)` : 'Bogʻliqlik statistik ahamiyatsiz');
+
 /** Anonim kod: UUID dan barqaror 6 belgili kod (ism koʻrsatilmaydigan eksport uchun) */
 export const codeOf = id => 'B-' + String(id).replace(/-/g, '').slice(0, 6).toUpperCase();
 
@@ -142,7 +173,7 @@ export function researchRows({ students, groups, assessments, extra, names = fal
 }
 
 /** Excel uchun xulosa jadvallari (dissertatsiya jadvallari koʻrinishida) */
-export function summaryRows(sum) {
+export function summaryRows(sum, eng = null) {
   const out = [], bold = [];
   const add = (r, b = false) => { if (b) bold.push(out.length); out.push(r); };
   const keys = Object.keys(sum.cohorts);
@@ -194,7 +225,18 @@ export function summaryRows(sum) {
       if (t) add([label, t.n1, t.n2, r2(t.mean1), r2(t.mean2), r2(t.rank1), r2(t.rank2), r2(t.U), r2(t.z), r4(t.p), r2(t.r), effName(t.r), uText(t)]);
     }
   }
-  const txt = reportText(sum);
+  if (hasRho(eng)) {
+    const who = eng.scope === 'exp' ? 'tajriba guruhi' : 'barcha bolalar';
+    const tab = (title, items, label) => {
+      add([]);
+      add([title], true);
+      add(['Koʻrsatkich', 'Bolalar soni', 'ρ (Spirmen)', 'p', 'Bogʻliqlik', 'Xulosa'], true);
+      for (const x of items) add([label(x), x.t.n, x.t.rho == null ? null : r2(x.t.rho), r4(x.t.p), rhoName(x.t.rho), rhoText(x.t)]);
+    };
+    tab(`6-jadval. Oʻyindagi faollik va oʻsish (nazorat − aniqlovchi) oʻrtasidagi bogʻliqlik, ${who}`, eng.gain, x => `${x.label} ↔ oʻsish`);
+    tab(`7-jadval. Oʻyin natijasi va pedagog bahosining (nazorat bosqichi) muvofiqligi, ${who}`, eng.valid, x => x.label);
+  }
+  const txt = reportText(sum, eng);
   if (txt.length) {
     add([]);
     add(['Natijalar matni (dissertatsiya uchun qoralama)'], true);
@@ -219,10 +261,11 @@ const uStat = t => `U = ${dec(t.U)}, Z = ${dec(t.z)}, ${pText(t.p)}, r = ${dec(t
  * Dissertatsiyaning natijalar boʻlimi uchun qoralama matn (paragraflar roʻyxati).
  * Faqat hisoblangan raqamlardan tuziladi — tadqiqotchi tahrirlab ishlatadi.
  */
-export function reportText(sum) {
+export function reportText(sum, eng = null) {
   const W = sum.within || {}, B = sum.between || {}, out = [];
   const anyW = Object.values(W).some(w => w.overall);
   if (!anyW && !B.pre && !B.post) return out;
+  const rho = rhoParas(eng);
   out.push('Diagnostika ballari tartibli (1–3) shkalada boʻlgani uchun noparametrik mezonlar qoʻllandi: bir guruhning ikki bosqichi Vilkokson T-mezoni, tajriba va nazorat guruhlari Mann–Uitni U-mezoni bilan solishtirildi. Ahamiyatlilik darajasi α = 0,05; samara kattaligi r = |Z| / √N (0,1 — kichik, 0,3 — oʻrtacha, 0,5 — katta).');
   if (B.pre) {
     const t = B.pre;
@@ -250,6 +293,26 @@ export function reportText(sum) {
       : better
         ? 'Tajriba guruhida oʻsish nazorat guruhidagidan yuqori boʻlsa-da, farq statistik jihatdan tasdiqlanmadi. Bunga tanlanma kichikligi yoki tajriba muddati qisqaligi sabab boʻlishi mumkin; xulosa ehtiyotkorlik bilan chiqarilishi lozim.'
         : 'Tajriba guruhining nazorat guruhidan ustunligi kuzatilmadi; natijalarni tajriba sharoitlari (oʻyin chastotasi, nazorat guruhiga taʼsir) bilan birga tahlil qilish lozim.');
+  }
+  // bogʻliqlik paragraflari yakuniy xulosadan oldin turadi
+  out.splice(B.gain ? out.length - 1 : out.length, 0, ...rho);
+  return out;
+}
+
+const rhoItem = x => `${x.label[0].toLowerCase() + x.label.slice(1)} (ρ = ${dec(x.t.rho)}, ${pText(x.t.p)})`;
+function rhoParas(eng) {
+  if (!hasRho(eng)) return [];
+  const out = [], who = eng.scope === 'exp' ? 'Tajriba guruhida' : 'Barcha bolalarda';
+  const G = eng.gain.filter(x => x.t.rho != null), sg = G.filter(x => x.t.p < 0.05), ns = G.filter(x => x.t.p >= 0.05);
+  if (G.length) {
+    out.push(`${who} oʻyindagi faollik va diagnostika natijasining oʻsishi (nazorat − aniqlovchi bosqich) oʻrtasidagi bogʻliqlik Spirmen ranglar korrelyatsiyasi (ρ) bilan tekshirildi (n = ${G[0].t.n}). ${sg.length
+      ? `Statistik ahamiyatli bogʻliqlik: ${sg.map(x => `${rhoItem(x)} — ${rhoName(x.t.rho)}`).join('; ')}.`
+      : 'Statistik ahamiyatli bogʻliqlik aniqlanmadi.'}${ns.length ? ` Ahamiyatsiz: ${ns.map(rhoItem).join('; ')}.` : ''}${sg.some(x => x.t.rho > 0) ? ' Bu oʻyinga koʻproq jalb qilingan bolalarda musiqiy rivojlanish yuqoriroq boʻlganini koʻrsatadi (korrelyatsiya sabab-oqibatni isbotlamaydi).' : ''}`);
+  }
+  const V = eng.valid.filter(x => x.t.rho != null);
+  if (V.length) {
+    const all = V.find(x => x.k === 'overall'), crit = V.filter(x => x.k !== 'overall'), ok = crit.filter(x => x.t.p < 0.05 && x.t.rho > 0);
+    out.push(`Oʻyin topshiriqlari natijasi (%) va pedagogning nazorat bosqichidagi bahosi oʻrtasidagi muvofiqlik ham tekshirildi.${all ? ` Umumiy koʻrsatkich boʻyicha ${rhoName(all.t.rho)} bogʻliqlik (ρ = ${dec(all.t.rho)}, ${pText(all.t.p)}${all.t.p < 0.05 ? '' : ', statistik ahamiyatsiz'}).` : ''}${crit.length ? ` Mezonlar boʻyicha statistik ahamiyatli musbat muvofiqlik: ${ok.length ? ok.map(x => x.label.split('.')[0]).join(', ') : 'aniqlanmadi'}.` : ''}${all && all.t.p < 0.05 && all.t.rho > 0 ? ' Demak, oʻyin topshiriqlari pedagog baholaydigan musiqiy koʻnikmalarni aks ettiradi va undan diagnostika vositasi sifatida ham foydalanish mumkin.' : ''}`);
   }
   return out;
 }

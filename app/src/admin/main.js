@@ -10,8 +10,8 @@ import { IC, icon, STAR, LOGO } from '../lib/art.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
 import { coachSummary, alertsFor, autoLevel, BADGE } from '../lib/coach.js';
-import { PHASES, PHASE_NAME, COHORTS, COHORT_NAME, meanOf, levelFromMean, summarize, summaryRows, researchRows, chiText, r2, reportText, wText, uText, BETWEEN } from '../lib/research.js';
-import { effName, pText } from '../lib/stats.js';
+import { PHASES, PHASE_NAME, COHORTS, COHORT_NAME, meanOf, levelFromMean, summarize, summaryRows, researchRows, chiText, r2, reportText, wText, uText, BETWEEN, engagement, rhoText } from '../lib/research.js';
+import { effName, pText, rhoName } from '../lib/stats.js';
 import { chartPanels, chartLegend, chartSvg, downloadPng } from '../lib/rxchart.js';
 import { downloadXlsx } from '../lib/xlsx.js';
 import { parseNames, freeAvatars } from '../lib/roster.js';
@@ -274,9 +274,18 @@ const num = x => (x == null ? '—' : String(r2(x)).replace('.', ','));
 const pct = (c, p) => `${c} <span class="mut small">(${String(p).replace('.', ',')}%)</span>`;
 const stk = d => `<div class="stk" title="Boshlangʻich ${d.p[0]}%, oʻrta ${d.p[1]}%, yuqori ${d.p[2]}%">${d.p.map((p, i) => `<i class="l${i + 1}" style="width:${p}%"></i>`).join('')}</div>`;
 const asmOf = (sid, p) => S.asm.find(a => a.student_id === sid && a.phase === p);
+// Bolaning oʻyindagi maʼlumotlari (tadqiqot jadvali va bogʻliqlik tahlili uchun)
+function gameExtra(s) {
+  const L = active(), c = coachOf(s.id), mine = S.act.filter(a => a.student === s.id);
+  return {
+    skills: Object.fromEntries(CRIT.map(([k]) => [k, c.skills[k].v ?? null])),
+    done: L.filter(x => resOf(s.id, x.id)).length, total: L.length, avg: avgOf(s.id),
+    minutes: Math.round(c.timeMs / 60000), days: new Set(mine.map(a => new Date(a.at).toDateString())).size
+  };
+}
 function rxData() {
-  const K = kids(), ids = new Set(K.map(s => s.id));
-  return { K, sum: summarize({ students: K, groups: S.groups, assessments: S.asm.filter(a => ids.has(a.student_id)) }) };
+  const K = kids(), ids = new Set(K.map(s => s.id)), asm = S.asm.filter(a => ids.has(a.student_id));
+  return { K, asm, sum: summarize({ students: K, groups: S.groups, assessments: asm }), eng: engagement({ students: K, groups: S.groups, assessments: asm, extra: gameExtra }) };
 }
 /* ---------- pilot rejasi: taqvim va tajriba sifati ---------- */
 const dmy = s => (s ? s.split('-').reverse().join('.') : '—');
@@ -345,7 +354,7 @@ function showConsent(g) {
 }
 
 function aResearch() {
-  const { K, sum } = rxData(), keys = Object.keys(sum.cohorts);
+  const { K, sum, eng } = rxData(), keys = Object.keys(sum.cohorts);
   const gs = S.groups.filter(g => !gfil() || g.id === gfil());
   const done = p => K.filter(s => asmOf(s.id, p)).length;
   const cell = (s, p) => {
@@ -379,7 +388,7 @@ function aResearch() {
   <h4 style="margin-top:16px">Mezonlar boʻyicha oʻrtacha ball (1–3) va oʻsish</h4><div class="scroll"><table class="stack"><thead><tr><th>Mezon</th>${keys.map(k => `<th colspan="3">${esc(COHORT_NAME[k])}: aniqlovchi → nazorat, oʻsish</th>`).join('')}</tr></thead><tbody>${[...CRIT.map(([c, n], i) => [c, `M${i + 1}. ${n}`]), [null, '<b>Umumiy</b>']].map(([c, n]) => `<tr><td>${c ? esc(n) : n}</td>${keys.map(k => growth(k, c)).join('')}</tr>`).join('')}</tbody></table></div>
   ${rxChart(sum)}
   ${chi || sum.eff ? `<h4 style="margin-top:16px">Statistik tahlil</h4><ul>${chi}${sum.eff ? `<li><b>Samaradorlik koeffitsienti</b> (nazorat bosqichida tajriba guruhi oʻrtachasi / nazorat guruhi oʻrtachasi): <b>${num(sum.eff)}</b>${sum.eff > 1 ? ' — tajriba guruhi natijasi yuqori' : ''}.</li>` : ''}</ul>` : `<p class="mut small">Statistik solishtirish (Pirson χ², samaradorlik koeffitsienti) tajriba va nazorat guruhlari belgilanib, ikkalasida ham diagnostika oʻtkazilgach chiqadi.</p>`}
-  ${rxTests(sum)}
+  ${rxTests(sum, eng)}
   </div>
   <div class="card row" style="margin-top:16px;justify-content:space-between"><label class="ck" style="white-space:normal"><input type="checkbox" id="rxNames" ${S.rxNames ? 'checked' : ''}> Faylda bolalarning ismlarini koʻrsatish (aks holda — anonim kod)</label><button class="btn tq" data-act="rxXlsx">Excel faylga yuklab olish (.xlsx)</button></div>`;
 }
@@ -392,7 +401,7 @@ function rxChart(sum) {
 }
 // Noparametrik mezonlar (Vilkokson, Mann–Uitni) va dissertatsiya uchun natijalar matni
 const fx = x => (x == null ? '—' : String(r2(x)).replace('.', ','));
-function rxTests(sum) {
+function rxTests(sum, eng) {
   const W = Object.entries(sum.within).filter(([, w]) => w.overall), B = BETWEEN.filter(([p]) => sum.between[p]);
   if (!W.length && !B.length) return '<p class="mut small">Vilkokson va Mann–Uitni mezonlari bolalar aniqlovchi va nazorat bosqichlarida baholangach chiqadi.</p>';
   const eff = t => `${fx(t.r)} <span class="mut small">(${effName(t.r)})</span>`;
@@ -400,12 +409,21 @@ function rxTests(sum) {
   const uRow = (label, t) => `<tr><td>${label}</td><td class="n" data-l="n">${t.n1} / ${t.n2}</td><td class="n" data-l="Tajriba / nazorat">${fx(t.mean1)} / ${fx(t.mean2)}</td><td class="n" data-l="Mezon">U = ${fx(t.U)}; Z = ${fx(t.z)}</td><td class="n" data-l="p">${pText(t.p)}</td><td class="n" data-l="Samara">${eff(t)}</td><td data-l="Xulosa">${t.p < 0.05 ? '<b>' + uText(t) + '</b>' : uText(t)}</td></tr>`;
   const head = a => `<thead><tr><th>Tahlil</th><th>n</th><th>${a}</th><th>Mezon qiymati</th><th>p</th><th>Samara (r)</th><th>Xulosa</th></tr></thead>`;
   const crit = W.map(([k, w]) => CRIT.map(([c, n], i) => (w.crit[c] ? wRow(`${esc(COHORT_NAME[k])}: M${i + 1}. ${esc(n)}`, w.crit[c]) : '')).join('')).join('');
-  const txt = reportText(sum);
+  const txt = reportText(sum, eng);
+  const rRow = x => `<tr><td>${esc(x.label)}</td><td class="n" data-l="n">${x.t.n}</td><td class="n" data-l="ρ"><b>${fx(x.t.rho)}</b></td><td class="n" data-l="p">${x.t.p == null ? '—' : pText(x.t.p)}</td><td data-l="Bogʻliqlik">${rhoName(x.t.rho) || '—'}</td><td data-l="Xulosa">${x.t.p != null && x.t.p < 0.05 ? '<b>' + rhoText(x.t) + '</b>' : rhoText(x.t)}</td></tr>`;
+  const rPart = (title, items) => { const L = items.filter(x => x.t.rho != null); return L.length ? `<tr><td colspan="6"><b>${title}</b></td></tr>${L.map(rRow).join('')}` : ''; };
+  const rHead = '<thead><tr><th>Koʻrsatkichlar</th><th>n</th><th>ρ</th><th>p</th><th>Bogʻliqlik</th><th>Xulosa</th></tr></thead>';
+  const hasR = [...eng.gain, ...eng.valid].some(x => x.t.rho != null), who = eng.scope === 'exp' ? 'tajriba guruhida' : 'barcha bolalarda';
+  const corr = hasR ? `<h4 style="margin-top:16px">Oʻyin va natija oʻrtasidagi bogʻliqlik (Spirmen ρ, ${who})</h4>
+  <p class="mut small">ρ −1 dan 1 gacha: musbat — biri oshsa, ikkinchisi ham oshadi. |ρ| &lt; 0,3 — kuchsiz, 0,3–0,7 — oʻrtacha, &gt; 0,7 — kuchli. Korrelyatsiya sabab-oqibatni isbotlamaydi, lekin oʻyin taʼsirini qoʻllab-quvvatlovchi dalil boʻladi.</p>
+  <div class="scroll"><table class="stack">${rHead}<tbody>${rPart('Oʻyindagi faollik ↔ oʻsish (nazorat − aniqlovchi)', eng.gain)}${rPart('Oʻyin natijasi (%) ↔ pedagogning nazorat bosqichidagi bahosi', eng.valid)}</tbody></table></div>
+  ${[...eng.gain, ...eng.valid].some(x => x.t.rho == null) ? '<p class="mut small">Maʼlumot yetarli boʻlmagan koʻrsatkichlar koʻrsatilmadi (kamida 3 ta bola kerak va qiymatlar har xil boʻlishi kerak).</p>' : ''}` : '';
   return `<h4 style="margin-top:16px">Noparametrik mezonlar</h4>
   <p class="mut small">Ballar tartibli shkalada (1–3) boʻlgani uchun: bir guruhning ikki bosqichi — <b>Vilkokson T-mezoni</b>, tajriba va nazorat guruhlari — <b>Mann–Uitni U-mezoni</b>. p &lt; 0,05 — farq statistik ahamiyatli. Samara kattaligi r: 0,1 — kichik, 0,3 — oʻrtacha, 0,5 — katta.</p>
   ${W.length ? `<div class="scroll"><table class="stack">${head('Oʻrtacha: oldin → keyin')}<tbody>${W.map(([k, w]) => wRow(`<b>${esc(COHORT_NAME[k])}</b>: aniqlovchi → nazorat bosqichi`, w.overall)).join('')}</tbody></table></div>` : ''}
   ${B.length ? `<div class="scroll" style="margin-top:8px"><table class="stack">${head('Oʻrtacha: tajriba / nazorat')}<tbody>${B.map(([p, l]) => uRow(`<b>Guruhlar farqi</b>: ${esc(l.toLowerCase())}`, sum.between[p])).join('')}</tbody></table></div>` : ''}
   ${crit ? `<details style="margin-top:8px"><summary><b>Mezonlar boʻyicha oʻzgarish (Vilkokson)</b></summary><div class="scroll"><table class="stack">${head('Oʻrtacha: oldin → keyin')}<tbody>${crit}</tbody></table></div></details>` : ''}
+  ${corr}
   ${txt.length ? `<h4 style="margin-top:16px">Natijalar matni (dissertatsiya uchun qoralama)</h4><div class="aibox rxtext">${txt.map(t => `<p>${esc(t)}</p>`).join('')}</div>
   <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="rxCopyText">Matnni nusxalash</button><span class="mut small">Matn faqat hisoblangan raqamlardan tuzilgan. Uni tahrirlab, oʻz xulosalaringiz bilan toʻldiring. Bu matn Excel faylning «Xulosa» varagʻida ham bor.</span></div>` : ''}`;
 }
@@ -709,21 +727,13 @@ const ACT = {
     try { await downloadPng(`tadqiqot-diagramma-${new Date().toISOString().slice(0, 10)}.png`, c); } catch { toast('Rasmni tayyorlab boʻlmadi. Brauzerni yangilab, qayta urinib koʻring.'); }
   },
   rxCopyText: async () => {
-    const t = reportText(rxData().sum).join('\n\n');
+    const { sum, eng } = rxData(), t = reportText(sum, eng).join('\n\n');
     try { await navigator.clipboard.writeText(t); toast('Matn nusxalandi — Word hujjatiga qoʻyishingiz mumkin.'); } catch { toast('Nusxalab boʻlmadi: matnni belgilab, Ctrl+C bosing.'); }
   },
   rxXlsx: () => {
-    const { K, sum } = rxData(), L = active(), ids = new Set(K.map(s => s.id));
-    const extra = s => {
-      const c = coachOf(s.id), mine = S.act.filter(a => a.student === s.id);
-      return {
-        skills: Object.fromEntries(CRIT.map(([k]) => [k, c.skills[k].v ?? null])),
-        done: L.filter(x => resOf(s.id, x.id)).length, total: L.length, avg: avgOf(s.id),
-        minutes: Math.round(c.timeMs / 60000), days: new Set(mine.map(a => new Date(a.at).toDateString())).size
-      };
-    };
-    const kidsRows = researchRows({ students: K, groups: S.groups, assessments: S.asm.filter(a => ids.has(a.student_id)), extra, names: S.rxNames });
-    const { rows, bold } = summaryRows(sum);
+    const { K, asm, sum, eng } = rxData();
+    const kidsRows = researchRows({ students: K, groups: S.groups, assessments: asm, extra: gameExtra, names: S.rxNames });
+    const { rows, bold } = summaryRows(sum, eng);
     const about = [
       ['Musiqiy ertaklar olamiga sayohat — pilot sinov maʼlumotlari'],
       ['Yuklangan sana', new Date().toLocaleString('uz-UZ')],
@@ -739,7 +749,8 @@ const ACT = {
       ['Vilkokson T-mezoni', 'Bir guruhning aniqlovchi va nazorat bosqichlaridagi ballari (bogʻliq tanlanmalar). Faqat ikkala bosqichda baholangan bolalar olinadi; ball oʻzgarmagan bolalar rang berishda hisobga olinmaydi'],
       ['Mann–Uitni U-mezoni', 'Tajriba va nazorat guruhlari (mustaqil tanlanmalar): bosqich bali va oʻsish (nazorat − aniqlovchi) boʻyicha'],
       ['p qiymati', 'Ikki tomonlama. Kichik tanlanmada (Vilkokson: ≤ 50 juftlik, Mann–Uitni: ≤ 60 bola) aniq usulda, teng ranglar hisobga olingan holda; kattasida normal yaqinlashuv bilan. Z — normal yaqinlashuv qiymati (teng ranglarga tuzatish bilan)'],
-      ['Samara kattaligi r', 'r = |Z| / √N (Vilkokson: N — juftliklar soni; Mann–Uitni: N — ikki guruhdagi bolalar soni). 0,1 — kichik, 0,3 — oʻrtacha, 0,5 — katta (Koen)'],
+      ['Spirmen ρ', 'Ranglar korrelyatsiyasi (−1…1), tajriba guruhida: oʻyindagi faollik ↔ oʻsish (6-jadval) va oʻyindagi mezon natijasi ↔ pedagogning nazorat bosqichidagi bahosi (7-jadval). |ρ| < 0,3 — kuchsiz, 0,3–0,7 — oʻrtacha, > 0,7 — kuchli. p: n ≤ 9 boʻlsa aniq (barcha joylashuvlar), aks holda t-taqsimot bilan. Korrelyatsiya sabab-oqibatni isbotlamaydi'],
+      ['Samara kattaligi r','r = |Z| / √N (Vilkokson: N — juftliklar soni; Mann–Uitni: N — ikki guruhdagi bolalar soni). 0,1 — kichik, 0,3 — oʻrtacha, 0,5 — katta (Koen)'],
       ['Oʻyin maʼlumotlari', 'Oʻyin M1–M5, % — oʻyindagi topshiriqlarning mezon boʻyicha toʻgʻriligi; oʻyin vaqti va faol kunlar — urinishlar jurnalidan'],
       ['Maxfiylik', S.rxNames ? 'Faylda bolalarning ismlari bor — uni uchinchi shaxslarga bermang' : 'Bolalar anonim kod bilan berilgan (B-XXXXXX)']
     ];

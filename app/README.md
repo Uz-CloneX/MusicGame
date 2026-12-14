@@ -124,8 +124,9 @@ Pedagog panelidagi **«Tadqiqot»** boʻlimi:
 3. **Natijalar:** darajalar taqsimoti, mezonlar boʻyicha oʻrtacha ball va oʻsish, tajriba va nazorat guruhlarini Pirson χ² mezoni bilan solishtirish, samaradorlik koeffitsienti.
    - **Diagramma:** mezonlar boʻyicha oʻrtacha ball (aniqlovchi va nazorat bosqichlari), har guruh alohida panelda; oq fonli **PNG rasm** qilib yuklab olinadi (dissertatsiya yoki taqdimot uchun).
    - **Noparametrik mezonlar** (ballar tartibli shkalada): guruh ichidagi oʻzgarish — **Vilkokson T-mezoni** (umumiy va har bir mezon boʻyicha); tajriba va nazorat guruhlari farqi — **Mann–Uitni U-mezoni** (aniqlovchi bosqich, nazorat bosqichi va oʻsish boʻyicha). Kichik tanlanmada p aniq usulda hisoblanadi (teng ranglar hisobga olinadi), kattasida normal yaqinlashuv bilan. Samara kattaligi: r = |Z| / √N.
+   - **Oʻyin va natija bogʻliqligi (Spirmen ρ, tajriba guruhida):** oʻyindagi faollik (faol kunlar, oʻtilgan bekatlar, oʻyin vaqti, oʻrtacha natija) ↔ oʻsish; oʻyindagi mezon natijasi ↔ pedagogning nazorat bosqichidagi bahosi (oʻyinning diagnostik muvofiqligi).
    - **Natijalar matni:** hisoblangan raqamlardan tuzilgan, dissertatsiyaning natijalar boʻlimi uchun qoralama (nusxalash tugmasi bilan).
-4. **Excel (.xlsx) eksport:** «Xulosa» (dissertatsiya jadvallari, jumladan 4-jadval — Vilkokson, 5-jadval — Mann–Uitni va natijalar matni), «Bolalar» (har bir bola: diagnostika + oʻyin maʼlumotlari) va «Izoh» (metodika) varaqlari. Bolalar standart holatda anonim kod (`B-XXXXXX`) bilan beriladi.
+4. **Excel (.xlsx) eksport:** «Xulosa» (dissertatsiya jadvallari, jumladan 4-jadval — Vilkokson, 5-jadval — Mann–Uitni, 6–7-jadvallar — Spirmen va natijalar matni), «Bolalar» (har bir bola: diagnostika + oʻyin maʼlumotlari) va «Izoh» (metodika) varaqlari. Bolalar standart holatda anonim kod (`B-XXXXXX`) bilan beriladi.
 
 Hisob-kitoblar `src/lib/research.js` va `src/lib/stats.js` da, diagramma `src/lib/rxchart.js` da; testlari `tests/research.test.mjs` va `tests/stats.test.mjs` da (aniq p qiymatlari barcha joylashuvlarni toʻliq sanash bilan solishtiriladi).
 
