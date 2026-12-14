@@ -122,13 +122,20 @@ export const voice = {
   setAuto(v) { auto = !!v; try { localStorage.setItem('mq-voice', auto ? '1' : '0'); } catch { /* */ } listeners.forEach(f => f()); },
   onChange(f) { listeners.add(f); return () => listeners.delete(f); },
   init: pick,
-  stop() { n++; if (active) active.stop(); },
+  /** Gapirish hodisalari: f('start', matn, qahramon) va f('end') — qahramon animatsiyasi uchun */
+  onSpeak(f) { speakers.add(f); return () => speakers.delete(f); },
+  stop() { n++; if (active) active.stop(); emit('end'); },
   async speak(text, hero) {
     text = String(text || '').trim().slice(0, 1200);
     if (!active || !text) return;
     const my = ++n, p = active;
+    emit('start', text, hero);
     try { await p.speak(text, hero); } catch (e) {
       if (e?.fatal && my === n) { disabled.add(p.name); await pick(); if (active) return voice.speak(text, hero); }
+    } finally {
+      if (my === n) emit('end'); // yangi gap boshlangan boʻlsa, uning animatsiyasi davom etadi
     }
   }
 };
+const speakers = new Set();
+function emit(...a) { speakers.forEach(f => { try { f(...a); } catch { /* */ } }); }

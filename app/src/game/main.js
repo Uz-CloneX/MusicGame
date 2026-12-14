@@ -8,6 +8,7 @@ import { SND, HER, RTOK, toks, DEF, WELCOME, PRAISE, starsOf, taskSpeech, AVATAR
 import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, mosaic, LOGO, IKAT } from '../lib/art.js';
 import { ac, stopAll, play, playPattern, bell, osc, pluck, flute, brass, bum, tak, clap, stomp, PLAY } from '../lib/audio.js';
 import { voice } from '../lib/voice.js';
+import { initHeroAnim } from '../lib/heroanim.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
@@ -676,6 +677,7 @@ async function boot() {
   try { saved = JSON.parse(localStorage.getItem('mq-player') || 'null'); savedMode = localStorage.getItem('mq-mode') || 'none'; } catch { /* */ }
   if (saved === 'guest') S.player = 'guest';
   savePlayer(); route();
+  initHeroAnim(voice);
   voice.init();
   if (!sb) return;
   const kidSaved = saved && saved !== 'guest' && saved.id;

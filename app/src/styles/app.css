@@ -330,3 +330,14 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 .rxpanel{flex:1 1 300px;max-width:460px;height:auto}
 .rxpanel path:hover{opacity:.8}
 .rxtext{white-space:normal}.rxtext p{margin:0 0 8px}.rxtext p:last-child{margin:0}
+/* qahramon animatsiyasi (src/lib/heroanim.js): koʻz qisish, nafas, gapirganda bosh va qoʻl harakati */
+.hero-svg .h-m{display:none}.hero-svg .h-m0{display:inline}
+.hero-svg .h-eyes{transform-box:fill-box;transform-origin:center;animation:hblink 4.2s infinite;animation-delay:var(--bd,0s)}
+.hero-svg .h-all{transform-box:view-box;transform-origin:60px 192px;animation:hbreath 3.4s ease-in-out infinite;animation-delay:var(--bd,0s)}
+.hero-svg .h-armr{transform-box:view-box;transform-origin:78px 102px}
+.hero-svg .h-head{transform-box:view-box;transform-origin:60px 90px}
+@keyframes hblink{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}}
+@keyframes hbreath{50%{transform:scaleY(1.014)}}
+@keyframes hgest{0%,100%{transform:rotate(0)}40%{transform:rotate(-22deg)}70%{transform:rotate(-10deg)}}
+@keyframes hnod{25%{transform:rotate(2.5deg)}75%{transform:rotate(-2.5deg)}}
+@media (prefers-reduced-motion:reduce){.hero-svg .h-eyes,.hero-svg .h-all,.hero-svg .h-armr,.hero-svg .h-head{animation:none!important}}
