@@ -323,3 +323,10 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 @keyframes pulse{50%{box-shadow:0 0 0 14px rgba(58,157,74,0)}}
 .chatrow{align-items:start}
 @media (prefers-reduced-motion:reduce){.mic.on,.typing i,.newb{animation:none}}
+/* tadqiqot diagrammasi: bitta koʻk rangning ikki pogʻonasi (aniqlovchi — ochroq, nazorat — toʻqroq) */
+:root{--rx-pre:light-dark(#84b9f3,#1757ac);--rx-post:light-dark(#1b64be,#6aabf1)}
+.rxlegend{display:block;width:340px;max-width:100%;height:auto;margin:6px 0}
+.rxpanels{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:6px}
+.rxpanel{flex:1 1 300px;max-width:460px;height:auto}
+.rxpanel path:hover{opacity:.8}
+.rxtext{white-space:normal}.rxtext p{margin:0 0 8px}.rxtext p:last-child{margin:0}

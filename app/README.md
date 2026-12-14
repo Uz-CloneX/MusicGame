@@ -122,9 +122,12 @@ Pedagog panelidagi **«Tadqiqot»** boʻlimi:
 1. Guruhlarni **tajriba** (oʻyin bilan shugʻullanadi) va **nazorat** (odatdagi mashgʻulotlar) guruhlariga ajratish.
 2. **Bosqichli diagnostika:** **«Tez baholash»** jadvalida butun guruh bir sahifada baholanadi (har mezon uchun 1·2·3 tugmalari, bitta «Saqlash»); izoh yozish uchun oddiy koʻrinishdagi katakchani bosing. Jadval ostida **diagnostika bayonnomasi** chop etiladi: boʻsh blank (kuzatishda qoʻlda toʻldirish uchun) yoki saqlangan baholar bilan (dissertatsiya ilovasi uchun). Har bir bolani aniqlovchi, oraliq (ixtiyoriy) va nazorat bosqichlarida M1–M5 mezonlari boʻyicha baholash (1 — boshlangʻich, 2 — oʻrta, 3 — yuqori). Oʻyindagi natija tavsiya sifatida koʻrinadi. Baholarni faqat pedagog va administrator koʻradi (`assessments` jadvali, RLS).
 3. **Natijalar:** darajalar taqsimoti, mezonlar boʻyicha oʻrtacha ball va oʻsish, tajriba va nazorat guruhlarini Pirson χ² mezoni bilan solishtirish, samaradorlik koeffitsienti.
-4. **Excel (.xlsx) eksport:** «Xulosa» (dissertatsiya jadvallari), «Bolalar» (har bir bola: diagnostika + oʻyin maʼlumotlari) va «Izoh» (metodika) varaqlari. Bolalar standart holatda anonim kod (`B-XXXXXX`) bilan beriladi.
+   - **Diagramma:** mezonlar boʻyicha oʻrtacha ball (aniqlovchi va nazorat bosqichlari), har guruh alohida panelda; oq fonli **PNG rasm** qilib yuklab olinadi (dissertatsiya yoki taqdimot uchun).
+   - **Noparametrik mezonlar** (ballar tartibli shkalada): guruh ichidagi oʻzgarish — **Vilkokson T-mezoni** (umumiy va har bir mezon boʻyicha); tajriba va nazorat guruhlari farqi — **Mann–Uitni U-mezoni** (aniqlovchi bosqich, nazorat bosqichi va oʻsish boʻyicha). Kichik tanlanmada p aniq usulda hisoblanadi (teng ranglar hisobga olinadi), kattasida normal yaqinlashuv bilan. Samara kattaligi: r = |Z| / √N.
+   - **Natijalar matni:** hisoblangan raqamlardan tuzilgan, dissertatsiyaning natijalar boʻlimi uchun qoralama (nusxalash tugmasi bilan).
+4. **Excel (.xlsx) eksport:** «Xulosa» (dissertatsiya jadvallari, jumladan 4-jadval — Vilkokson, 5-jadval — Mann–Uitni va natijalar matni), «Bolalar» (har bir bola: diagnostika + oʻyin maʼlumotlari) va «Izoh» (metodika) varaqlari. Bolalar standart holatda anonim kod (`B-XXXXXX`) bilan beriladi.
 
-Hisob-kitoblar `src/lib/research.js` da, testlari `tests/research.test.mjs` da.
+Hisob-kitoblar `src/lib/research.js` va `src/lib/stats.js` da, diagramma `src/lib/rxchart.js` da; testlari `tests/research.test.mjs` va `tests/stats.test.mjs` da (aniq p qiymatlari barcha joylashuvlarni toʻliq sanash bilan solishtiriladi).
 
 ### Zaxira nusxa (bulut)
 
