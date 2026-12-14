@@ -1,0 +1,62 @@
+# Loyiha rejasi — «Musiqiy ertaklar olamiga sayohat»
+
+Yangilangan: 2026-12-14
+
+## Bajarilgan
+
+| Bosqich | Mazmuni | Holat |
+|---|---|---|
+| 0 | Asos: oʻyin, pedagog va ota-ona panellari, bulut (Supabase + Vercel) | ✅ |
+| 1 | Pilotga tayyorgarlik: bolalarni roʻyxat bilan qoʻshish, kartochkalar, tez baholash, bayonnoma, oflayn rejim | ✅ |
+| 2 | Sunʼiy intellekt (Gemini, bepul): gapiradigan qahramon, topshiriq yaratish, murabbiy | ✅ |
+| 3 | Roʻyxatdan oʻtishda emailni tasdiqlash | ✅ |
+| 4 | Pilot vositalari: pilot rejasi, tajriba sifati, ota-ona roziligi xatlari | ✅ (pilotni pedagoglar oʻtkazadi) |
+| 5 | Dissertatsiya tahlili: Vilkokson, Mann–Uitni, Spirmen, diagramma, natijalar matni, Excel | ✅ |
+| 6a | Jonli qahramonlar (hozirgi rasmlar): koʻz qisish, nafas olish, gapirganda ogʻiz matnga mos qimirlaydi, bosh va qoʻl harakati | ✅ |
+
+## Keyingi bosqichlar (kelishilgan tartibda)
+
+> **Muhim:** pilot boshlangach oʻyinni katta oʻzgartirmaslik kerak — aks holda tajriba guruhi pilot davomida har xil oʻyin bilan shugʻullangan boʻlib chiqadi va natijalarni solishtirish buziladi. Katta yangiliklar pilotdan **oldin** yoki **keyin** chiqariladi (yoki pilot vaqtida faqat alohida, sinov rejimida yoqiladi).
+
+### 6b. Realistik qahramonlar
+
+- Barcha qahramonlar (Aziza, Zumrad, Dehqon bobo, Ali bobo, chol, usta) yangidan, realistikroq koʻrinishda.
+- Gapirganda ogʻiz ovozga mos harakatlanadi, koʻz qisadi, quvonadi, qoʻl silkitadi. Jonlantirish mexanizmi 6a bosqichida tayyorlangan, yangi rasmlar shunga ulanadi.
+- **Kerak boʻladi — rasmlar.** Har bir qahramon uchun bir xil oʻlcham va holatda, fonsiz (PNG) rasmlar toʻplami:
+  - asosiy rasm: koʻzlar ochiq, ogʻiz yopiq;
+  - koʻzlar yumuq;
+  - 3 xil ochiq ogʻiz: kichik, katta va «o» shakli;
+  - quvonch holati.
+
+  Rasmlarni rassom chizishi yoki AI rasm vositasida yaratish mumkin. Har bir rasmda qahramon bir xil turishi kerak, faqat yuz qismi oʻzgaradi. Batafsil koʻrsatma alohida beriladi.
+
+### 7. «Uskunalar» boʻlimi — milliy cholgʻular
+
+- Barcha oʻzbek milliy cholgʻulari real koʻrinishda: dutor, rubob, tanbur, gʻijjak, chang, doira, nay, qoʻshnay, surnay, karnay, sato va boshqalar.
+- Bola ekranda cholgʻuni chaladi: torlarni chertadi, doirani uradi, nay teshiklarini bosadi.
+- Oʻyinlar:
+  - «Qaysi cholgʻu?» — ovozdan tanish;
+  - ritmni takrorlash;
+  - kuyni qaytarish (aks-sado).
+- **Musiqa yaratish:** notalar orqali oddiy kuy tuzish va ijro etish. Notalar oʻrgatiladi.
+- **DJ rejimi:** milliy cholgʻular sadolaridan tayyor loop'lar, temp, aralashtirish. Bola oʻz kompozitsiyasini yaratib, saqlaydi.
+- **Kerak boʻladi — ovoz yozuvlari** (tadqiqotchi yozib beradi). Har bir cholgʻuning har bir notasi va asosiy zarblari alohida fayl boʻlishi kerak. Yozib olish boʻyicha koʻrsatma beriladi.
+
+### 8. «Oʻrganish» boʻlimi
+
+- Pedagog yoki administrator **mavzular** tuzadi va tahrirlaydi.
+- Har bir mavzuga **fayllar** (rasm, PDF, video), **musiqa** (audio) va **notalar** biriktiriladi.
+- **AI qiziqarli maʼlumotlar** tayyorlaydi; pedagog ularni koʻrib chiqib, tasdiqlaydi.
+- **AI bilan chat-muhokama** mavzu boʻyicha; bola savol beradi, qahramon javob beradi.
+- **AI izohlar:** mavzu, musiqa yoki nota boʻyicha tushuntirishlar.
+
+### 9. Beshta yangi sayohat
+
+- Hozirgi xaritaga oʻxshash **5 ta yangi sayohat (xarita)**. Har birida oʻz bekatlari va har xil qiziqarli oʻyinlar boʻladi.
+- Mavzularni keyin kelishamiz, masalan: maqomlar olami, xalq qoʻshiqlari, cholgʻular ustaxonasi, bayram kuylari, raqs va ritm.
+
+### Pilot va dissertatsiya bilan bogʻliq (doimiy)
+
+- Pilot sanalarini kiritish, guruhlarni tajriba va nazorat guruhiga ajratish, rozilik xatlari, aniqlovchi diagnostika (tadqiqotchi va pedagoglar).
+- Dissertatsiyadagi diagnostika mezonlari va baholash shkalasini bayonnomaga kiritish (mezonlar kelgach).
+- Pilot davomida chiqqan xatolarni tuzatish va pedagoglar taklifi boʻyicha yaxshilashlar.
