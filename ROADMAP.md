@@ -1,6 +1,6 @@
 # Loyiha rejasi — «Musiqiy ertaklar olamiga sayohat»
 
-Yangilangan: 2026-12-14
+Yangilangan: 2026-12-16
 
 ## Bajarilgan
 
@@ -13,6 +13,8 @@ Yangilangan: 2026-12-14
 | 4 | Pilot vositalari: pilot rejasi, tajriba sifati, ota-ona roziligi xatlari | ✅ (pilotni pedagoglar oʻtkazadi) |
 | 5 | Dissertatsiya tahlili: Vilkokson, Mann–Uitni, Spirmen, diagramma, natijalar matni, Excel | ✅ |
 | 6a | Jonli qahramonlar (hozirgi rasmlar): koʻz qisish, nafas olish, gapirganda ogʻiz matnga mos qimirlaydi, bosh va qoʻl harakati | ✅ |
+| 6b | Realistik qahramon rasmlarini ulash mexanizmi (`public/heroes`, `npm run heroes`) | ✅ kod tayyor — rasmlar kutilmoqda |
+| 7 | «Uskunalar»: 11 ta milliy cholgʻu (chalish), «Qaysi cholgʻu?», ritm va aks-sado oʻyinlari; «Bastakor» (nota yoʻlida kuy yaratish, «Notani top»); «DJ pulti» (looplar, effektlar, bolaning oʻz kuyi) | ✅ — haqiqiy ovoz yozuvlari kutilmoqda (`public/samples/README.md`) |
 
 ## Keyingi bosqichlar (kelishilgan tartibda)
 
