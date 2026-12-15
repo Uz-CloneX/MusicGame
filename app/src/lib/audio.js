@@ -1,9 +1,13 @@
 // Web Audio sintezi: cholgʻular, shovqinlar, ritm. Hech qanday audio fayl kerak emas.
 import { RTOK, toks } from './content.js';
 
-let AC=null,M=null,NB=null;const PC={};
+let AC=null,M=null,NB=null,F=null,DL=null,DG=null;const PC={};
 const ac=()=>{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC};
-const out=()=>{const c=ac();if(!M){M=c.createGain();M.gain.value=.7;M.connect(c.destination)}return M};
+// umumiy chiqish: master → filtr → karnay; master → aks-sado (DJ pulti uchun)
+const fxChain=c=>{if(F)return;F=c.createBiquadFilter();F.type='lowpass';F.frequency.value=20000;F.Q.value=.8;F.connect(c.destination);DL=c.createDelay(1);DL.delayTime.value=.375;DG=c.createGain();DG.gain.value=0;DL.connect(DG);DG.connect(DL);DG.connect(F)};
+const out=()=>{const c=ac();if(!M){fxChain(c);M=c.createGain();M.gain.value=.7;M.connect(F);M.connect(DL)}return M};
+/** DJ effektlari: cut — filtr chastotasi (Gs), echo — aks-sado kuchi 0..0.6, delay — soniya */
+function fx({cut=20000,echo=0,delay=.375}={}){const c=ac();fxChain(c);const t=c.currentTime;F.frequency.setTargetAtTime(Math.max(120,Math.min(20000,cut)),t,.05);DG.gain.setTargetAtTime(Math.max(0,Math.min(.6,echo)),t,.05);DL.delayTime.setTargetAtTime(delay,t,.05)}
 const stopAll=()=>{if(M){try{M.disconnect()}catch(e){}M=null}};
 const mf=m=>440*2**((m-69)/12);
 const nbuf=()=>{const c=ac();if(!NB){NB=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NB};
@@ -46,4 +50,4 @@ function play(k,btn){stopAll();if(!PLAY[k])return 0;let d=0;try{d=PLAY[k](ac().c
  document.querySelectorAll('.play.on').forEach(b=>b.classList.remove('on'));if(btn){btn.classList.add('on');clearTimeout(playing);playing=setTimeout(()=>btn.classList.remove('on'),d*1000+200)}return d}
 function playPattern(p){stopAll();const c=ac();let t=c.currentTime+.1;toks(p).forEach(k=>{const[w,L]=RTOK[k];(w==='clap'?clap:stomp)(t,L);t+=L?1:.5});return t-c.currentTime}
 
-export { ac, out, stopAll, mf, gn, noise, osc, pluck, bum, tak, clap, stomp, flute, brass, lead, kick, hat, bell, seq, usul, PLAY, play, playPattern };
+export { ac, out, fx, stopAll, mf, gn, noise, osc, pluck, bum, tak, clap, stomp, flute, brass, lead, kick, hat, bell, seq, usul, PLAY, play, playPattern };

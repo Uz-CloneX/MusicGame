@@ -14,6 +14,9 @@ export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g =
 const say = text => { if (X.voice.auto) X.voice.speak(text, 'aziza'); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+const ICON_STAFF = `<svg viewBox="0 0 200 90" aria-hidden="true">${[0, 1, 2, 3, 4].map(k => `<line x1="8" x2="192" y1="${22 + k * 11}" y2="${22 + k * 11}" stroke="#5b4636" stroke-width="2"/>`).join('')}${[[40, 77, '#e53935'], [72, 60, '#fdd835'], [104, 44, '#00acc1'], [136, 55, '#43a047'], [168, 38, '#8e24aa']].map(([x, y, c]) => `<line x1="${x + 8}" x2="${x + 8}" y1="${y}" y2="${y - 34}" stroke="#2b1d14" stroke-width="2.5"/><ellipse cx="${x}" cy="${y}" rx="9" ry="6.5" transform="rotate(-20 ${x} ${y})" fill="${c}" stroke="#2b1d14"/>`).join('')}</svg>`;
+const ICON_DJ = `<svg viewBox="0 0 200 90" aria-hidden="true"><rect x="6" y="8" width="188" height="76" rx="14" fill="#2d2440"/><circle cx="52" cy="46" r="30" fill="#151020"/><circle cx="52" cy="46" r="20" fill="none" stroke="#3b3152" stroke-width="2"/><circle cx="52" cy="46" r="7" fill="#e53935"/><circle cx="148" cy="46" r="30" fill="#151020"/><circle cx="148" cy="46" r="20" fill="none" stroke="#3b3152" stroke-width="2"/><circle cx="148" cy="46" r="7" fill="#1e88e5"/><rect x="92" y="20" width="16" height="52" rx="4" fill="#3b3152"/><rect x="90" y="38" width="20" height="10" rx="3" fill="#fdd835"/></svg>`;
+
 /* ---------- roʻyxat ---------- */
 export function vUsk() {
   uskStop();
@@ -21,6 +24,9 @@ export function vUsk() {
   X.app.innerHTML = `<div class="wrap usk"><div class="hero"><div><h1>Uskunalar</h1><p class="mut">Oʻzbek milliy cholgʻulari: har birini bosib, chalib koʻring va u haqida qiziqarli maʼlumotni tinglang.</p></div>
   <button class="btn pom" data-act="go" data-h="uskunalar-oyin">Oʻyin: Qaysi cholgʻu?</button></div>
   <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
+  <section><h2>Ijodxona</h2><p class="mut small">Oʻz kuyingizni notalar bilan yozing yoki DJ boʻlib, ritm va kuylarni aralashtiring.</p><div class="ucards">
+    <a class="ucard scard" href="#uskunalar-bastakor" style="--c:#1e88e5"><span class="uthumb">${ICON_STAFF}</span><b>Bastakor</b><small class="mut">Notalar bilan kuy yaratish</small></a>
+    <a class="ucard scard" href="#uskunalar-dj" style="--c:#6a1b9a"><span class="uthumb">${ICON_DJ}</span><b>DJ pulti</b><small class="mut">Ritm, bas va kuyni aralashtirish</small></a></div></section>
   ${FAMILIES.map(([f, n, d]) => {
     const L = INSTRUMENTS.filter(x => x.fam === f);
     return L.length ? `<section><h2>${n}</h2><p class="mut small">${d}</p><div class="ucards">${L.map(x => `<a class="ucard" href="#uskuna-${x.id}" style="--c:${x.color}"><span class="uthumb">${instArt(x.id)}</span><b>${x.n}</b></a>`).join('')}</div></section>` : '';

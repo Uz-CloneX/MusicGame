@@ -10,6 +10,7 @@ import { ac, stopAll, play, playPattern, bell, osc, pluck, flute, brass, bum, ta
 import { voice } from '../lib/voice.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
 import { vUsk, vInst, vQuiz as vUskQuiz, uskStop, UACT, initUsk } from './uskunalar.js';
+import { vComposer, vDj, studioStop, SACT, initStudio } from './studio.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
@@ -639,8 +640,9 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
-Object.assign(ACT, UACT);
+Object.assign(ACT, UACT, SACT);
 initUsk({ app, esc, hero, voice, spk, praise: pr });
+initStudio({ app, esc, hero, voice, spk, praise: pr });
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b, e); });
 document.addEventListener('submit', e => {
   if (e.target.id === 'chatF') { e.preventDefault(); chatSend(new FormData(e.target).get('m')); return; }
@@ -666,12 +668,13 @@ function route(force) {
   if (h !== lastRoute) voice.stop();
   if (!h.startsWith('ustaxona')) wStop();
   if (!h.startsWith('uskuna')) uskStop();
+  if (h !== lastRoute) studioStop();
   document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h === 'mukofot')) || (k === 'uskunalar' && h.startsWith('uskuna'))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (h.startsWith('bekat-')) { const id = h.slice(6); if (!R || R.st.id !== id || lastRoute !== h) startStation(id); else vStation(); }
   else if (h.startsWith('uskuna')) {
     R = null;
     // xuddi shu sahifa qayta chizilsa (masalan, qahramon rasmlari yuklanganda), boshlangan oʻyin uzilmasin
-    if (lastRoute !== h || !document.querySelector('.usk')) { stopAll(); if (h === 'uskunalar-oyin') vUskQuiz(true); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(); }
+    if (lastRoute !== h || !document.querySelector('.usk')) { stopAll(); if (h === 'uskunalar-oyin') vUskQuiz(true); else if (h === 'uskunalar-bastakor') vComposer(); else if (h === 'uskunalar-dj') vDj(); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(); }
   }
   else { R = null; stopAll(); if (h === 'ustaxona') vWork(); else if (h === 'mukofot') vFinal(); else vMap(); }
   if (lastRoute !== h && !force) scrollTo(0, 0);

@@ -383,3 +383,47 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 .uopt.ok{box-shadow:0 0 0 4px var(--grn) inset}.uopt.no{box-shadow:0 0 0 4px var(--pom) inset;opacity:.8}
 .uquiz-end{text-align:center;display:grid;justify-items:center;gap:10px}.uquiz-end .big{font-size:40px;font-weight:900;margin:0}
 @media (prefers-reduced-motion:reduce){.inst .str.vib,.uart .thump{animation:none}}
+/* «Ijodxona»: Bastakor va DJ pulti */
+.scard small{font-size:13px;text-align:center}
+.cbox{display:grid;gap:12px}
+.ctools,.cctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.ctools .btn{display:inline-flex;align-items:center;gap:4px}
+.ctools .btn.on{background:var(--tq);color:#fff;box-shadow:none}
+.cctl label{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.cctl select,.cctl input[type=range]{max-width:160px}
+.cstaff{display:grid;gap:4px;background:#fffdf7;border-radius:14px;padding:4px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.cstaff-svg,.ngstaff{display:block;width:100%;height:auto}
+.ngstaff{max-width:320px;margin:auto}
+.ccol{fill:transparent;cursor:pointer}
+.ccol:hover{fill:rgba(15,139,141,.06)}
+.ccol.cur{fill:rgba(15,139,141,.14);stroke:rgba(15,139,141,.5);stroke-width:2;stroke-dasharray:6 5}
+.ccol.pl{fill:rgba(242,178,28,.35)}
+.cname{font:800 17px Nunito,system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.cbar{font:700 12px Nunito,system-ui,sans-serif;fill:#9a8a7a}
+.cstaff-svg *:not(.ccol),.ngstaff *{pointer-events:none}
+.ckeys .ukey,.ngkeys .ukey{min-height:60px}
+.csongs{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.csongs li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.csongs li .mut{flex:1}
+#csaveF input{flex:1;min-width:0}
+.clesson p{margin:.4em 0;line-height:1.55}
+.djbox{display:grid;gap:12px;background:linear-gradient(160deg,#2d2440,#1c1630);color:#f3eefc;border:0}
+.djtop{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.djsteps{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;flex:1;min-width:200px}
+.djsteps i{height:14px;border-radius:4px;background:#3b3152}
+.djsteps i:nth-child(4n+1){background:#4b3f66}
+.djsteps i.on{background:#fdd835;box-shadow:0 0 10px #fdd835}
+.djgroup{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center}
+.djg{font-weight:800;font-size:13px;color:#c9bde6;text-transform:uppercase;letter-spacing:.04em}
+.djtracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.djt,.djpad{border:0;border-radius:14px;min-height:62px;padding:8px;font:800 16px Nunito,system-ui,sans-serif;color:#f3eefc;background:#3b3152;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c,#7e57c2) 55%,transparent);cursor:pointer;transition:background .15s;touch-action:manipulation}
+.djt small{display:block;font-weight:600;font-size:11px;opacity:.85;margin-top:3px}
+.djt.on{background:var(--c);box-shadow:0 0 0 2px #fff4,0 0 16px color-mix(in srgb,var(--c) 70%,transparent)}
+.djt:disabled{opacity:.45;cursor:not-allowed}
+.djt.beat{animation:djbeat .18s}
+.djpad{background:#4a2f5e;--c:#f06292}
+.djpad.beat{animation:djbeat .25s}
+@keyframes djbeat{50%{transform:scale(.95);filter:brightness(1.35)}}
+.djbox .cctl label{color:#f3eefc}
+@media (max-width:560px){.djgroup{grid-template-columns:1fr}.djtracks{grid-template-columns:repeat(2,1fr)}.cctl label{width:100%}.cctl select,.cctl input[type=range]{max-width:none;flex:1}}
+@media (prefers-reduced-motion:reduce){.djt.beat,.djpad.beat{animation:none}}
