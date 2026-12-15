@@ -5,10 +5,10 @@ import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
-import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, mosaic, LOGO, IKAT } from '../lib/art.js';
+import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, setHeroImages, heroFrames, mosaic, LOGO, IKAT } from '../lib/art.js';
 import { ac, stopAll, play, playPattern, bell, osc, pluck, flute, brass, bum, tak, clap, stomp, PLAY } from '../lib/audio.js';
 import { voice } from '../lib/voice.js';
-import { initHeroAnim } from '../lib/heroanim.js';
+import { initHeroAnim, joy } from '../lib/heroanim.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
@@ -275,7 +275,7 @@ function vReward() {
   R.rewardText = head + '. Konvertni bosing!';
   const nb = (R.newBadges || []).map(id => BADGE[id]).filter(Boolean);
   if (nb.length) R.rewardText += ' Yangi nishon: ' + nb.map(b => b.n).join(', ') + '!';
-  return `<div class="reward"><h2>${spk(R.rewardText, st.hero)} ${esc(head)}</h2><div class="bigstars" aria-label="${s} yulduz">${[1, 2, 3].map(k => STAR(k <= s)).join('')}</div><p class="mut">Natija: ${pct}%. ${pct < 60 ? 'Xafa boʻlmang, keyinroq yana urinib koʻrish mumkin!' : ''}</p>${R.saveErr ? `<p class="note">${esc(R.saveErr)}</p>` : ''}${R.saveNote ? `<p class="mut small">⏳ ${esc(R.saveNote)}</p>` : ''}
+  return `<div class="reward"><div class="rwhero">${hero(st.hero)}</div><h2>${spk(R.rewardText, st.hero)} ${esc(head)}</h2><div class="bigstars" aria-label="${s} yulduz">${[1, 2, 3].map(k => STAR(k <= s)).join('')}</div><p class="mut">Natija: ${pct}%. ${pct < 60 ? 'Xafa boʻlmang, keyinroq yana urinib koʻrish mumkin!' : ''}</p>${R.saveErr ? `<p class="note">${esc(R.saveErr)}</p>` : ''}${R.saveNote ? `<p class="mut small">⏳ ${esc(R.saveNote)}</p>` : ''}
   ${nb.length ? `<div class="newb" role="status"><b>Yangi nishon!</b>${nb.map(b => `<span class="bdg on">${icon(b.icon, '')}<small>${esc(b.n)}</small></span>`).join('')}</div>` : ''}
   <button class="env" data-act="env" aria-label="Konvertni ochish"><svg viewBox="0 -64 200 214"><g class="letter"><rect x="40" y="30" width="120" height="90" rx="6" fill="#fff" stroke="#ecdcc4"/><g transform="translate(70 34) scale(.3)">${mosaic(L, x => x.id === st.id, 200).replace(/<\/?svg[^>]*>/g, '')}</g></g><rect x="20" y="50" width="160" height="96" rx="8" fill="#f3d9a4"/><path d="M20 146l80-56 80 56z" fill="#ecc985"/><path class="flap" d="M20 50h160l-80 56z" fill="#e0b56a"/><path d="M28 54h144M28 142h144" stroke="#d7263d" stroke-width="3" stroke-dasharray="10 8"/></svg></button><p class="mut small">Konvertni bosing!</p>
   <div class="row">${nxt ? `<button class="btn tq" data-act="go" data-h="bekat-${esc(nxt.id)}">Keyingi bekat: ${esc(nxt.title)} →</button>` : '<button class="btn pom" data-act="go" data-h="mukofot">Mukofotni olish →</button>'}<button class="btn ghost" data-act="go" data-h="xarita">Xaritaga qaytish</button></div></div>`;
@@ -283,6 +283,7 @@ function vReward() {
 async function finish() {
   const T = R.st.tasks || [], pct = T.length ? Math.round(R.sc.reduce((a, b) => a + (b || 0), 0) / T.length * 100) : 100, sid = R.st.id;
   R.pct = pct; R.saveErr = ''; R.saveNote = '';
+  if (pct >= 60) joy(R.st.hero, 2200);
   [72, 76, 79, 84].forEach((m, i) => bell(m, ac().currentTime + 0.1 + i * 0.15, 0.2));
   if (!isKid()) {
     const p = S.local[sid];
@@ -671,6 +672,21 @@ function rerender() { const h = location.hash.slice(1) || 'xarita'; if (h.starts
 addEventListener('hashchange', () => route());
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ((location.hash.slice(1) || 'xarita') === 'xarita') vMap(); }, 200); });
 
+// Realistik qahramon rasmlari (public/heroes/heroes.json). Yoʻq boʻlsa — SVG qahramonlar qoladi.
+async function loadHeroImages() {
+  try {
+    const r = await fetch(import.meta.env.BASE_URL + 'heroes/heroes.json', { cache: 'no-cache' });
+    if (!r.ok) return;
+    const got = setHeroImages(await r.json(), import.meta.env.BASE_URL);
+    if (!got.length) return;
+    // kadrlar oldindan yuklanadi, gapirganda rasm almashinuvi miltillamasin
+    await Promise.all(got.flatMap(heroFrames).map(src => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = src; })));
+    const fab = document.querySelector('#chatfab .hero-svg');
+    if (fab) fab.outerHTML = hero('aziza');
+    route();
+  } catch { /* SVG qahramonlar bilan davom etamiz */ }
+}
+
 /* ---------- ishga tushirish ---------- */
 async function boot() {
   let saved = null, savedMode = 'none';
@@ -678,6 +694,7 @@ async function boot() {
   if (saved === 'guest') S.player = 'guest';
   savePlayer(); route();
   initHeroAnim(voice);
+  loadHeroImages();
   voice.init();
   if (!sb) return;
   const kidSaved = saved && saved !== 'guest' && saved.id;

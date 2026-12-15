@@ -49,6 +49,15 @@ export function stopTalk() {
 }
 export const talking = () => cur;
 
+/** Quvonch: qahramon sakraydi (rasmli qahramonda — «joy» kadri koʻrinadi) */
+let joyTimer = null;
+export function joy(hero, ms = 1600) {
+  if (!root) return;
+  clearTimeout(joyTimer);
+  root.dataset.joy = HER[hero] ? hero : 'aziza';
+  joyTimer = setTimeout(() => { delete root.dataset.joy; }, ms);
+}
+
 /** Har bir qahramon uchun CSS qoidalari (bir marta qoʻshiladi) va ovoz hodisalariga ulanish */
 export function initHeroAnim(voice) {
   if (!root || document.getElementById('heroanim-css')) return;
@@ -56,7 +65,9 @@ export function initHeroAnim(voice) {
     const on = `html[data-spk="${k}"] .hero-svg[data-hero="${k}"]`;
     return `${on} .h-m0{display:none}`
       + [0, 1, 2, 3].map(m => `html[data-spk="${k}"][data-m="${m}"] .hero-svg[data-hero="${k}"] .h-m${m}{display:inline}`).join('')
-      + `${on} .h-armr{animation:hgest 1.3s ease-in-out infinite}${on} .h-head{animation:hnod 1.9s ease-in-out infinite}`;
+      + `${on} .h-armr{animation:hgest 1.3s ease-in-out infinite}${on} .h-head{animation:hnod 1.9s ease-in-out infinite}`
+      + `${on}.hero-img .h-all{animation:htalkimg 1.6s ease-in-out infinite}`
+      + `html[data-joy="${k}"] .hero-svg[data-hero="${k}"] .h-joy{display:block}html[data-joy="${k}"] .hero-svg[data-hero="${k}"] .h-all{animation:hjoy .5s ease-in-out 3}`;
   }).join('\n');
   const el = document.createElement('style');
   el.id = 'heroanim-css';

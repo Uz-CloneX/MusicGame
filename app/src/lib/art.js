@@ -46,7 +46,19 @@ const ric=k=>`<svg viewBox="0 0 100 100" aria-hidden="true">${RIC[RTOK[k][0]]}</
 // Qahramon: qismlarga ajratilgan (jonlantirish uchun — src/lib/heroanim.js):
 //   .h-all — butun gavda (nafas olish), .h-head — bosh (gapirganda bosh irgʻaydi), .h-eyes — koʻzlar (koʻz qisish),
 //   .h-armr — oʻng qoʻl (imo-ishora), .h-m0…h-m3 — ogʻiz shakllari (yopiq, kichik, katta, «o»).
+// Rasmli (realistik) qahramonlar: public/heroes/<qahramon>/ papkasidagi kadrlar, roʻyxati heroes.json da
+// (scripts/heroes.mjs yaratadi). Rasmi bor qahramon SVG oʻrniga rasm bilan chiziladi, jonlantirish bir xil ishlaydi.
+const HIMG={};let HBASE='/';
+const HFRAMES=['blink','m1','m2','m3','joy'];
+function setHeroImages(man,base='/'){HBASE=base;for(const k of Object.keys(HIMG))delete HIMG[k];
+ for(const [k,v] of Object.entries(man||{}))if(HER[k]&&v&&/^(png|webp)$/.test(v.ext)&&v.w>0&&v.h>0)HIMG[k]={ext:v.ext,w:+v.w,h:+v.h,frames:(v.frames||[]).filter(f=>HFRAMES.includes(f)),v:String(v.v||'')};
+ return Object.keys(HIMG)}
+const heroSrc=(k,f)=>{const m=HIMG[k];return `${HBASE}heroes/${k}/${f}.${m.ext}${m.v?'?v='+encodeURIComponent(m.v):''}`};
+const heroFrames=k=>HIMG[k]?['base',...HIMG[k].frames].map(f=>heroSrc(k,f)):[];
+function heroImg(key,bd){const m=HIMG[key],cls={blink:'h-blink',m1:'h-m h-m1',m2:'h-m h-m2',m3:'h-m h-m3',joy:'h-joy'};
+ return `<span class="hero-svg hero-img" data-hero="${key}" aria-hidden="true" style="--bd:-${bd}s;aspect-ratio:${m.w}/${m.h}"><span class="h-all"><img src="${heroSrc(key,'base')}" alt="" draggable="false">${['m1','m2','m3','blink','joy'].filter(f=>m.frames.includes(f)).map(f=>`<img class="${cls[f]}" src="${heroSrc(key,f)}" alt="" draggable="false">`).join('')}</span></span>`}
 function hero(k){const key=HER[k]?k:'aziza',h=HER[key],sk='#f6cfa8',my=h.beard?81:76,bd=((key.charCodeAt(0)*7+key.length*13)%40)/10;
+ if(HIMG[key])return heroImg(key,bd);
  let s=`<svg class="hero-svg" data-hero="${key}" viewBox="0 0 120 200" aria-hidden="true" style="--bd:-${bd}s">`;
  s+=`<ellipse cx="60" cy="194" rx="34" ry="5" fill="#0002"/><g class="h-all"><ellipse cx="48" cy="190" rx="10" ry="6" fill="#5a3410"/><ellipse cx="72" cy="190" rx="10" ry="6" fill="#5a3410"/>`;
  if(h.girl)s+=`<path d="M40 70q-8 40 -2 80M80 70q8 40 2 80" stroke="#2b1a12" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="38" cy="152" r="5" fill="${h.r2}"/><circle cx="82" cy="152" r="5" fill="${h.r2}"/>`;
@@ -74,4 +86,4 @@ function mosaic(list,doneFn,size=200){const n=Math.max(list.length,1),R=92,r=30,
 const LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#f2b21c"/><circle cx="50" cy="50" r="34" fill="#fff"/><g fill="#d7263d"><circle cx="38" cy="66" r="9"/><circle cx="64" cy="60" r="9"/><path d="M44 66V30l26-6v36h-5V31l-16 4v31z"/></g></svg>';
 const IKAT = '<svg class="ikat" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="ik" width="24" height="14" patternUnits="userSpaceOnUse"><rect width="24" height="14" fill="#f2b21c"/><path d="M0 14L6 2l6 12 6-12 6 12" fill="#d7263d"/><path d="M3 14l3-6 3 6m6 0l3-6 3 6" fill="#fff"/></pattern></defs><rect width="120" height="14" fill="url(#ik)"/></svg>';
 
-export { IC, icon, sndIcon, STAR, CHK, CRS, RIC, ric, hero, mosaic, LOGO, IKAT };
+export { IC, icon, sndIcon, STAR, CHK, CRS, RIC, ric, hero, setHeroImages, heroFrames, mosaic, LOGO, IKAT };
