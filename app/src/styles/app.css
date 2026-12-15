@@ -354,3 +354,32 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 @keyframes hjoy{50%{transform:translateY(-6%) scale(1.03)}}
 @media (prefers-reduced-motion:reduce){.hero-img .h-blink,.hero-img .h-all,.hero-svg .h-all{animation:none!important}}
 .rwhero{width:clamp(80px,12vw,120px);margin:0 auto 4px}
+/* «Uskunalar»: milliy cholgʻular */
+.usk section{margin-top:18px}
+.ugide{display:flex;gap:12px;align-items:flex-start;margin:10px 0}.ugide .bubble{flex:1}
+.ucards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.ucard{display:grid;gap:6px;justify-items:center;padding:12px 10px 14px;border-radius:20px;background:var(--card);box-shadow:0 0 0 2px var(--line) inset,0 4px 0 var(--line);color:var(--ink);text-decoration:none;font-size:18px;transition:transform .12s}
+.ucard:hover,.ucard:focus-visible{transform:translateY(-3px);box-shadow:0 0 0 3px var(--c) inset,0 6px 0 var(--c)}
+.uthumb{display:block;width:100%;pointer-events:none}.uthumb svg{display:block;width:100%;height:auto}
+.usk-stage{margin:14px 0;border-top:6px solid var(--c);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.uart svg{display:block;width:100%;max-height:52vh;height:auto;margin:auto}
+.uart .thump{animation:uthump .16s}
+@keyframes uthump{50%{transform:scale(.985)}}
+.uhow{text-align:center;margin:6px 0 10px}
+.ukeys{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
+.ukeys.hits{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.ukey{position:relative;border:0;border-radius:16px;min-height:72px;padding:8px 4px 14px;background:var(--kc);color:#fff;font:800 18px/1.1 Nunito,system-ui,sans-serif;text-shadow:0 1px 2px #0006;box-shadow:0 5px 0 color-mix(in srgb,var(--kc) 60%,#000);cursor:pointer;touch-action:manipulation}
+.ukey[style*="#fdd835"]{color:#3b2c00;text-shadow:none}
+.ukey small{display:block;font-weight:600;font-size:12px;margin-top:4px}
+.ukey kbd{position:absolute;right:6px;bottom:3px;font-size:11px;opacity:.75;font-family:inherit}
+.ukey.on{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--kc) 60%,#000);filter:brightness(1.15)}
+.inst .str.vib{animation:uvib .35s linear}
+@keyframes uvib{0%,100%{transform:translateY(0)}20%{transform:translateY(-1.6px)}40%{transform:translateY(1.4px)}60%{transform:translateY(-.9px)}80%{transform:translateY(.6px)}}
+.inst [data-deg].on{fill:rgba(255,255,255,.55)}
+.udots{display:flex;gap:8px;margin:8px 0}.udots i{width:16px;height:16px;border-radius:50%;background:var(--line)}.udots i.ok{background:var(--grn)}
+.uok{color:var(--grn)}.uno{color:var(--pom)}
+.uopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0}
+.uopt{display:grid;gap:6px;justify-items:center;padding:12px;border-radius:18px;border:0;background:var(--card);box-shadow:0 0 0 2px var(--line) inset;font:800 18px Nunito,system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.uopt.ok{box-shadow:0 0 0 4px var(--grn) inset}.uopt.no{box-shadow:0 0 0 4px var(--pom) inset;opacity:.8}
+.uquiz-end{text-align:center;display:grid;justify-items:center;gap:10px}.uquiz-end .big{font-size:40px;font-weight:900;margin:0}
+@media (prefers-reduced-motion:reduce){.inst .str.vib,.uart .thump{animation:none}}

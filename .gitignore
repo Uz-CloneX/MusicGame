@@ -62,3 +62,7 @@ coverage/
 
 # Misc
 Uz-CloneX/
+
+# Claude Code personal settings
+.claude/settings.local.json
+app/.claude/settings.local.json

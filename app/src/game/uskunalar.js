@@ -1,0 +1,202 @@
+// «Uskunalar» boʻlimi: milliy cholgʻularni ekranda chalish, ular haqida qiziqarli maʼlumot va oʻyinlar:
+//   Aks-sado (kuyni takrorlash), Ritmni takrorla (zarbli cholgʻular), Qaysi cholgʻu? (ovozdan tanish).
+import { INSTRUMENTS, INST, FAMILIES, isMelodic, instKeys, instArt } from '../lib/instruments.js';
+import { playNote, playHit, degreeName, degreeColor, degreeMidi, loadSampleList, loadInstrument, hasSamples } from '../lib/instsound.js';
+import { ac } from '../lib/audio.js';
+
+let X = null; // { app, esc, hero, voice, spk, praise }
+const U = { id: null, g: null, timers: [], real: {} };
+const Q = { round: 0, score: 0, target: null, opts: [], ans: null };
+const ROUNDS = 5;
+
+const later = (f, ms) => { U.timers.push(setTimeout(f, ms)); };
+export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g = null; }
+const say = text => { if (X.voice.auto) X.voice.speak(text, 'aziza'); };
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- roʻyxat ---------- */
+export function vUsk() {
+  uskStop();
+  const intro = 'Bu yerda oʻzbek milliy cholgʻularini chalib koʻrasiz! Cholgʻuni tanlang.';
+  X.app.innerHTML = `<div class="wrap usk"><div class="hero"><div><h1>Uskunalar</h1><p class="mut">Oʻzbek milliy cholgʻulari: har birini bosib, chalib koʻring va u haqida qiziqarli maʼlumotni tinglang.</p></div>
+  <button class="btn pom" data-act="go" data-h="uskunalar-oyin">Oʻyin: Qaysi cholgʻu?</button></div>
+  <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
+  ${FAMILIES.map(([f, n, d]) => {
+    const L = INSTRUMENTS.filter(x => x.fam === f);
+    return L.length ? `<section><h2>${n}</h2><p class="mut small">${d}</p><div class="ucards">${L.map(x => `<a class="ucard" href="#uskuna-${x.id}" style="--c:${x.color}"><span class="uthumb">${instArt(x.id)}</span><b>${x.n}</b></a>`).join('')}</div></section>` : '';
+  }).join('')}</div>`;
+}
+
+/* ---------- bitta cholgʻu ---------- */
+export function vInst(id) {
+  uskStop();
+  const x = INST[id];
+  if (!x) { location.hash = 'uskunalar'; return; }
+  U.id = id;
+  const mel = isMelodic(id), keys = mel ? instKeys(id) : [];
+  const row = mel
+    ? keys.map((m, i) => `<button class="ukey" data-key="${m}" style="--kc:${x.keys ? x.color : degreeColor(i)}"><b>${x.keyNames ? x.keyNames[i] : degreeName(i)}</b><kbd>${i + 1}</kbd></button>`).join('')
+    : x.hits.map(([k, n, h], i) => `<button class="ukey uhit" data-hitkey="${k}" style="--kc:${['#c0392b', '#e67e22', '#7f8c8d'][i]}"><b>${n}</b><small>${h}</small><kbd>${i + 1}</kbd></button>`).join('');
+  const how = { chertma: 'Torni bosing: dastaning qayerini bossangiz, oʻsha parda chalinadi. Pastdagi rangli tugmalar — notalar.', kamonli: 'Torni bosing — kamon tortiladi. Dastaning qayerini bossangiz, oʻsha nota chiqadi.', urma: 'Har bir tor — alohida nota. Uzun torlar past, kalta torlar baland chalinadi.', puflama: x.keys ? 'Karnayni bosing yoki pastdagi tugmalardan tanlang.' : 'Teshiklarni bosing: har teshik rangi pastdagi notaning rangi bilan bir xil.', zarbli: x.id === 'doira' ? 'Doiraning oʻrtasiga, chetiga yoki halqachalariga uring.' : 'Katta yoki kichik nogʻoraga uring.' }[x.fam];
+  const game = mel ? ['uEcho', 'Aks-sado oʻyini', 'Cholgʻu kuy chaladi — siz takrorlang!'] : ['uRhythm', 'Ritmni takrorla', 'Doira zarblarini eshiting va takrorlang!'];
+  X.app.innerHTML = `<div class="wrap usk"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar">← Uskunalar</button><h2>${x.n}</h2><span class="mut small" id="usrc"></span></div>
+  <div class="usk-stage card" style="--c:${x.color}"><div class="uart">${instArt(id)}</div><p class="mut small uhow">${how}</p><div class="ukeys${mel ? '' : ' hits'}">${row}</div></div>
+  <div class="grid2"><section class="card"><h3>Bilasizmi?</h3><div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(x.fact, 'aziza')}${X.esc(x.fact)}</div></div></section>
+  <section class="card"><h3>${game[1]}</h3><p class="mut small">${game[2]}</p><div id="ugame" aria-live="polite"><button class="btn tq" data-act="${game[0]}">Boshlash</button></div></section></div></div>`;
+  srcLabel(id);
+  loadSampleList(import.meta.env.BASE_URL).then(() => (hasSamples(id) ? loadInstrument(id) : false)).then(ok => { U.real[id] = !!ok; if (U.id === id) srcLabel(id); });
+}
+function srcLabel(id) {
+  const el = document.getElementById('usrc');
+  if (el) el.textContent = U.real[id] ? '🎙 Haqiqiy ovoz yozuvi' : 'Ovoz: sintez (haqiqiy yozuv hali qoʻshilmagan)';
+}
+
+// tugma yoki tor yorishadi
+function flash(sel, cls = 'on', ms = 220) {
+  document.querySelectorAll(sel).forEach(el => { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); });
+}
+function sound(v) {
+  const id = U.id;
+  if (typeof v === 'number') { playNote(id, v, id === 'karnay' ? 0.9 : 0.5); flash(`.ukey[data-key="${v}"]`); }
+  else { playHit(id, v); flash(`.ukey[data-hitkey="${v}"]`); flash(`.uart svg`, 'thump', 160); }
+}
+
+/* ---------- oʻyinlar: aks-sado va ritm ---------- */
+function gStatus(html) { const el = document.getElementById('ugame'); if (el) el.innerHTML = html; }
+function gRound() {
+  const g = U.g; if (!g) return;
+  const pool = g.mel ? instKeys(U.id).slice(0, U.id === 'karnay' ? 3 : 6) : INST[U.id].hits.map(h => h[0]);
+  g.seq = Array.from({ length: g.lvl + 1 }, () => pool[Math.floor(Math.random() * pool.length)]);
+  g.i = 0; g.busy = true;
+  gStatus(`<p><b>${g.lvl}-bosqich.</b> Diqqat bilan tinglang…</p>${dots(g)}`);
+  g.seq.forEach((v, k) => later(() => sound(v), 300 + k * 650));
+  later(() => { if (U.g !== g) return; g.busy = false; gStatus(`<p><b>${g.lvl}-bosqich.</b> Endi siz takrorlang!</p>${dots(g)}<button class="btn ghost sm" data-act="uReplay">Yana tinglash</button>`); }, 300 + g.seq.length * 650);
+}
+const dots = g => `<div class="udots">${g.seq.map((_, k) => `<i class="${k < g.i ? 'ok' : ''}"></i>`).join('')}</div>`;
+function gInput(v) {
+  const g = U.g; if (!g || g.busy) return;
+  if (v !== g.seq[g.i]) {
+    g.busy = true; g.miss++;
+    gStatus(`<p class="uno">Biroz boshqacha edi. Yana tinglang!</p>${dots(g)}`);
+    later(gReplay, 1100);
+    return;
+  }
+  g.i++;
+  if (g.i < g.seq.length) return gStatus(`<p><b>${g.lvl}-bosqich.</b> Davom eting…</p>${dots(g)}`);
+  g.busy = true;
+  if (g.lvl >= 5) {
+    const msg = `Ajoyib! Siz haqiqiy sozandasiz! ${g.miss ? '' : 'Bitta ham xato qilmadingiz!'}`;
+    gStatus(`<p class="uok"><b>${X.esc(msg)}</b></p><button class="btn tq" data-act="${g.mel ? 'uEcho' : 'uRhythm'}">Yana oʻynash</button>`);
+    say(msg); U.g = null; return;
+  }
+  const p = X.praise();
+  gStatus(`<p class="uok"><b>${X.esc(p)}</b> Keyingi bosqich…</p>${dots(g)}`);
+  say(p);
+  g.lvl++; later(gRound, 1400);
+}
+function gReplay() {
+  const g = U.g; if (!g) return;
+  g.i = 0; g.busy = true;
+  gStatus(`<p>Tinglang…</p>${dots(g)}`);
+  g.seq.forEach((v, k) => later(() => sound(v), 200 + k * 650));
+  later(() => { if (U.g !== g) return; g.busy = false; gStatus(`<p>Endi siz takrorlang!</p>${dots(g)}<button class="btn ghost sm" data-act="uReplay">Yana tinglash</button>`); }, 200 + g.seq.length * 650);
+}
+function gStart(mel) {
+  uskStop(); ac();
+  U.g = { mel, lvl: 1, seq: [], i: 0, busy: true, miss: 0 };
+  say(mel ? 'Tinglang va takrorlang!' : 'Zarblarni tinglang va takrorlang!');
+  gRound();
+}
+
+/* ---------- Qaysi cholgʻu? ---------- */
+function signature(id, t0 = ac().currentTime + 0.05) {
+  const x = INST[id];
+  if (!isMelodic(id)) {
+    const pat = id === 'doira' ? ['bum', 'tak', 'tak', 'bum', 'shiq'] : ['dum', 'tak', 'dum', 'dum', 'tak'];
+    pat.forEach((k, i) => playHit(id, k, t0 + i * 0.3));
+    return;
+  }
+  const ks = instKeys(id), seq = x.keys ? [0, 1, 2, 1] : [0, 2, 4, 7, 4];
+  seq.forEach((k, i) => playNote(id, ks[Math.min(k, ks.length - 1)], 0.42, t0 + i * 0.45));
+}
+function qNew() {
+  const all = INSTRUMENTS.map(x => x.id), target = all[Math.floor(Math.random() * all.length)];
+  const others = shuffle(all.filter(i => i !== target && INST[i].fam !== INST[target].fam)).slice(0, 2);
+  Q.target = target; Q.opts = shuffle([target, ...others]); Q.ans = null;
+}
+export function vQuiz(reset = true) {
+  uskStop();
+  if (reset) { Q.round = 0; Q.score = 0; qNew(); }
+  if (Q.round >= ROUNDS) {
+    const msg = Q.score === ROUNDS ? 'Barakalla! Hamma cholgʻuni topdingiz!' : Q.score >= 3 ? 'Juda yaxshi! Cholgʻularni yaxshi taniysiz.' : 'Yaxshi harakat! Cholgʻularni yana tinglab koʻring.';
+    say(msg);
+    X.app.innerHTML = `<div class="wrap usk"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar">← Uskunalar</button><h2>Qaysi cholgʻu?</h2></div><div class="card uquiz-end"><div class="mini-hero">${X.hero('aziza')}</div><h2>${X.spk(msg, 'aziza')} ${X.esc(msg)}</h2><p class="big">${Q.score} / ${ROUNDS}</p><button class="btn tq" data-act="uQuizNew">Yana oʻynash</button></div></div>`;
+    return;
+  }
+  const done = Q.ans != null, ok = Q.ans === Q.target;
+  X.app.innerHTML = `<div class="wrap usk"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar">← Uskunalar</button><h2>Qaysi cholgʻu?</h2><span class="mut small">${Q.round + 1} / ${ROUNDS} · ${Q.score} ta toʻgʻri</span></div>
+  <div class="card"><div class="row"><button class="btn tq" data-act="uQuizPlay">▶ Tinglash</button><span class="mut">Ovozni tinglang va qaysi cholgʻu ekanini toping.</span></div>
+  <div class="uopts">${Q.opts.map(i => `<button class="uopt ${done ? (i === Q.target ? 'ok' : i === Q.ans ? 'no' : '') : ''}" data-act="uQuizAns" data-i="${i}" ${done ? 'disabled' : ''}><span class="uthumb">${instArt(i)}</span><b>${INST[i].n}</b></button>`).join('')}</div>
+  ${done ? `<p class="${ok ? 'uok' : 'uno'}"><b>${ok ? X.esc(X.praise()) : `Bu — ${INST[Q.target].n}.`}</b> ${X.esc(INST[Q.target].fact.split('.')[0])}.</p><button class="btn tq" data-act="uQuizNext">Keyingisi →</button>` : ''}</div></div>`;
+  if (!done) later(() => signature(Q.target), 350);
+}
+
+/* ---------- tugmalar va bosish ---------- */
+export const UACT = {
+  uEcho: () => gStart(true),
+  uRhythm: () => gStart(false),
+  uReplay: () => gReplay(),
+  uQuizPlay: () => signature(Q.target),
+  uQuizAns: b => { if (Q.ans != null) return; Q.ans = b.dataset.i; if (Q.ans === Q.target) Q.score++; say(Q.ans === Q.target ? 'Toʻgʻri!' : `Bu ${INST[Q.target].n} edi.`); vQuiz(false); },
+  uQuizNext: () => { Q.round++; if (Q.round < ROUNDS) qNew(); vQuiz(false); },
+  uQuizNew: () => vQuiz(true)
+};
+
+function svgPoint(svg, e) {
+  const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+/** Pardali cholgʻu: bosilgan joy → parda raqami (0 — ochiq tor) */
+export function fretAt(x, nut, bridge, neckX) {
+  if (x < neckX) return 0;
+  const L = nut - bridge, d = Math.min(nut - x, L * 0.8);
+  return d <= 0 ? 0 : Math.max(0, Math.min(19, Math.round(-12 * Math.log2(1 - d / L))));
+}
+/** Doira: markazdan masofa (radiusga nisbatan) → zarb */
+export const drumZone = rel => (rel < 0.42 ? 'bum' : rel < 0.8 ? 'tak' : 'shiq');
+
+function onDown(e) {
+  if (!e.target.closest || !e.target.closest('.usk-stage')) return;
+  const id = U.id, x = INST[id]; if (!x) return;
+  let el, v = null;
+  if ((el = e.target.closest('[data-key]'))) v = +el.dataset.key;
+  else if ((el = e.target.closest('[data-hitkey]'))) v = el.dataset.hitkey;
+  else if ((el = e.target.closest('[data-deg]'))) { v = degreeMidi(+el.dataset.deg, x.base); flash(`[data-deg="${el.dataset.deg}"]`, 'on', 200); }
+  else if ((el = e.target.closest('[data-midi]'))) { v = +el.dataset.midi; const s = el.previousElementSibling?.previousElementSibling; if (s) { s.classList.remove('vib'); void s.getBoundingClientRect(); s.classList.add('vib'); } }
+  else if ((el = e.target.closest('[data-k]'))) v = instKeys(id)[+el.dataset.k];
+  else if ((el = e.target.closest('[data-hit]'))) v = el.dataset.hit;
+  else if ((el = e.target.closest('[data-drum]'))) { const svg = el.ownerSVGElement, p = svgPoint(svg, e), r = Math.hypot(p.x - +el.getAttribute('cx'), p.y - +el.getAttribute('cy')) / +el.getAttribute('r'); v = drumZone(r); }
+  else if ((el = e.target.closest('[data-str]'))) {
+    const svg = el.ownerSVGElement, p = svgPoint(svg, e), i = +el.dataset.str, open = svg.dataset.open.split(',').map(Number);
+    const n = fretAt(p.x, +svg.dataset.nut, +svg.dataset.bridge, +svg.dataset.neck);
+    v = x.base + open[i] + n;
+    const s = el.previousElementSibling; if (s) { s.classList.remove('vib'); void s.getBoundingClientRect(); s.classList.add('vib'); }
+  }
+  if (v == null) return;
+  e.preventDefault();
+  sound(v);
+  gInput(v);
+}
+function onKey(e) {
+  if (!location.hash.startsWith('#uskuna-') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.repeat) return;
+  const k = +e.key; if (!(k >= 1 && k <= 8)) return;
+  const x = INST[U.id]; if (!x) return;
+  const v = isMelodic(U.id) ? instKeys(U.id)[k - 1] : x.hits[k - 1]?.[0];
+  if (v == null) return;
+  sound(v); gInput(v);
+}
+export function initUsk(ctx) {
+  X = ctx;
+  document.addEventListener('pointerdown', onDown);
+  document.addEventListener('keydown', onKey);
+}

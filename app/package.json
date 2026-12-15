@@ -2,7 +2,7 @@
   "name": "musiqiy-kvest",
   "version": "1.0.0",
   "private": true,
-  "description": "Musiqiy ertaklar olamiga sayohat — maktabgacha yoshdagi bolalar uchun musiqiy kvest-oʻyin, pedagog va ota-ona kabinetlari (Supabase).",
+  "description": "Musiqiy ertaklar olamiga sayohat â€” maktabgacha yoshdagi bolalar uchun musiqiy kvest-oÊ»yin, pedagog va ota-ona kabinetlari (Supabase).",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
     "seed": "node scripts/gen-seed.mjs",
     "ai:check": "node scripts/ai-connect.mjs",
     "heroes": "node scripts/heroes.mjs",
+    "samples": "node scripts/samples.mjs",
     "ai:connect": "node scripts/ai-connect.mjs --connect",
     "server:setup": "node server/setup.mjs",
     "server:start": "node server/start.mjs",

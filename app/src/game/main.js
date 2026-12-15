@@ -9,6 +9,7 @@ import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, setHeroImages, heroFrames
 import { ac, stopAll, play, playPattern, bell, osc, pluck, flute, brass, bum, tak, clap, stomp, PLAY } from '../lib/audio.js';
 import { voice } from '../lib/voice.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
+import { vUsk, vInst, vQuiz as vUskQuiz, uskStop, UACT, initUsk } from './uskunalar.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
@@ -18,7 +19,7 @@ document.body.innerHTML = `
 <a class="skip" href="#app">Asosiy qismga oʻtish</a>
 <header class="top"><div class="wrap">
   <a class="logo" href="#xarita">${LOGO}<span>Musiqiy ertaklar<br>olamiga sayohat</span></a>
-  <nav class="nav" id="nav" aria-label="Asosiy"><a href="#xarita">Sayohat</a><a href="#ustaxona">Ustaxona</a></nav>
+  <nav class="nav" id="nav" aria-label="Asosiy"><a href="#xarita">Sayohat</a><a href="#uskunalar">Uskunalar</a><a href="#ustaxona">Ustaxona</a></nav>
   <button class="chip" data-act="voice" id="voice" hidden aria-pressed="false"></button>
   <button class="chip" data-act="who" id="who">Oʻyinchi: …</button>
 </div>${IKAT}</header>
@@ -638,6 +639,8 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
+Object.assign(ACT, UACT);
+initUsk({ app, esc, hero, voice, spk, praise: pr });
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b, e); });
 document.addEventListener('submit', e => {
   if (e.target.id === 'chatF') { e.preventDefault(); chatSend(new FormData(e.target).get('m')); return; }
@@ -662,8 +665,14 @@ function route(force) {
   const h = location.hash.slice(1) || 'xarita';
   if (h !== lastRoute) voice.stop();
   if (!h.startsWith('ustaxona')) wStop();
-  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h === 'mukofot'))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  if (!h.startsWith('uskuna')) uskStop();
+  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h === 'mukofot')) || (k === 'uskunalar' && h.startsWith('uskuna'))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (h.startsWith('bekat-')) { const id = h.slice(6); if (!R || R.st.id !== id || lastRoute !== h) startStation(id); else vStation(); }
+  else if (h.startsWith('uskuna')) {
+    R = null;
+    // xuddi shu sahifa qayta chizilsa (masalan, qahramon rasmlari yuklanganda), boshlangan oʻyin uzilmasin
+    if (lastRoute !== h || !document.querySelector('.usk')) { stopAll(); if (h === 'uskunalar-oyin') vUskQuiz(true); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(); }
+  }
   else { R = null; stopAll(); if (h === 'ustaxona') vWork(); else if (h === 'mukofot') vFinal(); else vMap(); }
   if (lastRoute !== h && !force) scrollTo(0, 0);
   lastRoute = h;
