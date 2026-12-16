@@ -3,7 +3,7 @@
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations } from '../lib/supabase.js';
 import { esc, ask, toast, page, errText, fdShort } from '../lib/util.js';
-import { CRIT, LV, starsOf } from '../lib/content.js';
+import { CRIT, LV, starsOf, MAPS, mapOf } from '../lib/content.js';
 import { icon, STAR, LOGO, IKAT, mosaic } from '../lib/art.js';
 import { coachSummary, BADGES, autoLevel } from '../lib/coach.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
@@ -21,7 +21,8 @@ async function load() {
     selectAll(o => sb.from('activity').select('student_id, station_id, task_idx, task_type, score, ms, at', o).order('id'))
   ]);
   if (k.error) throw k.error;
-  S.stations = st; S.kids = k.data || []; S.results = (r.data || []).map(mapResult);
+  // asosiy xarita — natija va murabbiy uchun; qoʻshimcha sayohatlar alohida qatorda
+  S.stations = st.filter(s => mapOf(s) === 'asosiy'); S.trips = st.filter(s => mapOf(s) !== 'asosiy'); S.kids = k.data || []; S.results = (r.data || []).map(mapResult);
   S.act = (a.data || []).reverse().map(x => ({ student: x.student_id, station: x.station_id, i: x.task_idx, type: x.task_type, score: Number(x.score), ms: x.ms, at: Date.parse(x.at) }));
 }
 
@@ -41,6 +42,11 @@ async function reload() { try { await load(); } catch (e) { toast(errText(e)); }
 const resOf = (sid, st) => S.results.find(r => r.student === sid && r.station === st);
 const best = r => r.best ?? r.score;
 
+function tripsLine(k) {
+  const T = S.trips || [];
+  const parts = MAPS.filter(m => m.id !== 'asosiy').map(m => { const L = T.filter(s => s.map === m.id); return L.length ? `${esc(m.n)}: <b>${L.filter(s => resOf(k.id, s.id)).length} / ${L.length}</b>` : ''; }).filter(Boolean);
+  return parts.length ? `<p class="mut small">Qoʻshimcha sayohatlar — ${parts.join(' · ')}</p>` : '';
+}
 function kidCard(k) {
   const L = S.stations, rs = L.map(s => resOf(k.id, s.id)), done = rs.filter(Boolean).length;
   const avg = L.length ? Math.round(rs.reduce((a, r) => a + (r ? best(r) : 0), 0) / L.length) : 0;
@@ -50,6 +56,7 @@ function kidCard(k) {
   <div class="row"><button class="btn tq sm" data-act="play" data-id="${esc(k.id)}">Uyda oʻynash</button><button class="btn ghost sm" data-act="unlink" data-id="${esc(k.id)}">Ajratish</button></div></div>
   <div class="kidgrid"><div class="mos">${mosaic(L, s => resOf(k.id, s.id), 160)}</div>
   <div class="scroll"><table class="stack"><thead><tr><th>Bekat</th><th>Yulduzlar</th><th>Eng yaxshi</th><th>Urinish</th></tr></thead><tbody>${L.map((s, i) => { const r = rs[i]; return `<tr><td>${esc(s.title)}</td><td><span class="fs">${[1, 2, 3].map(n => STAR(r && n <= starsOf(best(r)))).join('')}</span></td><td class="n">${r ? best(r) + '%' : '—'}</td><td class="n">${r ? r.tries : '—'}</td></tr>`; }).join('')}</tbody></table></div></div>
+  ${tripsLine(k)}
   <div class="card inner"><h3>Pedagog bahosi</h3>${assessed ? `<ul class="crit">${CRIT.map(([c, n]) => `<li><span>${esc(n)}</span>${k.assess?.[c] ? `<span class="lvl l${k.assess[c]}">${LV[k.assess[c]]}</span>` : '<span class="mut small">baholanmagan</span>'}</li>`).join('')}</ul>` : '<p class="mut">Pedagog hali baholamagan.</p>'}
   ${k.note ? `<h3 style="margin-top:12px">Pedagog izohi</h3><p class="pnote">${esc(k.note)}</p>` : ''}${k.assessed_at ? `<p class="mut small">${fdShort(k.assessed_at)}</p>` : ''}</div>
   ${coachBlock(k)}</section>`;

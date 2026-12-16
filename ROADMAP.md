@@ -16,6 +16,7 @@ Yangilangan: 2026-12-16
 | 6b | Realistik qahramon rasmlarini ulash mexanizmi (`public/heroes`, `npm run heroes`) | ✅ kod tayyor — rasmlar kutilmoqda |
 | 7 | «Uskunalar»: 11 ta milliy cholgʻu (chalish), «Qaysi cholgʻu?», ritm va aks-sado oʻyinlari; «Bastakor» (nota yoʻlida kuy yaratish, «Notani top»); «DJ pulti» (looplar, effektlar, bolaning oʻz kuyi) | ✅ — haqiqiy ovoz yozuvlari kutilmoqda (`public/samples/README.md`) |
 | 8 | «Oʻrganish»: pedagog mavzular tuzadi; rasm, audio, video, PDF yuklaydi (20 MB gacha); notalarni soʻz bilan yozadi (nota yoʻlida koʻrinadi, chalinadi, «Bastakor»da ochiladi); AI qiziqarli maʼlumotlar va AI izohlar (pedagog tekshirib saqlaydi); bola mavzuni qahramon bilan muhokama qiladi | ✅ |
+| 9 | 5 ta yangi sayohat (25 bekat) va 3 ta yangi oʻyin turi: «Qaysi cholgʻu?», «Kuyni takrorla», «Notani top» | ✅ |
 
 ## Keyingi bosqichlar (kelishilgan tartibda)
 
@@ -53,10 +54,13 @@ Yangilangan: 2026-12-16
 - **AI bilan chat-muhokama** mavzu boʻyicha; bola savol beradi, qahramon javob beradi.
 - **AI izohlar:** mavzu, musiqa yoki nota boʻyicha tushuntirishlar.
 
-### 9. Beshta yangi sayohat
+### 9. Beshta yangi sayohat — ✅ bajarildi
 
-- Hozirgi xaritaga oʻxshash **5 ta yangi sayohat (xarita)**. Har birida oʻz bekatlari va har xil qiziqarli oʻyinlar boʻladi.
-- Mavzularni keyin kelishamiz, masalan: maqomlar olami, xalq qoʻshiqlari, cholgʻular ustaxonasi, bayram kuylari, raqs va ritm.
+- 5 ta yangi xarita, har birida 5 tadan bekat (jami 25), oʻz qahramoni, osmoni va manzarasi bor: **Maqomlar saroyi** (Ali bobo), **Xalq qoʻshiqlari qishlogʻi** (Zumrad), **Cholgʻular vodiysi** (Usta), **Bayram kuylari** (Dehqon bobo), **Raqs va ritm oroli** (Bogʻbon).
+- Xaritalar orasida «Sayohatlar» kartochkasi orqali oʻtiladi; har birining mozaikasi, mukofoti va unvoni alohida («Maqom bilimdoni», «Ritm ustasi» va h.k.).
+- 3 ta yangi oʻyin turi: **«Qaysi cholgʻu?»** (11 ta cholgʻu ovozini rasmdan tanish), **«Kuyni takrorla»** (aks-sado: tinglab, rangli tugmalarda chalish), **«Notani top»** (nota yoʻlidagi nota nomini topish).
+- Administrator bekatlarni sayohat boʻyicha koʻradi, yangi bekatni istalgan sayohatga qoʻshadi yoki koʻchiradi, yangi oʻyin turlarini tahrirlaydi.
+- **Tadqiqot uchun:** statistika, murabbiy, ota-ona kabineti va AI hisobotlari faqat asosiy xaritani hisoblaydi; qoʻshimcha sayohatlar «Statistika»da alohida kartochkada koʻrsatiladi. Shuning uchun yangi sayohatlar pilot natijalarini buzmaydi (lekin pilot davomida ularni ochib qoʻyish-qoʻymaslikni pedagoglar bilan kelishing: ular ham bolaga qoʻshimcha mashgʻulot beradi).
 
 ### Pilot va dissertatsiya bilan bogʻliq (doimiy)
 

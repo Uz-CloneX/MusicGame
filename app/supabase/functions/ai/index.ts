@@ -176,7 +176,7 @@ Deno.serve(async (req) => {
         const { data: s } = await db.from("students").select("id,assess").eq("id", body.student).maybeSingle();
         if (!s) throw new HttpError(404, "not_found"); // RLS: begona bola koʻrinmaydi
         const [{ data: stations }, { data: res }] = await Promise.all([
-          db.from("stations").select("id,title,tasks").eq("active", true).order("ord"),
+          db.from("stations").select("id,title,tasks").eq("active", true).eq("map", "asosiy").order("ord"),
           db.from("results").select("student_id,station_id,score,best,tries,ts").eq("student_id", s.id),
         ]);
         const assess = body.assess ? cleanAssess(body.assess) : cleanAssess(s.assess);
@@ -190,7 +190,7 @@ Deno.serve(async (req) => {
         const { data: s } = await db.from("students").select("id").eq("id", body.student).maybeSingle();
         if (!s) throw new HttpError(404, "not_found"); // RLS: faqat oʻz bolasi yoki farzandi
         const [{ data: stations }, { data: res }, { data: act }] = await Promise.all([
-          db.from("stations").select("id,title,tasks").eq("active", true).order("ord"),
+          db.from("stations").select("id,title,tasks").eq("active", true).eq("map", "asosiy").order("ord"),
           db.from("results").select("student_id,station_id,score,best,tries,ts,hist,updated_at").eq("student_id", s.id),
           db.from("activity").select("station_id,task_idx,task_type,score,ms,at").eq("student_id", s.id).order("at", { ascending: false }).limit(1000),
         ]);
@@ -215,7 +215,7 @@ Deno.serve(async (req) => {
         if (body.group != null && !groups?.length) throw new HttpError(404, "not_found");
         const gids = (groups ?? []).map((g) => g.id);
         const [{ data: stations }, { data: students }, { data: res }] = await Promise.all([
-          db.from("stations").select("id,title,tasks").eq("active", true).order("ord"),
+          db.from("stations").select("id,title,tasks").eq("active", true).eq("map", "asosiy").order("ord"),
           gids.length ? db.from("students").select("id,group_id,assess").in("group_id", gids).limit(2000) : Promise.resolve({ data: [] }),
           body.group != null
             ? db.from("results").select("student_id,station_id,score,best,tries,ts,students!inner(group_id)").eq("students.group_id", body.group).limit(20000)

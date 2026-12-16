@@ -5,7 +5,7 @@
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
 import { $, esc, modal, close, ask, toast, page, errText, fdt, fdShort, p2, downloadCsv } from '../lib/util.js';
-import { SND, HER, CRIT, LV, DEF, WELCOME, starsOf, AVATARS, AV_NAME, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit } from '../lib/content.js';
+import { SND, HER, CRIT, LV, DEF, DEF_MAPS, MAPS, MAP, mapOf, INST_NAME, ECHO_INST, NOTE_NAME, WELCOME, starsOf, AVATARS, AV_NAME, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit } from '../lib/content.js';
 import { IC, icon, STAR, LOGO } from '../lib/art.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
@@ -59,8 +59,10 @@ async function load() {
 }
 async function reload() { try { await load(); } catch (e) { toast(errText(e)); } render(); }
 
-const active = () => S.stations.filter(s => s.active !== false).sort((a, b) => (a.ord || 0) - (b.ord || 0));
+// Statistika, murabbiy va tadqiqot faqat asosiy xarita bekatlarini hisoblaydi (qoʻshimcha sayohatlar alohida)
+const active = () => S.stations.filter(s => s.active !== false && mapOf(s) === 'asosiy').sort((a, b) => (a.ord || 0) - (b.ord || 0));
 const allSt = () => S.stations.slice().sort((a, b) => (a.ord || 0) - (b.ord || 0));
+const nextOrd = m => S.stations.filter(s => mapOf(s) === m).reduce((a, s) => Math.max(a, s.ord || 0), 0) + 1;
 const gname = id => S.groups.find(g => g.id === id)?.name || '—';
 const gfil = () => (S.groups.some(g => g.id === S.gf) ? S.gf : '');
 const kids = () => { const f = gfil(); return S.students.filter(s => !f || s.group_id === f); };
@@ -98,6 +100,17 @@ function hbars(rows, max = 100, unit = '%') {
 const gsel = () => `<label class="f" style="max-width:320px;margin-bottom:16px">Guruh<select id="gf"><option value="">Barcha guruhlar</option>${S.groups.map(g => `<option value="${esc(g.id)}" ${g.id === gfil() ? 'selected' : ''}>${esc(g.name)}${isAdmin() && g.profiles ? ` — ${esc(g.profiles.full_name)}` : ''}</option>`).join('')}</select></label>`;
 
 /* ---------- statistika ---------- */
+// Qoʻshimcha sayohatlar: tadqiqot koʻrsatkichlariga kirmaydi, alohida koʻrsatiladi
+function tripsStat(K) {
+  const ids = new Set(K.map(s => s.id));
+  const rows = MAPS.filter(m => m.id !== 'asosiy').map(m => {
+    const L = S.stations.filter(s => s.active !== false && mapOf(s) === m.id); if (!L.length) return null;
+    const sid = new Set(L.map(s => s.id)), RS = S.results.filter(r => ids.has(r.student) && sid.has(r.station));
+    const pl = new Set(RS.map(r => r.student)), full = [...pl].filter(k => L.every(s => RS.some(r => r.student === k && r.station === s.id))).length;
+    return { l: m.n, v: RS.length ? Math.round(RS.reduce((a, r) => a + best(r), 0) / RS.length) : 0, sub: `${pl.size} bola oʻynagan · ${full} tugatgan · ${L.length} bekat` };
+  }).filter(Boolean);
+  return rows.length ? `<div class="card" style="margin-top:16px"><h3>Qoʻshimcha sayohatlar</h3><p class="mut small">Har sayohatdagi eng yaxshi natijalarning oʻrtachasi. Bu natijalar tadqiqot koʻrsatkichlariga (asosiy xarita) kirmaydi.</p>${hbars(rows)}</div>` : '';
+}
 function aStat() {
   const L = active(), K = kids(), RS = resFor(K), played = K.filter(s => RS.some(r => r.student === s.id)), full = K.filter(s => L.every(x => resOf(s.id, x.id))).length;
   const tries = RS.reduce((a, r) => a + (r.tries || 1), 0), avg = played.length ? Math.round(played.reduce((a, s) => a + avgOf(s.id), 0) / played.length) : 0;
@@ -120,6 +133,7 @@ function aStat() {
   <div class="card"><h3>Faollik: soʻnggi 14 kun</h3><p class="mut small">Kunlik bekat oʻtishlar soni</p><div class="cols">${days.map(x => `<div title="${p2(x.d.getDate())}.${p2(x.d.getMonth() + 1)}: ${x.n} ta"><em>${x.n || ''}</em><i style="height:${x.n / dm * 100}%"></i></div>`).join('')}</div><div class="cl">${days.map((x, i) => `<span>${i % 2 ? '' : p2(x.d.getDate())}</span>`).join('')}</div></div>
   <div class="card"><h3>Yulduzlar taqsimoti</h3><p class="mut small">90%+ — 3, 60%+ — 2, qolgani — 1 yulduz</p>${hbars(st, Math.max(1, ...st.map(x => x.v)), ' ta')}</div></div>
   <div class="card" style="margin-top:16px"><h3>Guruhlar kesimida</h3><div class="scroll"><table class="stack"><thead><tr><th>Guruh</th><th>Bolalar</th><th>Oʻynagan</th><th>Tugatgan</th><th>Oʻrtacha natija</th></tr></thead><tbody>${G.map(x => `<tr><td><b>${esc(x.g)}</b></td><td class="n">${x.n}</td><td class="n">${x.pl}</td><td class="n">${x.full}</td><td class="n">${x.avg}%</td></tr>`).join('') || '<tr><td colspan="5" class="mut">Guruhlar yoʻq</td></tr>'}</tbody></table></div></div>
+  ${tripsStat(K)}
   <div class="card" style="margin-top:16px"><h3>Etnomadaniy rivojlanish mezonlari (pedagog bahosi)</h3><div class="scroll"><table class="stack"><thead><tr><th>Mezon</th><th>Boshlangʻich</th><th>Oʻrta</th><th>Yuqori</th><th>Yuqori ulushi</th></tr></thead><tbody>${CRIT.map(([k, n]) => { const c = [1, 2, 3].map(v => asd.filter(s => +s.assess?.[k] === v).length), t = c[0] + c[1] + c[2]; return `<tr><td>${n}</td><td class="n">${c[0]}</td><td class="n">${c[1]}</td><td class="n">${c[2]}</td><td class="n">${t ? Math.round(c[2] / t * 100) + '%' : '—'}</td></tr>`; }).join('')}</tbody></table></div><p class="mut small">Baholash «Baholash» boʻlimida qoʻyiladi. Bu jadval tadqiqotning aniqlovchi va nazorat bosqichlari natijalarini solishtirish uchun qulay.</p></div>`;
 }
 
@@ -484,11 +498,19 @@ function aUsers() {
 
 /* ---------- administrator: bekatlar ---------- */
 function aStations() {
-  const L = allSt();
-  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="mut">Bekatlarni qoʻshing, tartibini oʻzgartiring, yashiring yoki tahrirlang. Oʻyinda faqat «faol» bekatlar koʻrinadi.</p><div class="row">${aiEnabled ? '<button class="btn ai-b" data-act="stAiOpen">✨ AI bilan bekat yaratish</button>' : ''}<button class="btn tq" data-act="stNew">+ Yangi bekat</button></div></div>
-  <div class="sl">${L.map((s, i, a) => `<div class="si ${s.active === false ? 'off' : ''}"><span class="dot" style="--c:${esc(s.color)}">${icon(IC[s.icon] ? s.icon : 'nota', '')}</span><div class="grow"><b>${i + 1}. ${esc(s.title)}</b><div class="mut small">${(s.tasks || []).length} ta topshiriq · ${esc(HER[s.hero]?.n || '')} ${s.active === false ? '· yashirin' : ''}</div></div>
+  const all = allSt();
+  const head = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="mut">Bekatlarni qoʻshing, tartibini oʻzgartiring, yashiring yoki tahrirlang. Oʻyinda faqat «faol» bekatlar koʻrinadi. Har bir sayohat — alohida xarita; tadqiqot statistikasi faqat «${esc(MAP.asosiy.n)}» bekatlarini hisoblaydi.</p><div class="row">${aiEnabled ? '<button class="btn ai-b" data-act="stAiOpen">✨ AI bilan bekat yaratish</button>' : ''}</div></div>`;
+  if (!all.length) return head + '<p class="note">Bekatlar yoʻq. «Sozlamalar» boʻlimida namunaviy bekatlarni tiklang.</p>';
+  return head + MAPS.map(m => {
+    const L = all.filter(s => mapOf(s) === m.id);
+    return `<section class="card stmap" style="margin-bottom:16px;border-top:6px solid ${esc(m.color)}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(m.n)} <span class="mut small">· ${L.length} bekat · ${esc(HER[m.hero]?.n || '')}</span></h3><button class="btn tq sm" data-act="stNew" data-m="${m.id}">+ Yangi bekat</button></div>
+  <div class="sl" style="margin-top:10px">${stList(L) || '<p class="mut">Bu sayohatda hali bekat yoʻq.</p>'}</div></section>`;
+  }).join('');
+}
+function stList(L) {
+  return L.map((s, i, a) => `<div class="si ${s.active === false ? 'off' : ''}"><span class="dot" style="--c:${esc(s.color)}">${icon(IC[s.icon] ? s.icon : 'nota', '')}</span><div class="grow"><b>${i + 1}. ${esc(s.title)}</b><div class="mut small">${(s.tasks || []).length} ta topshiriq · ${esc(HER[s.hero]?.n || '')} ${s.active === false ? '· yashirin' : ''}</div></div>
   <button class="btn ghost sm" data-act="stMove" data-id="${esc(s.id)}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Yuqoriga">↑</button><button class="btn ghost sm" data-act="stMove" data-id="${esc(s.id)}" data-d="1" ${i < a.length - 1 ? '' : 'disabled'} aria-label="Pastga">↓</button>
-  <button class="btn ghost sm" data-act="stToggle" data-id="${esc(s.id)}">${s.active === false ? 'Faollashtirish' : 'Yashirish'}</button><button class="btn sm" data-act="stEdit" data-id="${esc(s.id)}">Tahrirlash</button><button class="btn pom sm" data-act="stDel" data-id="${esc(s.id)}">Oʻchirish</button></div>`).join('') || '<p class="note">Bekatlar yoʻq. «Sozlamalar» boʻlimida namunaviy bekatlarni tiklang.</p>'}</div>`;
+  <button class="btn ghost sm" data-act="stToggle" data-id="${esc(s.id)}">${s.active === false ? 'Faollashtirish' : 'Yashirish'}</button><button class="btn sm" data-act="stEdit" data-id="${esc(s.id)}">Tahrirlash</button><button class="btn pom sm" data-act="stDel" data-id="${esc(s.id)}">Oʻchirish</button></div>`).join('');
 }
 const opt = (obj, v) => Object.entries(obj).map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
 const TT = TYPES;
@@ -496,7 +518,7 @@ const INSTR_N = Object.fromEntries(INSTR.map(k => [k, SND[k]]));
 function vEditor() {
   const e = E;
   let h = `${e._ai ? `<p class="note">AI yaratgan qoralama. Matn va javoblarni tekshiring, kerak boʻlsa tuzating. Saqlangach bekat <b>yashirin</b> boʻladi — «Bekatlar» roʻyxatida «Faollashtirish»ni bossangiz, bolalarga koʻrinadi.</p>` : ''}<div class="card"><div class="row" style="justify-content:space-between"><span class="mut">Oʻzgarishlar «Saqlash» bosilgach oʻyinda koʻrinadi</span><div class="row"><button class="btn ghost sm" data-act="edCancel">Bekor qilish</button><button class="btn tq sm" data-act="edSave">Saqlash</button></div></div>
-  <div class="fgrid" style="margin-top:14px"><label class="f">Bekat nomi<input type="text" data-k="title" maxlength="80" value="${esc(e.title)}"></label><label class="f">Qahramon<select data-k="hero">${opt(Object.fromEntries(Object.entries(HER).map(([k, v]) => [k, v.n])), e.hero)}</select></label>
+  <div class="fgrid" style="margin-top:14px"><label class="f">Bekat nomi<input type="text" data-k="title" maxlength="80" value="${esc(e.title)}"></label><label class="f">Sayohat (xarita)<select data-k="map">${opt(Object.fromEntries(MAPS.map(m => [m.id, m.n])), mapOf(e))}</select></label><label class="f">Qahramon<select data-k="hero">${opt(Object.fromEntries(Object.entries(HER).map(([k, v]) => [k, v.n])), e.hero)}</select></label>
   <label class="f">Belgi<select data-k="icon">${opt(Object.fromEntries(Object.keys(IC).map(k => [k, SND[k] || { nota: 'Nota', tarvuz: 'Tarvuz', sandiq: 'Sandiq' }[k] || k])), e.icon)}</select></label><label class="f">Rang<input type="color" data-k="color" value="${esc(e.color)}" style="min-height:44px;width:100%"></label></div>
   <label class="f" style="margin-top:12px">Qahramon soʻzlari (har qator — alohida pufakcha)<textarea data-k="speech" data-lines="1">${esc((e.speech || []).join('\n'))}</textarea></label>
   <h3 style="margin-top:18px">Topshiriqlar</h3>`;
@@ -508,12 +530,22 @@ function vEditor() {
     else if (t.type === 'match') h += `<fieldset class="f"><legend>Juft kartochkalar (2–6 ta cholgʻu)</legend><div class="row">${INSTR.map(k => `<label class="ck"><input type="checkbox" data-act2="instr" data-i="${i}" value="${k}" ${(t.items || []).includes(k) ? 'checked' : ''}>${esc(SND[k])}</label>`).join('')}</div></fieldset>`;
     else if (t.type === 'seq') h += `<div class="fgrid">${[0, 1, 2, 3, 4].map(j => `<label class="f">${j + 1}-tovush<select data-k="tasks.${i}.items.${j}"><option value="">—</option>${opt(INSTR_N, (t.items || [])[j])}</select></label>`).join('')}</div><p class="mut small">Cholgʻular shu tartibda chaladi (2–5 ta, takrorlanmasin).</p>`;
     else if (t.type === 'tf') h += `<div class="fgrid"><label class="f">Javob<select data-k="tasks.${i}.a" data-bool="1"><option value="1" ${t.a ? 'selected' : ''}>Gap toʻgʻri</option><option value="0" ${t.a ? '' : 'selected'}>Gap notoʻgʻri</option></select></label><label class="f">Tovush (ixtiyoriy)<select data-k="tasks.${i}.s"><option value="">— tovushsiz —</option>${opt(SND, t.s)}</select></label></div>`;
+    else if (t.type === 'inst') h += `<label class="f">Qaysi cholgʻu chalinadi (toʻgʻri javob)<select data-k="tasks.${i}.s">${opt(INST_NAME, t.s)}</select></label><fieldset class="f"><legend>Javob variantlari (2–4 ta; toʻgʻri javob oʻzi qoʻshiladi)</legend><div class="row">${Object.keys(INST_NAME).map(k => `<label class="ck"><input type="checkbox" data-act2="iopt" data-i="${i}" value="${k}" ${(t.opts || []).includes(k) ? 'checked' : ''}>${esc(INST_NAME[k])}</label>`).join('')}</div></fieldset>`;
+    else if (t.type === 'echo') h += `<div class="fgrid"><label class="f">Cholgʻu<select data-k="tasks.${i}.inst">${opt(Object.fromEntries(ECHO_INST.map(k => [k, INST_NAME[k]])), t.inst)}</select></label><label class="f">Kuy notalari (2–6 ta, boʻsh joy bilan)<input type="text" data-k="tasks.${i}.notes" data-deg="6" value="${esc(degText(t.notes))}" placeholder="Do Re Mi"></label></div><p class="mut small">Notalar: ${NOTE_NAME.join(', ')} (yuqori Do — «Do2»).</p>`;
+    else if (t.type === 'note') h += `<label class="f">Topiladigan notalar (1–5 ta, boʻsh joy bilan)<input type="text" data-k="tasks.${i}.notes" data-deg="5" value="${esc(degText(t.notes))}" placeholder="Do Mi Sol"></label><p class="mut small">Bola har bir notani nota yoʻlida koʻradi va nomini tanlaydi. Notalar: ${NOTE_NAME.join(', ')} (yuqori Do — «Do2»).</p>`;
     else h += `<label class="f">Naqsh (q — qisqa qarsak, Q — uzun qarsak, d — qisqa depsinish, D — uzun depsinish; boʻsh joy bilan)<input type="text" data-k="tasks.${i}.p" value="${esc(t.p)}"></label>`;
     h += '</div>';
   });
   return h + `<div class="row" style="margin-top:14px">${Object.entries(TYPES).map(([k, n]) => `<button class="btn ghost sm" data-act="edAdd" data-t="${k}">+ ${esc(n)}</button>`).join('')}${aiEnabled ? '<button class="btn ai-b sm" data-act="genOpen">✨ AI bilan topshiriq yaratish</button>' : ''}</div></div>`;
 }
+// Nota nomlari ↔ pogʻonalar (0 — Do … 7 — yuqori Do)
+const DEG_OF = { do: 0, re: 1, mi: 2, fa: 3, sol: 4, lya: 5, la: 5, si: 6, do2: 7, 'do²': 7 };
+const degText = a => (a || []).map(d => NOTE_NAME[d] ?? '').filter(Boolean).join(' ').replace(/²/g, '2');
+const parseDeg = (s, max) => String(s || '').toLowerCase().split(/[\s,;–—-]+/).map(w => DEG_OF[w]).filter(d => d != null).slice(0, max);
 function taskSummary(t) {
+  if (t.type === 'inst') return `${t.q} — ✓ ${INST_NAME[t.s]} (${t.opts.map(k => INST_NAME[k]).join(' / ')})`;
+  if (t.type === 'echo') return `${t.q} — ${INST_NAME[t.inst]}: ${t.notes.map(d => NOTE_NAME[d]).join(' – ')}`;
+  if (t.type === 'note') return `${t.q} — ${t.notes.map(d => NOTE_NAME[d]).join(', ')}`;
   if (t.type === 'match') return `${t.q} — juftlar: ${t.items.map(k => SND[k]).join(', ')}`;
   if (t.type === 'seq') return `${t.q} — tartib: ${t.items.map(k => SND[k]).join(' → ')}`;
   if (t.type === 'tf') return `${t.q} — ${t.a ? '✓ toʻgʻri' : '✗ notoʻgʻri'}${t.s ? ` (tovush: ${SND[t.s]})` : ''}`;
@@ -521,14 +553,14 @@ function taskSummary(t) {
   if (t.type === 'sort') return `${t.q} — ${t.items.map(i => (i.ok ? '✓ ' : '') + i.l).join(', ')}`;
   return `${t.q} — ${toks(t.p).map(k => RTOK[k][2]).join(', ')}`;
 }
-const stRow = s => ({ id: s.id, ord: s.ord || 0, title: s.title, hero: s.hero, icon: s.icon, color: s.color, active: s.active !== false, speech: s.speech || [], tasks: s.tasks || [], updated_at: new Date().toISOString() });
+const stRow = s => ({ id: s.id, map: mapOf(s), ord: s.ord || 0, title: s.title, hero: s.hero, icon: s.icon, color: s.color, active: s.active !== false, speech: s.speech || [], tasks: s.tasks || [], updated_at: new Date().toISOString() });
 async function saveStation(s) { const { error } = await sb.from('stations').upsert(stRow(s)); if (error) { toast(errText(error)); return false; } return true; }
 
 function aSettings() {
   const c = S.set || {};
   return `<form class="card" id="setF" style="display:grid;gap:14px;max-width:720px"><label class="ck" style="white-space:normal"><input type="checkbox" name="lock" ${c.lock ? 'checked' : ''}> Bekatlar faqat tartib bilan ochilsin (oldingisini oʻtmaguncha keyingisi yopiq)</label>
   <label class="f">Xaritadagi Azizaning salomi<textarea name="welcome" maxlength="500">${esc(c.welcome || WELCOME)}</textarea></label><div><button class="btn tq">Saqlash</button></div></form>
-  <div class="card" style="margin-top:16px;max-width:720px;display:grid;gap:10px"><h3>Namunaviy bekatlar</h3><p class="mut">5 ta namunaviy bekatni qayta yuklash mumkin. Shu nomdagi bekatlar namunaviy holatiga qaytadi, boshqa bekatlarga tegilmaydi.</p><div><button class="btn ghost" data-act="seed">Namunaviy bekatlarni tiklash</button></div></div>
+  <div class="card" style="margin-top:16px;max-width:720px;display:grid;gap:10px"><h3>Namunaviy bekatlar</h3><p class="mut">Asosiy xaritaning ${DEF.length} ta va qoʻshimcha sayohatlarning ${DEF_MAPS.length} ta namunaviy bekatini qayta yuklash mumkin. Shu nomdagi bekatlar namunaviy holatiga qaytadi, boshqa bekatlarga tegilmaydi.</p><div><button class="btn ghost" data-act="seed">Namunaviy bekatlarni tiklash</button></div></div>
   ${backupCard()}`;
 }
 // Zaxira nusxa: bulutdagi barcha maʼlumot (RLS administratorga koʻrsatgani) bitta JSON faylga.
@@ -766,7 +798,7 @@ const ACT = {
     if (b.dataset.s === 'blocked' && !await ask(`${u.full_name} bloklansinmi? U hech qanday maʼlumotni koʻra olmaydi.`, 'Ha, bloklash')) return;
     const { error } = await sb.rpc('admin_set_user', { target: u.id, new_status: b.dataset.s }); if (error) return toast(errText(error)); reload();
   },
-  stNew: () => { E = { _new: true, id: newId(), ord: allSt().reduce((m, s) => Math.max(m, s.ord || 0), 0) + 1, title: 'Yangi bekat', hero: 'aziza', icon: 'nota', color: '#e94f8a', active: true, speech: ['Salom, bolajonlar!'], tasks: [] }; render(); },
+  stNew: b => { const m = MAP[b.dataset.m] ? b.dataset.m : 'asosiy'; E = { _new: true, id: newId(), map: m, ord: nextOrd(m), title: 'Yangi bekat', hero: MAP[m].hero, icon: 'nota', color: MAP[m].color, active: true, speech: ['Salom, bolajonlar!'], tasks: [] }; render(); },
   stEdit: b => { const s = S.stations.find(x => x.id === b.dataset.id); if (s) { E = JSON.parse(JSON.stringify(s)); render(); } },
   stToggle: async b => { const s = S.stations.find(x => x.id === b.dataset.id); if (s && await saveStation({ ...s, active: s.active === false })) reload(); },
   stDel: async b => {
@@ -775,7 +807,8 @@ const ACT = {
     const { error } = await sb.from('stations').delete().eq('id', s.id); if (error) return toast(errText(error)); reload();
   },
   stMove: async b => {
-    const L = allSt(), i = L.findIndex(x => x.id === b.dataset.id), j = i + +b.dataset.d; if (j < 0 || j >= L.length) return;
+    const s0 = S.stations.find(x => x.id === b.dataset.id); if (!s0) return;
+    const L = allSt().filter(x => mapOf(x) === mapOf(s0)), i = L.findIndex(x => x.id === s0.id), j = i + +b.dataset.d; if (j < 0 || j >= L.length) return;
     [L[i], L[j]] = [L[j], L[i]];
     const { error } = await sb.from('stations').upsert(L.map((s, k) => stRow({ ...s, ord: k + 1 }))); if (error) return toast(errText(error)); reload();
   },
@@ -784,6 +817,9 @@ const ACT = {
     const tasks = (E.tasks || []).map(t => cleanTask(t, t.type)), bad = tasks.findIndex(t => !t);
     if (bad >= 0) return toast(`${bad + 1}-topshiriq toʻliq emas: matn, kamida 2 ta variant/rasm va toʻgʻri javob boʻlishi kerak.`);
     if (!String(E.title || '').trim()) return toast('Bekat nomini yozing.');
+    // boshqa sayohatga koʻchirilgan bekat oʻsha xaritaning oxiriga qoʻyiladi
+    const orig = S.stations.find(x => x.id === E.id);
+    if (orig && mapOf(orig) !== mapOf(E)) E.ord = nextOrd(mapOf(E));
     if (await saveStation({ ...E, title: E.title.trim(), speech: (E.speech || []).filter(Boolean), tasks })) { E = null; S.tab = 'bekatlar'; history.replaceState(null, '', '#bekatlar'); reload(); }
   },
   edAdd: b => {
@@ -793,7 +829,10 @@ const ACT = {
       rhythm: { type: 'rhythm', q: 'Ritmni takrorla', p: 'q q Q' },
       match: { type: 'match', q: 'Ovozi bir xil kartochkalarni top', items: ['dutor', 'doira', 'nay'] },
       seq: { type: 'seq', q: 'Cholgʻular qaysi tartibda chaldi?', items: ['doira', 'nay', 'dutor'] },
-      tf: { type: 'tf', q: 'Doira — zarbli cholgʻu.', a: true, s: 'doira' }
+      tf: { type: 'tf', q: 'Doira — zarbli cholgʻu.', a: true, s: 'doira' },
+      inst: { type: 'inst', q: 'Qaysi cholgʻu chalyapti?', s: 'rubob', opts: ['dutor', 'rubob', 'nay'] },
+      echo: { type: 'echo', q: 'Kuyni tinglang va takrorlang', inst: 'dutor', notes: [0, 2, 4] },
+      note: { type: 'note', q: 'Bu qaysi nota?', notes: [0, 2, 4] }
     };
     if (NEW[b.dataset.t]) E.tasks.push(JSON.parse(JSON.stringify(NEW[b.dataset.t]))); render();
   },
@@ -810,7 +849,7 @@ const ACT = {
       const types = [...document.querySelectorAll('.sType:checked')].map(x => x.value);
       const { station } = await callAI('station', { topic: $('#sTopic').value.trim(), n: +$('#sN').value || 5, types });
       if (!station) throw { code: 'invalid_json' };
-      E = { ...station, _new: true, _ai: true, id: newId(), ord: allSt().reduce((m, s) => Math.max(m, s.ord || 0), 0) + 1, active: false };
+      E = { ...station, _new: true, _ai: true, id: newId(), map: 'asosiy', ord: nextOrd('asosiy'), active: false };
       close(); S.tab = 'bekatlar'; render();
     } catch (e) { if (out.isConnected) out.innerHTML = `<p class="note">${esc(aiMsg(e))}</p>`; } finally { b.disabled = false; }
   },
@@ -851,8 +890,8 @@ const ACT = {
   },
   genAdd: () => { if (!E) return; document.querySelectorAll('[data-g]').forEach(x => { if (x.checked && GEN[+x.dataset.g]) E.tasks.push(GEN[+x.dataset.g]); }); GEN = []; close(); render(); },
   seed: async () => {
-    if (!await ask('Namunaviy 5 ta bekat qayta yuklansinmi? Shu nomdagi bekatlardagi oʻzgarishlar yoʻqoladi.', 'Ha, yuklash')) return;
-    const { error } = await sb.from('stations').upsert(DEF.map(stRow)); if (error) return toast(errText(error)); toast('Namunaviy bekatlar tiklandi.'); reload();
+    if (!await ask(`Namunaviy ${DEF.length + DEF_MAPS.length} ta bekat (asosiy xarita va ${MAPS.length - 1} ta sayohat) qayta yuklansinmi? Shu nomdagi bekatlardagi oʻzgarishlar yoʻqoladi.`, 'Ha, yuklash')) return;
+    const { error } = await sb.from('stations').upsert([...DEF, ...DEF_MAPS].map(stRow)); if (error) return toast(errText(error)); toast('Namunaviy bekatlar tiklandi.'); reload();
   }
 };
 Object.assign(ACT, LACT);
@@ -864,6 +903,7 @@ document.addEventListener('input', e => {
   if (x.dataset.lines) v = v.split('\n').map(s => s.trim()).filter((s, i, a) => s || i < a.length - 1);
   if (x.dataset.num) v = Math.max(0, (+v || 1) - 1);
   if (x.dataset.bool) v = v === '1';
+  if (x.dataset.deg) v = parseDeg(v, +x.dataset.deg);
   setPath(E, x.dataset.k, v);
 });
 document.addEventListener('change', async e => {
@@ -880,6 +920,11 @@ document.addEventListener('change', async e => {
   if (E && x.dataset.act2 === 'instr') {
     const t = E.tasks[+x.dataset.i]; if (!t) return;
     t.items = INSTR.filter(k => (k === x.value ? x.checked : (t.items || []).includes(k)));
+    return;
+  }
+  if (E && x.dataset.act2 === 'iopt') {
+    const t = E.tasks[+x.dataset.i]; if (!t) return;
+    t.opts = Object.keys(INST_NAME).filter(k => (k === x.value ? x.checked : (t.opts || []).includes(k)));
     return;
   }
   if (E && x.dataset.lines) setPath(E, x.dataset.k, x.value.split('\n').map(s => s.trim()).filter(Boolean));

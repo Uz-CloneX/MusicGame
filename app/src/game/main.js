@@ -4,7 +4,8 @@
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
-import { SND, HER, RTOK, toks, DEF, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
+import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
+import { initTasks2, prepTask, autoSound, answerOf, vInstQ, vEcho, vNoteQ, T2ACT } from './tasks2.js';
 import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, setHeroImages, heroFrames, mosaic, LOGO, IKAT } from '../lib/art.js';
 import { ac, stopAll, play, playPattern, bell, osc, pluck, flute, brass, bum, tak, clap, stomp, PLAY } from '../lib/audio.js';
 import { voice } from '../lib/voice.js';
@@ -33,7 +34,7 @@ const app = $('#app');
 
 /* ---------- holat ---------- */
 const S = {
-  stations: DEF.slice(), set: {}, ready: false,
+  stations: [...DEF, ...DEF_MAPS], set: {}, ready: false,
   mode: 'none',          // none | child | adult
   profile: null,         // katta foydalanuvchi profili
   kids: [],              // katta oʻynata oladigan bolalar
@@ -44,7 +45,10 @@ const S = {
 };
 try { S.local = JSON.parse(localStorage.getItem('mq-guest') || '{}'); } catch { /* */ }
 const isKid = () => S.player && S.player !== 'guest';
-const stations = () => S.stations.filter(s => s.active !== false).sort((a, b) => (a.ord || 0) - (b.ord || 0));
+// Har bir sayohat (xarita) oʻz bekatlariga ega; tadqiqot va murabbiy faqat asosiy xaritani hisoblaydi
+const stations = (m = 'asosiy') => S.stations.filter(s => s.active !== false && mapOf(s) === m).sort((a, b) => (a.ord || 0) - (b.ord || 0));
+const mapHash = m => (m === 'asosiy' ? 'xarita' : 'xarita-' + m);
+const finHash = m => (m === 'asosiy' ? 'mukofot' : 'mukofot-' + m);
 const resOf = sid => (isKid() ? S.results[sid] : S.player === 'guest' ? S.local[sid] : null);
 const pname = () => (!S.player ? 'tanlanmagan' : S.player === 'guest' ? 'Mehmon' : S.player.name);
 const pr = () => PRAISE[(Math.random() * PRAISE.length) | 0];
@@ -146,18 +150,41 @@ function curve(p) {
 }
 function isLocked(i, L) { if (!S.set.lock) return false; const n = L.findIndex(s => !resOf(s.id)); return n >= 0 && i > n; }
 
-function vMap() {
-  const L = stations(), mob = innerWidth < 600, P = pts(L.length, mob);
-  const nextI = L.findIndex(s => !resOf(s.id)), done = L.filter(s => resOf(s.id)).length, welcome = S.set.welcome || WELCOME;
+// Har bir sayohatning manzarasi (oʻng tomondagi bino yoki tabiat)
+const LAND = {
+  saroy: '<rect x="40" y="60" width="160" height="60" fill="#e9d3a6"/><path d="M100 60a20 26 0 0 1 40 0z" fill="#2f5fb3"/><rect x="20" y="30" width="16" height="90" fill="#e9d3a6"/><rect x="204" y="30" width="16" height="90" fill="#e9d3a6"/><path d="M16 30h24l-12-12zM200 30h24l-12-12z" fill="#0f8b8d"/><path d="M104 120v-36a16 16 0 0 1 32 0v36z" fill="#2f5fb3"/>',
+  gumbaz: '<rect x="60" y="62" width="150" height="58" fill="#f1e2c4"/><path d="M80 62a55 50 0 0 1 110 0z" fill="#3b6fd1"/><path d="M135 12v6" stroke="#f2b21c" stroke-width="3"/><circle cx="135" cy="10" r="4" fill="#f2b21c"/><rect x="30" y="24" width="18" height="96" fill="#e7cf9f"/><rect x="222" y="24" width="18" height="96" fill="#e7cf9f"/><path d="M27 24a12 12 0 0 1 24 0zM219 24a12 12 0 0 1 24 0z" fill="#0f8b8d"/><path d="M118 120V92a17 17 0 0 1 34 0v28z" fill="#7b3fa0"/><path d="M60 74h150" stroke="#2f5fb3" stroke-width="4" stroke-dasharray="6 4"/>',
+  qishloq: '<rect x="30" y="76" width="70" height="44" fill="#e9c999"/><path d="M24 78h82l-6-10H30z" fill="#b5651d"/><rect x="56" y="94" width="16" height="26" fill="#8a4b20"/><rect x="130" y="68" width="90" height="52" fill="#f1d8ae"/><path d="M124 70h102l-8-12H132z" fill="#a0522d"/><rect x="146" y="84" width="16" height="14" fill="#7fc4e8"/><rect x="186" y="84" width="16" height="14" fill="#7fc4e8"/><rect x="246" y="70" width="8" height="50" fill="#8a4b20"/><circle cx="250" cy="58" r="26" fill="#3a9d4a"/><circle cx="240" cy="54" r="4" fill="#d7263d"/><circle cx="260" cy="64" r="4" fill="#d7263d"/>',
+  tog: '<path d="M0 120L70 30l70 90z" fill="#a1764b"/><path d="M52 53l18-23 18 23-9 6-9-6-9 6z" fill="#fff"/><path d="M110 120l80-100 80 100z" fill="#8a5c33"/><path d="M170 45l20-25 20 25-10 6-10-6-10 6z" fill="#fff"/><path d="M200 120l50-58 50 58z" fill="#b8875a"/>',
+  bayroq: '<path d="M30 120V14M270 120V14" stroke="#8a4b20" stroke-width="5"/><path d="M30 20Q150 60 270 20" fill="none" stroke="#5a3410" stroke-width="2"/><path d="M50 27l10 22 10-18zM90 38l10 22 10-19zM130 43l10 22 10-22zM170 43l10 22 10-22zM210 37l10 22 10-21zM244 28l8 20 10-22z" fill="#d7263d"/><path d="M70 31l10 22 10-20zM110 41l10 22 10-21zM150 44l10 22 10-22zM190 41l10 22 10-21zM228 33l8 21 10-21z" fill="#f2b21c"/><circle cx="100" cy="90" r="14" fill="#2f5fb3"/><circle cx="130" cy="80" r="14" fill="#3a9d4a"/><circle cx="160" cy="92" r="14" fill="#e94f8a"/><path d="M100 104v16M130 94v26M160 106v14" stroke="#5a3410"/>',
+  orol: '<path d="M10 120q60-40 140-20t140 0v20z" fill="#f2d58a"/><path d="M200 120q-6-46 14-88" stroke="#8a4b20" stroke-width="8" fill="none"/><path d="M214 32q-34-4-52 18q30-6 52-18zM214 32q34-4 52 18q-30-6-52-18zM214 32q-18-26-44-22q24 6 44 22zM214 32q14-28 42-26q-24 8-42 26z" fill="#3a9d4a"/><circle cx="210" cy="40" r="5" fill="#8a4b20"/><circle cx="220" cy="42" r="5" fill="#8a4b20"/><path d="M30 108q10-8 20 0t20 0t20 0" fill="none" stroke="#fff" stroke-width="3"/>'
+};
+const curMap = h => { const m = h.replace(/^(xarita|mukofot)-?/, ''); return MAP[m] && stations(m).length ? m : 'asosiy'; };
+// Barcha sayohatlar: qaysi birida qancha bekat oʻtilgan
+function tripsCard(cur) {
+  const list = MAPS.map(m => ({ m, L: stations(m.id) })).filter(x => x.L.length);
+  if (list.length < 2) return '';
+  return `<section class="card trips" aria-label="Sayohatlar"><h2>Sayohatlar</h2><div class="tripl">${list.map(({ m, L }) => {
+    const d = L.filter(s => resOf(s.id)).length, on = m.id === cur;
+    return `<a class="trip ${on ? 'on' : ''}" href="#${mapHash(m.id)}" style="--c:${esc(m.color)}" ${on ? 'aria-current="page"' : ''}><span class="mini-hero">${hero(m.hero)}</span><span class="tn"><b>${esc(m.n)}</b><small>${d} / ${L.length} bekat${d === L.length ? ' ✓' : ''}</small><span class="goal" aria-hidden="true"><i style="width:${d / L.length * 100}%"></i></span></span></a>`;
+  }).join('')}</div></section>`;
+}
+function vMap(m = 'asosiy') {
+  const M = MAP[m] || MAP.asosiy, main = m === 'asosiy';
+  const L = stations(m), mob = innerWidth < 600, P = pts(L.length, mob);
+  const nextI = L.findIndex(s => !resOf(s.id)), done = L.filter(s => resOf(s.id)).length, welcome = main ? S.set.welcome || WELCOME : M.w || '';
+  const sky = M.sky ? `--sky1:light-dark(${M.sky[0]},#1b3560);--sky2:light-dark(${M.sky[1]},#2c4a7a);--hill:light-dark(${M.hill[0]},#2f6b3e);--hill2:light-dark(${M.hill[1]},#24563a);` : '';
   const meds = L.map((s, i) => {
     const r = resOf(s.id), st = r ? starsOf(r.best ?? r.score) : 0, lk = isLocked(i, L);
     return `<button ${lk ? 'disabled aria-disabled="true"' : ''} class="stn ${r ? 'done' : ''} ${lk ? 'lock' : ''} ${i === nextI ? 'next' : ''}" style="left:${P[i][0]}%;top:${P[i][1]}%;--c:${esc(s.color)}" data-act="go" data-h="bekat-${esc(s.id)}" aria-label="${i + 1}-bekat: ${esc(s.title)}${r ? `, ${st} yulduz` : ''}${lk ? ', yopiq' : ''}"><span class="med"><span class="num">${i + 1}</span>${icon(IC[s.icon] ? s.icon : 'nota', '')}${r ? `<span class="stars">${[1, 2, 3].map(k => STAR(k <= st)).join('')}</span>` : ''}</span><span class="lab">${esc(s.title)}</span></button>`;
   }).join('');
-  app.innerHTML = `<div class="wrap"><div class="hero"><div><h1>Musiqiy ertaklar olamiga sayohat</h1><p class="mut">Bekatlarni birma-bir oʻting, topshiriqlarni bajaring va sehrli konvertlarni yigʻing. Har bir konvertda mozaikaning bir boʻlagi bor!</p></div><div class="row">${done === L.length && L.length ? '<button class="btn pom" data-act="go" data-h="mukofot">Mukofotni koʻrish</button>' : ''}<button class="btn tq" data-act="go" data-h="${nextI < 0 ? 'mukofot' : 'bekat-' + esc(L[nextI]?.id || '')}">${done ? 'Davom etish' : 'Sayohatni boshlash'}</button></div></div>
-  <div class="map" style="${mob ? `height:${L.length * 150 + 40}px` : ''}"><span class="sun"></span><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 72Q25 56 50 70T100 64V100H0Z" fill="var(--hill)"/><path d="M0 86Q30 74 60 86T100 80V100H0Z" fill="var(--hill2)"/><path d="${curve(P)}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".85"/><path d="${curve(P)}" fill="none" stroke="#e0a419" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-  <svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMax meet" style="width:min(40%,360px);height:auto;inset:auto 2% 18% auto" aria-hidden="true"><g opacity=".75"><rect x="40" y="60" width="160" height="60" fill="#e9d3a6"/><path d="M100 60a20 26 0 0 1 40 0z" fill="#2f5fb3"/><rect x="20" y="30" width="16" height="90" fill="#e9d3a6"/><rect x="204" y="30" width="16" height="90" fill="#e9d3a6"/><path d="M16 30h24l-12-12zM200 30h24l-12-12z" fill="#0f8b8d"/><path d="M104 120v-36a16 16 0 0 1 32 0v36z" fill="#2f5fb3"/></g></svg>
-  ${meds}<div class="guide">${hero('aziza')}</div><div class="bubble">${spk(welcome, 'aziza')}${esc(welcome)}</div></div>
-  ${isKid() ? coachCard() : ''}
+  const fin = finHash(m);
+  app.innerHTML = `<div class="wrap"><div class="hero"><div><h1>${main ? 'Musiqiy ertaklar olamiga sayohat' : esc(M.n)}</h1><p class="mut">${esc(M.d)}</p></div><div class="row">${!main ? '<button class="btn ghost" data-act="go" data-h="xarita">← Asosiy xarita</button>' : ''}${done === L.length && L.length ? `<button class="btn pom" data-act="go" data-h="${fin}">Mukofotni koʻrish</button>` : ''}<button class="btn tq" data-act="go" data-h="${nextI < 0 ? fin : 'bekat-' + esc(L[nextI]?.id || '')}">${done ? 'Davom etish' : 'Sayohatni boshlash'}</button></div></div>
+  <div class="map scene-${esc(M.scene)}" style="${sky}${mob ? `height:${L.length * 150 + 40}px` : ''}"><span class="sun"></span><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 72Q25 56 50 70T100 64V100H0Z" fill="var(--hill)"/><path d="M0 86Q30 74 60 86T100 80V100H0Z" fill="var(--hill2)"/><path d="${curve(P)}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".85"/><path d="${curve(P)}" fill="none" stroke="#e0a419" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+  <svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMax meet" style="width:min(40%,360px);height:auto;inset:auto 2% 18% auto" aria-hidden="true"><g opacity=".75">${LAND[M.scene] || LAND.saroy}</g></svg>
+  ${meds}<div class="guide">${hero(M.hero)}</div>${welcome ? `<div class="bubble">${spk(welcome, M.hero)}${esc(welcome)}</div>` : ''}</div>
+  ${main && isKid() ? coachCard() : ''}
+  ${tripsCard(m)}
   <div class="grid2"><div class="card"><h2>Mozaika</h2><div class="mos">${mosaic(L, s => resOf(s.id), 170)}<div><p><b>${done} / ${L.length}</b> ta konvert yigʻildi.</p><p class="mut">Oʻyinchi: <b>${esc(pname())}</b>. ${S.player ? '' : 'Oʻyinni boshlashdan oldin kirib oling.'}</p><button class="btn ghost sm" data-act="who">${S.player ? 'Oʻyinchini almashtirish' : 'Kirish'}</button></div></div></div>
   <div class="card meth"><h3>Pedagog uchun qisqacha</h3><ul><li><b>Yosh:</b> 5–7 yosh (katta va tayyorlov guruhlari).</li><li><b>Maqsad:</b> xalq va zamonaviy qoʻshiqlar orqali etnomadaniy tasavvurni boyitish.</li><li><b>Rivojlanadi:</b> eshitish idroki, ritm hissi, milliy cholgʻularni tanish, musiqiy atamalar.</li><li><b>Kirish:</b> bola guruh kodini terib, oʻz rasmini va rasmli parolini tanlaydi. Natijalar pedagog va ota-onaga koʻrinadi.</li></ul></div></div></div>`;
 }
@@ -187,9 +214,10 @@ const short = (k, t = ac().currentTime + 0.02) => (SHORT[k] || (() => {}))(t);
 const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const markTime = () => { if (R && R.ms[R.step] == null) R.ms[R.step] = Date.now() - R.t0; };
 function startStation(id) {
-  const L = stations(), i = L.findIndex(s => s.id === id), st = L[i];
+  const st0 = S.stations.find(s => s.id === id && s.active !== false);
+  const L = stations(mapOf(st0)), i = L.findIndex(s => s.id === id), st = L[i];
   if (!st) { location.hash = 'xarita'; return; }
-  if (isLocked(i, L)) { location.hash = 'xarita'; setTimeout(() => toast('Bu bekat hali yopiq. Avval oldingi bekatlarni oʻting.'), 50); return; }
+  if (isLocked(i, L)) { location.hash = mapHash(mapOf(st)); setTimeout(() => toast('Bu bekat hali yopiq. Avval oldingi bekatlarni oʻting.'), 50); return; }
   R = { st, step: -1, sc: [], ms: [], sel: new Set(), seq: [], ans: null, revealed: false };
   vStation();
 }
@@ -211,20 +239,22 @@ function vStation() {
   const st = R.st, T = st.tasks || [];
   stopAll();
   const dots = T.map((_, i) => `<i class="${i < R.step ? 'ok' : i === R.step ? 'on' : ''}"></i>`).join('');
-  let h = `<div class="wrap"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="xarita">← Xarita</button><h2>${esc(st.title)}</h2><div class="dots" aria-label="${Math.max(0, R.step) + 1} / ${T.length}">${dots}</div></div>`;
+  let h = `<div class="wrap"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="${mapHash(mapOf(st))}">← Xarita</button><h2>${esc(st.title)}</h2><div class="dots" aria-label="${Math.max(0, R.step) + 1} / ${T.length}">${dots}</div></div>`;
   if (R.step < 0) h += scene(st, 0, (st.speech || []).filter(Boolean)) + `<div class="row" style="margin-top:18px"><button class="btn tq" data-act="next">${T.length ? 'Topshiriqqa oʻtish →' : 'Davom etish →'}</button><span class="mut small">${esc(HER[st.hero]?.n || '')} sizni kutyapti</span></div>`;
   else if (R.step >= T.length) h += vReward();
-  else { const t = T[R.step]; h += scene(st, 1, [t.q || ''], taskSpeech(t)) + `<div class="task card">${({ sort: vSort, rhythm: vRhythm, match: vMatch, seq: vSeq, tf: vTf }[t.type] || vQuiz)(t)}</div>`; }
+  else { const t = T[R.step]; h += scene(st, 1, [t.q || ''], taskSpeech(t)) + `<div class="task card">${({ sort: vSort, rhythm: vRhythm, match: vMatch, seq: vSeq, tf: vTf, inst: vInstQ, echo: vEcho, note: vNoteQ }[t.type] || vQuiz)(t)}</div>`; }
   app.innerHTML = h + '</div>';
-  const t = T[R.step], step = R.step, qz = t && (t.type === 'quiz' || t.type === 'tf') && t.s && R.ans == null, done = R.ans != null || R.revealed;
+  const t = T[R.step], step = R.step, done = R.ans != null || R.revealed;
+  // ovozli topshiriq: savol oʻqilgach (yoki darhol) ovoz bir marta yangraydi
+  const auto = t && step >= 0 && step < T.length ? ((t.type === 'quiz' || t.type === 'tf') && t.s && R.ans == null ? () => { const b = $('.play'); if (b) play(t.s, b); } : autoSound(R, t)) : null, qz = !!auto;
   const key = st.id + ':' + step + ':' + (step < 0 ? 's' : step >= T.length ? 'r' : done ? 'f' : 'q');
   if (voice.auto && key !== lastKey) {
     lastKey = key;
     const txt = step < 0 ? (st.speech || []).filter(Boolean).join(' ') : step >= T.length ? R.rewardText : done ? R.fb : taskSpeech(t);
     const p = voice.speak(txt, st.hero);
-    if (qz) { const r0 = R; p.then(() => { if (R === r0 && R.step === step && R.ans == null) { const b = $('.play'); if (b) play(t.s, b); } }); return; }
+    if (qz) { const r0 = R; p.then(() => { if (R === r0 && R.step === step && R.ans == null) auto(); }); return; }
   }
-  if (qz) setTimeout(() => { const b = $('.play'); if (b && R && R.ans == null) play(t.s, b); }, 400);
+  if (qz && key !== R.autoKey) { R.autoKey = key; const r0 = R; setTimeout(() => { if (R === r0 && R.step === step && R.ans == null) auto(); }, 400); }
 }
 function vSort(t) {
   const it = t.items || [];
@@ -273,7 +303,7 @@ function vTf(t) {
   <div class="fb" aria-live="polite">${R.ans != null ? fbHtml() : ''}</div>${R.ans != null ? nextRow() : ''}`;
 }
 function vReward() {
-  const st = R.st, pct = R.pct ?? 0, s = starsOf(pct), L = stations(), i = L.findIndex(x => x.id === st.id), nxt = L[i + 1];
+  const st = R.st, m = mapOf(st), pct = R.pct ?? 0, s = starsOf(pct), L = stations(m), i = L.findIndex(x => x.id === st.id), nxt = L[i + 1];
   const head = `${pct >= 60 ? pr() : 'Yaxshi harakat!'} «${st.title}» bekati oʻtildi`;
   R.rewardText = head + '. Konvertni bosing!';
   const nb = (R.newBadges || []).map(id => BADGE[id]).filter(Boolean);
@@ -281,7 +311,7 @@ function vReward() {
   return `<div class="reward"><div class="rwhero">${hero(st.hero)}</div><h2>${spk(R.rewardText, st.hero)} ${esc(head)}</h2><div class="bigstars" aria-label="${s} yulduz">${[1, 2, 3].map(k => STAR(k <= s)).join('')}</div><p class="mut">Natija: ${pct}%. ${pct < 60 ? 'Xafa boʻlmang, keyinroq yana urinib koʻrish mumkin!' : ''}</p>${R.saveErr ? `<p class="note">${esc(R.saveErr)}</p>` : ''}${R.saveNote ? `<p class="mut small">⏳ ${esc(R.saveNote)}</p>` : ''}
   ${nb.length ? `<div class="newb" role="status"><b>Yangi nishon!</b>${nb.map(b => `<span class="bdg on">${icon(b.icon, '')}<small>${esc(b.n)}</small></span>`).join('')}</div>` : ''}
   <button class="env" data-act="env" aria-label="Konvertni ochish"><svg viewBox="0 -64 200 214"><g class="letter"><rect x="40" y="30" width="120" height="90" rx="6" fill="#fff" stroke="#ecdcc4"/><g transform="translate(70 34) scale(.3)">${mosaic(L, x => x.id === st.id, 200).replace(/<\/?svg[^>]*>/g, '')}</g></g><rect x="20" y="50" width="160" height="96" rx="8" fill="#f3d9a4"/><path d="M20 146l80-56 80 56z" fill="#ecc985"/><path class="flap" d="M20 50h160l-80 56z" fill="#e0b56a"/><path d="M28 54h144M28 142h144" stroke="#d7263d" stroke-width="3" stroke-dasharray="10 8"/></svg></button><p class="mut small">Konvertni bosing!</p>
-  <div class="row">${nxt ? `<button class="btn tq" data-act="go" data-h="bekat-${esc(nxt.id)}">Keyingi bekat: ${esc(nxt.title)} →</button>` : '<button class="btn pom" data-act="go" data-h="mukofot">Mukofotni olish →</button>'}<button class="btn ghost" data-act="go" data-h="xarita">Xaritaga qaytish</button></div></div>`;
+  <div class="row">${nxt ? `<button class="btn tq" data-act="go" data-h="bekat-${esc(nxt.id)}">Keyingi bekat: ${esc(nxt.title)} →</button>` : `<button class="btn pom" data-act="go" data-h="${finHash(m)}">Mukofotni olish →</button>`}<button class="btn ghost" data-act="go" data-h="${mapHash(m)}">Xaritaga qaytish</button></div></div>`;
 }
 async function finish() {
   const T = R.st.tasks || [], pct = T.length ? Math.round(R.sc.reduce((a, b) => a + (b || 0), 0) / T.length * 100) : 100, sid = R.st.id;
@@ -332,12 +362,15 @@ async function finish() {
 }
 
 /* ---------- mukofot ---------- */
-function vFinal() {
-  const L = stations(), rs = L.map(s => resOf(s.id)), done = rs.filter(Boolean).length;
+// Har bir sayohatning unvoni (sertifikatda)
+const TITLES = { asosiy: 'Yosh musiqachi', maqom: 'Maqom bilimdoni', qoshiq: 'Qoʻshiqchi bolakay', cholgu: 'Cholgʻu bilimdoni', bayram: 'Bayram qoʻshiqchisi', raqs: 'Ritm ustasi' };
+function vFinal(m = 'asosiy') {
+  const M = MAP[m] || MAP.asosiy, L = stations(m), rs = L.map(s => resOf(s.id)), done = rs.filter(Boolean).length;
   const avg = done ? Math.round(rs.reduce((a, r) => a + (r ? (r.best ?? r.score) : 0), 0) / L.length) : 0;
-  app.innerHTML = `<div class="wrap"><div class="cert"><h1>${done === L.length ? 'Tabriklaymiz!' : 'Mozaika hali toʻliq emas'}</h1><p style="font-size:20px">${done === L.length ? `<b>${esc(pname())}</b>, siz barcha musiqiy bekatlarni oʻtdingiz va <b>«Yosh musiqachi»</b> unvoniga sazovor boʻldingiz!` : `Yana ${L.length - done} ta bekat qoldi. Mozaikani toʻldiring!`}</p>${mosaic(L, s => resOf(s.id), 240)}<p class="mut">Umumiy natija: ${avg}%</p>
+  const what = m === 'asosiy' ? 'barcha musiqiy bekatlarni oʻtdingiz' : `«${esc(M.n)}» sayohatini yakunladingiz`;
+  app.innerHTML = `<div class="wrap"><div class="cert"><h1>${done === L.length ? 'Tabriklaymiz!' : 'Mozaika hali toʻliq emas'}</h1><p style="font-size:20px">${done === L.length ? `<b>${esc(pname())}</b>, siz ${what} va <b>«${esc(TITLES[m] || TITLES.asosiy)}»</b> unvoniga sazovor boʻldingiz!` : `Yana ${L.length - done} ta bekat qoldi. Mozaikani toʻldiring!`}</p>${mosaic(L, s => resOf(s.id), 240)}<p class="mut">Umumiy natija: ${avg}%</p>
   <table class="stack"><thead><tr><th>Bekat</th><th>Yulduzlar</th><th>Natija</th></tr></thead><tbody>${L.map((s, i) => { const r = rs[i]; return `<tr><td>${esc(s.title)}</td><td><span class="bigstars" style="display:inline-flex">${[1, 2, 3].map(k => STAR(r && k <= starsOf(r.best ?? r.score))).join('').replace(/<svg /g, '<svg width="22" height="22" ')}</span></td><td class="n">${r ? (r.best ?? r.score) + '%' : '—'}</td></tr>`; }).join('')}</tbody></table>
-  <div class="row" style="justify-content:center;margin-top:16px"><button class="btn tq" data-act="go" data-h="xarita">Xaritaga</button><button class="btn ghost" data-act="go" data-h="ustaxona">Musiqa ustaxonasi</button><button class="btn ghost" data-act="print">Chop etish</button></div></div></div>`;
+  <div class="row" style="justify-content:center;margin-top:16px"><button class="btn tq" data-act="go" data-h="${mapHash(m)}">Xaritaga</button><button class="btn ghost" data-act="go" data-h="ustaxona">Musiqa ustaxonasi</button><button class="btn ghost" data-act="print">Chop etish</button></div></div></div>`;
   if (done === L.length) [72, 76, 79, 84, 88].forEach((m, i) => bell(m, ac().currentTime + 0.1 + i * 0.18, 0.2));
 }
 
@@ -536,6 +569,7 @@ const ACT = {
     const nt = (R.st.tasks || [])[R.step];
     if (nt?.type === 'match') { R.cards = shuffle([...nt.items, ...nt.items]); R.open = []; R.got = new Set(); R.moves = 0; }
     if (nt?.type === 'seq') R.heard = false;
+    prepTask(R, nt);
     if (R.step === (R.st.tasks || []).length) { finish().then(() => { if (R && R.step >= (R.st.tasks || []).length) vStation(); }); }
     vStation();
   },
@@ -636,7 +670,7 @@ const ACT = {
   heroTip: async () => {
     if (!tipAllowed() || !R || R.tipBusy) return;
     const r0 = R, st = R.st, step = R.step, t = st.tasks[step], live = () => R === r0 && R.step === step;
-    const answer = t.type === 'quiz' || t.type === 'tf' ? { ans: R.ans } : t.type === 'sort' ? { sel: [...R.sel] } : t.type === 'match' ? { moves: R.moves } : { seq: R.seq.slice() };
+    const answer = answerOf(R, t) || (t.type === 'quiz' || t.type === 'tf' ? { ans: R.ans } : t.type === 'sort' ? { sel: [...R.sel] } : t.type === 'match' ? { moves: R.moves } : { seq: R.seq.slice() });
     R.tip = ''; R.tipBusy = true; vStation();
     try {
       const { text } = await callAI('tip', { station: st.id, step, answer });
@@ -644,7 +678,8 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
-Object.assign(ACT, UACT, SACT, LGACT);
+Object.assign(ACT, UACT, SACT, LGACT, T2ACT);
+initTasks2({ R: () => R, render: () => { if (R) vStation(); }, markTime, pr, fbHtml, nextRow, esc });
 initUsk({ app, esc, hero, voice, spk, praise: pr });
 initStudio({ app, esc, hero, voice, spk, praise: pr });
 initLearnGame({ app, esc, hero, voice, spk, chatAllowed, heroName: h => HER[h]?.n || 'Aziza' });
@@ -674,7 +709,7 @@ function route(force) {
   if (!h.startsWith('ustaxona')) wStop();
   if (!h.startsWith('uskuna')) uskStop();
   if (h !== lastRoute) { studioStop(); learnStop(); }
-  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h === 'mukofot')) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && h.startsWith('mavzu-'))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && h.startsWith('mavzu-'))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (h === 'organish' || h.startsWith('mavzu-')) {
     R = null;
     // qahramon rasmlari yuklanib qayta chizilganda sahifa qayta yuklanmasin
@@ -686,13 +721,14 @@ function route(force) {
     // xuddi shu sahifa qayta chizilsa (masalan, qahramon rasmlari yuklanganda), boshlangan oʻyin uzilmasin
     if (lastRoute !== h || !document.querySelector('.usk')) { stopAll(); if (h === 'uskunalar-oyin') vUskQuiz(true); else if (h === 'uskunalar-bastakor') vComposer(); else if (h === 'uskunalar-dj') vDj(); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(); }
   }
-  else { R = null; stopAll(); if (h === 'ustaxona') vWork(); else if (h === 'mukofot') vFinal(); else vMap(); }
+  else { R = null; stopAll(); if (h === 'ustaxona') vWork(); else if (h.startsWith('mukofot')) vFinal(curMap(h)); else vMap(curMap(h)); }
   if (lastRoute !== h && !force) scrollTo(0, 0);
   lastRoute = h;
 }
-function rerender() { const h = location.hash.slice(1) || 'xarita'; if (h.startsWith('bekat-')) { if (R) vStation(); } else if (h === 'xarita' || h === 'mukofot') route(true); }
+const isMapPage = h => /^(xarita|mukofot)(-|$)/.test(h);
+function rerender() { const h = location.hash.slice(1) || 'xarita'; if (h.startsWith('bekat-')) { if (R) vStation(); } else if (isMapPage(h)) route(true); }
 addEventListener('hashchange', () => route());
-let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ((location.hash.slice(1) || 'xarita') === 'xarita') vMap(); }, 200); });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const h = location.hash.slice(1) || 'xarita'; if (/^xarita(-|$)/.test(h)) vMap(curMap(h)); }, 200); });
 
 // Realistik qahramon rasmlari (public/heroes/heroes.json). Yoʻq boʻlsa — SVG qahramonlar qoladi.
 async function loadHeroImages() {

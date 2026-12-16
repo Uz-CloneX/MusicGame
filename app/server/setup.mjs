@@ -69,6 +69,8 @@ alter default privileges in schema public grant all on tables to service_role;`)
     run(join(PG, 'psql.exe'), ['-X', '-q', '-1', '-v', 'ON_ERROR_STOP=1', '-h', '127.0.0.1', '-p', String(PORT.pg), '-U', 'postgres', '-f', join(dir, f)], { env: pgEnv(s) });
     psql(s, `insert into mq_meta.migrations (name) values ('${f.replace(/'/g, "''")}')`);
   }
+  // server ishlab turgan boʻlsa, PostgREST yangi ustun va funksiyalarni darhol koʻrsin
+  psql(s, "notify pgrst, 'reload schema'");
 } finally {
   if (started) { step('Postgres toʻxtatilmoqda'); run(join(PG, 'pg_ctl.exe'), ['-D', DATA, '-w', 'stop'], { env: pgEnv(s) }); }
 }

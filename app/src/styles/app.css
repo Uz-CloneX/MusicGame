@@ -453,3 +453,26 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 .lfact{margin:0;font-size:17px}
 .ladd .aform{align-content:start}
 @media (max-width:560px){.litems,.lfacts{grid-template-columns:1fr}}
+
+/* ---------- 9-bosqich: sayohatlar (xaritalar) va yangi oʻyin turlari ---------- */
+.trips{margin-top:18px}.trips h2{margin-top:0}
+.tripl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.trip{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 6px;border-radius:18px;background:var(--card);color:inherit;text-decoration:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 45%,transparent) inset,0 4px 0 var(--line);min-width:0}
+.trip:hover{transform:translateY(-2px)}
+.trip.on{background:color-mix(in srgb,var(--c) 16%,var(--card));box-shadow:0 0 0 4px var(--c) inset,0 4px 0 var(--line)}
+.trip .mini-hero{width:52px;height:64px}
+.trip .tn{display:grid;gap:3px;min-width:0;flex:1}.trip .tn b{font:800 16px/1.15 "Baloo 2",sans-serif}
+.trip .tn small{color:var(--mut);font-weight:700}.trip .goal{height:9px}
+.iopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.iopt{flex-direction:column;justify-content:center;text-align:center;gap:6px}
+.iopt .ipic{display:grid;place-items:center;width:100%;height:110px}.iopt .ipic svg{width:100%;height:100%;max-width:300px}
+.iopt svg,.iopt span{pointer-events:none}
+.udots i.no{background:var(--pom)}
+.ekeys,.nkeys{margin-bottom:12px}
+.ekeys .ukey,.nkeys .ukey{min-height:62px}
+.ukey:disabled{opacity:.55;cursor:not-allowed}
+.enote{min-width:52px;min-height:46px;color:#fff;font-weight:800;background:var(--kc)!important;text-shadow:0 1px 2px #0006}
+.enote[style*="#fdd835"]{color:#3b2c00;text-shadow:none}
+.enote.empty{background:var(--card)!important;color:var(--mut);text-shadow:none}
+.nround{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nstaff{max-width:420px;margin:4px auto 12px}

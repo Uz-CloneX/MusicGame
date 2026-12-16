@@ -241,7 +241,10 @@ test('ota-ona kodini taxmin qilish cheklangan', async () => {
 
 test('bekatlar: mehmon oʻqiydi, pedagog yoza olmaydi, admin yozadi', async () => {
   await asUser(null, false, async () => {
-    assert.equal((await rows('select id from public.stations')).length, 6);
+    assert.equal((await rows('select id from public.stations')).length, 31);
+    // asosiy xarita: 6 ta; qoʻshimcha 5 ta sayohat × 5 bekat
+    assert.equal((await rows(`select id from public.stations where map = 'asosiy'`)).length, 6);
+    assert.equal((await rows(`select distinct map from public.stations where map <> 'asosiy'`)).length, 5);
     assert.equal((await rows('select welcome from public.settings')).length, 1);
     await assert.rejects(q('select * from public.results'), /permission denied/);
   });
@@ -299,6 +302,11 @@ test('murabbiy: urinishlar jurnali faqat bola sessiyasidan yoziladi va tegishli 
     const a = await rows('select task_idx, score::float s, ms from public.activity order by task_idx');
     assert.deepEqual(a.map(x => [x.task_idx, x.s, x.ms]), [[0, 1, 12001], [1, 0.67, 9000], [2, 1, 3600000]]);
     await assert.rejects(q(`select public.log_activity('yoq', '[]')`), /bad_station/);
+    // 9-bosqich: yangi oʻyin turlari va qoʻshimcha sayohat bekati
+    const n2 = (await one(`select public.log_activity('maqom-darvoza', $1) n`, [JSON.stringify([
+      { i: 0, type: 'inst', score: 1, ms: 4000 }, { i: 1, type: 'echo', score: 0.5, ms: 9000 }, { i: 2, type: 'note', score: 0.8, ms: 7000 }
+    ])])).n;
+    assert.equal(n2, 3, 'inst, echo, note qabul qilinadi');
     await assert.rejects(q(`insert into public.activity (student_id, station_id, task_idx, task_type, score) values ($1, 'xotira', 0, 'tf', 1)`, [S1]), /permission denied/);
     await q(`select public.chat_log_add('aziza', 'Alla nima?', 'Alla — mayin qoʻshiq.')`);
     assert.equal((await rows('select * from public.chat_log')).length, 1);
@@ -307,11 +315,11 @@ test('murabbiy: urinishlar jurnali faqat bola sessiyasidan yoziladi va tegishli 
     await assert.rejects(q(`select public.log_activity('xotira', '[]')`), /no_child_session/, 'bola sessiyasisiz yozib boʻlmaydi');
   });
   await as('t1', async () => {
-    assert.equal((await rows('select * from public.activity where student_id = $1', [S1])).length, 3);
+    assert.equal((await rows('select * from public.activity where student_id = $1', [S1])).length, 6);
     assert.equal((await rows('select * from public.chat_log')).length, 1, 'pedagog oʻz bolasining suhbatini koʻradi');
   });
   await as('p1', async () => {
-    assert.equal((await rows('select * from public.activity')).length, 3, 'bogʻlangan ota-ona koʻradi');
+    assert.equal((await rows('select * from public.activity')).length, 6, 'bogʻlangan ota-ona koʻradi');
   });
   await as('t2', async () => {
     assert.equal((await rows('select * from public.activity')).length, 0, 'begona pedagog koʻrmaydi');

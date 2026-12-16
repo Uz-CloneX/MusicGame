@@ -1,7 +1,7 @@
 // Claude uchun promptlar. Maʼlumotlar serverda bazadan olinadi; brauzerdan faqat bolaning javobi
 // (tanlangan variant, rasm yoki ritm) keladi va u ham shu yerda tekshiriladi. Bolalarning ismlari
 // hech qachon promptga qoʻshilmaydi.
-import { SND, HER, RTOK, CRIT, LV, toks, cleanTask, TYPES, INSTR, ICONS, COLORS } from './content.js';
+import { SND, HER, RTOK, CRIT, LV, toks, cleanTask, TYPES, INSTR, ICONS, COLORS, INST_NAME, ECHO_INST, NOTE_NAME } from './content.js';
 import { BADGE } from './coach.js';
 
 const nm = k => RTOK[k]?.[2] || k;
@@ -48,6 +48,26 @@ export function evalAnswer(t, answer = {}) {
     return {
       score,
       text: `Topshiriq: «${t.q}»\nRasmlar: ${it.map(x => `${x.l} (${x.ok ? 'tanlanishi kerak' : 'tanlanmasligi kerak'})`).join(', ')}\nBola tanlagan rasmlar: ${[...sel].map(i => it[i].l).join(', ') || 'hech biri'}\nToʻgʻrilik: ${pct(score)}%`
+    };
+  }
+  if (t.type === 'inst') {
+    const o = t.opts || [], ans = Number.isInteger(answer.ans) && answer.ans >= 0 && answer.ans < o.length ? answer.ans : null;
+    const ok = ans != null && o[ans] === t.s;
+    return {
+      score: ok ? 1 : 0,
+      text: `Topshiriq: «${t.q}» — bola cholgʻu ovozini tinglab, uni rasmlardan tanlaydi.\nChalingan cholgʻu: ${INST_NAME[t.s] || t.s}\nVariantlar: ${o.map(k => INST_NAME[k] || k).join(', ')}\nBola tanlagani: ${ans == null ? 'tanlanmagan' : INST_NAME[o[ans]] || o[ans]}\nNatija: ${ok ? 'toʻgʻri' : 'notoʻgʻri'}`
+    };
+  }
+  if (t.type === 'echo' || t.type === 'note') {
+    const want = t.notes || [], key = t.type === 'echo' ? 'seq' : 'picks';
+    const got = (Array.isArray(answer[key]) ? answer[key] : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 7).slice(0, want.length);
+    const ok = want.filter((d, i) => got[i] === d).length, score = want.length ? ok / want.length : 0;
+    const names = a => a.map(d => NOTE_NAME[d]).join(', ');
+    return {
+      score,
+      text: t.type === 'echo'
+        ? `Topshiriq: kuyni tinglab, rangli tugmalarda takrorlash (${INST_NAME[t.inst] || t.inst}).\nKuy notalari: ${names(want)}\nBola chalgani: ${names(got) || 'hech narsa'}\nToʻgʻrilik: ${pct(score)}%`
+        : `Topshiriq: nota yoʻlidagi notani topish.\nKoʻrsatilgan notalar: ${names(want)}\nBola javoblari: ${names(got) || 'hech narsa'}\nToʻgʻrilik: ${pct(score)}%`
     };
   }
   const P = toks(t.p), seq = (Array.isArray(answer.seq) ? answer.seq : []).filter(k => RTOK[k]).slice(0, 12);
@@ -122,7 +142,10 @@ const SHAPE = {
   rhythm: '{"type":"rhythm","q":"Ritmni takrorla","p":"q q Q"} — "p" 3–6 belgidan iborat naqsh, belgilar boʻsh joy bilan ajratiladi: q — qisqa qarsak, Q — uzun qarsak, d — qisqa depsinish, D — uzun depsinish',
   match: `{"type":"match","q":"Ovozi bir xil kartochkalarni top","items":["dutor","doira","nay"]} — xotira oʻyini: "items" 2–5 ta TAKRORLANMAYDIGAN cholgʻu kaliti, faqat shulardan: ${INSTR.join(', ')}`,
   seq: `{"type":"seq","q":"Cholgʻular qaysi tartibda chaldi?","items":["nay","doira","dutor"]} — bola tovushlarni tinglab, xuddi shu tartibda bosadi: "items" 2–4 ta takrorlanmaydigan kalit, faqat shulardan: ${INSTR.join(', ')}`,
-  tf: '{"type":"tf","q":"Doira — zarbli cholgʻu.","a":true,"s":"doira"} — bolaga aytiladigan bitta qisqa gap, "a" gap toʻgʻri boʻlsa true, notoʻgʻri boʻlsa false, "s" ixtiyoriy tovush kaliti (faqat roʻyxatdagidan)'
+  tf: '{"type":"tf","q":"Doira — zarbli cholgʻu.","a":true,"s":"doira"} — bolaga aytiladigan bitta qisqa gap, "a" gap toʻgʻri boʻlsa true, notoʻgʻri boʻlsa false, "s" ixtiyoriy tovush kaliti (faqat roʻyxatdagidan)',
+  inst: `{"type":"inst","q":"Qaysi cholgʻu chalyapti?","s":"tanbur","opts":["tanbur","karnay","doira"]} — bola cholgʻu ovozini tinglab, uning rasmini tanlaydi: "s" chalinadigan cholgʻu (toʻgʻri javob), "opts" 2–4 ta turli cholgʻu ("s" ham ichida). Kalitlar faqat shulardan: ${Object.keys(INST_NAME).join(', ')}`,
+  echo: `{"type":"echo","q":"Dutor kuyini takrorlang","inst":"dutor","notes":[0,2,4]} — bola kuyni tinglab, rangli tugmalarda takrorlaydi: "notes" 2–6 ta nota raqami (0 — Do, 1 — Re, 2 — Mi, 3 — Fa, 4 — Sol, 5 — Lya, 6 — Si, 7 — yuqori Do), qoʻshni notalar bilan oddiy kuy boʻlsin; "inst" faqat shulardan: ${ECHO_INST.join(', ')}`,
+  note: '{"type":"note","q":"Notani toping","notes":[0,4,2]} — nota yoʻlida bittadan nota koʻrsatiladi, bola uning nomini bosadi: "notes" 1–5 ta nota raqami (0 — Do … 7 — yuqori Do)'
 };
 
 const GEN_SYSTEM = 'Sen maktabgacha musiqiy taʼlim metodistisan va 5–7 yoshli bolalar uchun oʻyin topshiriqlarini tuzasan. Faktlar toʻgʻri boʻlsin. Matnlar oʻzbek tilida, lotin yozuvida (oʻ va gʻ harflari uchun ʻ belgisi), juda qisqa va bolaga tushunarli boʻlsin: bola oʻqiy olmaydi, matnni unga ovoz chiqarib oʻqib berishadi.';

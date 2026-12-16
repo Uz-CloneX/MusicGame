@@ -115,7 +115,7 @@ function gStart(mel) {
 }
 
 /* ---------- Qaysi cholgʻu? ---------- */
-function signature(id, t0 = ac().currentTime + 0.05) {
+export function signature(id, t0 = ac().currentTime + 0.05) {
   const x = INST[id];
   if (!isMelodic(id)) {
     const pat = id === 'doira' ? ['bum', 'tak', 'tak', 'bum', 'shiq'] : ['dum', 'tak', 'dum', 'dum', 'tak'];
