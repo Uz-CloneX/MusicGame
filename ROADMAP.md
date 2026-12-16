@@ -60,7 +60,7 @@ Yangilangan: 2026-12-16
 - Xaritalar orasida «Sayohatlar» kartochkasi orqali oʻtiladi; har birining mozaikasi, mukofoti va unvoni alohida («Maqom bilimdoni», «Ritm ustasi» va h.k.).
 - 3 ta yangi oʻyin turi: **«Qaysi cholgʻu?»** (11 ta cholgʻu ovozini rasmdan tanish), **«Kuyni takrorla»** (aks-sado: tinglab, rangli tugmalarda chalish), **«Notani top»** (nota yoʻlidagi nota nomini topish).
 - Administrator bekatlarni sayohat boʻyicha koʻradi, yangi bekatni istalgan sayohatga qoʻshadi yoki koʻchiradi, yangi oʻyin turlarini tahrirlaydi.
-- **Tadqiqot uchun:** statistika, murabbiy, ota-ona kabineti va AI hisobotlari faqat asosiy xaritani hisoblaydi; qoʻshimcha sayohatlar «Statistika»da alohida kartochkada koʻrsatiladi. Shuning uchun yangi sayohatlar pilot natijalarini buzmaydi (lekin pilot davomida ularni ochib qoʻyish-qoʻymaslikni pedagoglar bilan kelishing: ular ham bolaga qoʻshimcha mashgʻulot beradi).
+- **Tadqiqot uchun:** natija koʻrsatkichlari (mezonlar M1–M5, oʻtilgan bekatlar, oʻrtacha natija, AI hisobotlari) faqat asosiy xaritani hisoblaydi; qoʻshimcha sayohatlar «Statistika»da alohida kartochkada koʻrsatiladi. Oʻyin vaqti, faol kunlar va pilotdagi «tajriba sifati» esa barcha sayohatlardagi urinishlardan olinadi — bu bolaning oʻyindagi umumiy shugʻullanishi (Excel «Izoh» varagʻida ham shunday yozilgan). Shuning uchun yangi sayohatlar pilot natijalarini buzmaydi (lekin pilot davomida ularni ochib qoʻyish-qoʻymaslikni pedagoglar bilan kelishing: ular ham bolaga qoʻshimcha mashgʻulot beradi).
 
 ### Pilot va dissertatsiya bilan bogʻliq (doimiy)
 

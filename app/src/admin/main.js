@@ -784,7 +784,7 @@ const ACT = {
       ['p qiymati', 'Ikki tomonlama. Kichik tanlanmada (Vilkokson: ≤ 50 juftlik, Mann–Uitni: ≤ 60 bola) aniq usulda, teng ranglar hisobga olingan holda; kattasida normal yaqinlashuv bilan. Z — normal yaqinlashuv qiymati (teng ranglarga tuzatish bilan)'],
       ['Spirmen ρ', 'Ranglar korrelyatsiyasi (−1…1), tajriba guruhida: oʻyindagi faollik ↔ oʻsish (6-jadval) va oʻyindagi mezon natijasi ↔ pedagogning nazorat bosqichidagi bahosi (7-jadval). |ρ| < 0,3 — kuchsiz, 0,3–0,7 — oʻrtacha, > 0,7 — kuchli. p: n ≤ 9 boʻlsa aniq (barcha joylashuvlar), aks holda t-taqsimot bilan. Korrelyatsiya sabab-oqibatni isbotlamaydi'],
       ['Samara kattaligi r','r = |Z| / √N (Vilkokson: N — juftliklar soni; Mann–Uitni: N — ikki guruhdagi bolalar soni). 0,1 — kichik, 0,3 — oʻrtacha, 0,5 — katta (Koen)'],
-      ['Oʻyin maʼlumotlari', 'Oʻyin M1–M5, % — oʻyindagi topshiriqlarning mezon boʻyicha toʻgʻriligi; oʻyin vaqti va faol kunlar — urinishlar jurnalidan'],
+      ['Oʻyin maʼlumotlari', 'Oʻyin M1–M5, %, oʻtilgan bekatlar va oʻrtacha natija — faqat asosiy xarita («Musiqiy ertaklar olami») bekatlaridan; oʻyin vaqti va faol kunlar — urinishlar jurnalidan, barcha sayohatlar boʻyicha (bolaning oʻyindagi umumiy shugʻullanishi)'],
       ['Maxfiylik', S.rxNames ? 'Faylda bolalarning ismlari bor — uni uchinchi shaxslarga bermang' : 'Bolalar anonim kod bilan berilgan (B-XXXXXX)']
     ];
     downloadXlsx(`tadqiqot-${new Date().toISOString().slice(0, 10)}.xlsx`, [
