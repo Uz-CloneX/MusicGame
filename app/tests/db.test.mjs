@@ -260,6 +260,32 @@ test('bekatlar: mehmon oʻqiydi, pedagog yoza olmaydi, admin yozadi', async () =
   assert.equal((await one('select lock from public.settings')).lock, true);
 });
 
+test('xatolar jurnali: hamma yozadi (bir xili yigʻiladi), faqat admin oʻqiydi va tozalaydi, hajm cheklangan', async () => {
+  await asUser(null, false, async () => {
+    await q(`select public.log_client_error('oyin:bekat', 'TypeError: x is undefined', 'at main.js:1', 'main-abc.js', 'UA')`);
+    await q(`select public.log_client_error('oyin:bekat', 'TypeError: x is undefined', null, null, null)`);
+    await q(`select public.log_client_error('oyin', '', null, null, null)`); // boʻsh — yozilmaydi
+    await assert.rejects(q('select * from public.client_errors'), /permission denied/);
+    await assert.rejects(q(`insert into public.client_errors (sig, page, message) values ('x', 'p', 'm')`), /permission denied/);
+  });
+  await as('t1', async () => {
+    await q(`select public.log_client_error('panel', '${'y'.repeat(500)}', null, null, null)`);
+    assert.equal((await rows('select * from public.client_errors')).length, 0, 'pedagog koʻrmaydi');
+  });
+  await as('admin', async () => {
+    const r = await rows('select page, message, n, stack, length(message) l from public.client_errors order by id');
+    assert.equal(r.length, 2);
+    assert.deepEqual([r[0].page, r[0].n, r[0].stack], ['oyin:bekat', 2, 'at main.js:1'], 'stek saqlanib qoladi');
+    assert.equal(r[1].l, 300, 'xabar 300 belgigacha qisqartiriladi');
+  });
+  await as('child1', async () => {
+    await q(`select public.log_client_error('oyin', 'e' || g::text, null, null, null) from generate_series(1, 520) g`);
+  });
+  assert.equal((await one('select count(*)::int n from public.client_errors')).n, 500, '500 qatordan oshmaydi');
+  await as('admin', async () => { await q('delete from public.client_errors where id > 0'); });
+  assert.equal((await one('select count(*)::int n from public.client_errors')).n, 0);
+});
+
 test('qoʻshimcha sayohatlar: mehmon holatni oʻqiydi, faqat admin yopadi', async () => {
   await asUser(null, false, async () => {
     assert.equal((await one('select extra_maps from public.settings')).extra_maps, true);

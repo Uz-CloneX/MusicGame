@@ -17,6 +17,8 @@ import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
 import { createOutbox, isNetErr } from '../lib/outbox.js';
+import { installErrorLog } from '../lib/errlog.js';
+installErrorLog('oyin');
 
 document.body.innerHTML = `
 <a class="skip" href="#app">Asosiy qismga oʻtish</a>

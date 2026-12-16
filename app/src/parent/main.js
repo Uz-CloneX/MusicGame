@@ -9,6 +9,8 @@ import { coachSummary, BADGES, autoLevel } from '../lib/coach.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
 import { selectAll } from '../lib/paged.js';
+import { installErrorLog } from '../lib/errlog.js';
+installErrorLog('ota-ona');
 
 const root = document.getElementById('root');
 const S = { user: null, prof: null, kids: [], stations: [], results: [], act: [], rep: {}, err: '' };

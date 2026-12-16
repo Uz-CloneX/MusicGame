@@ -19,6 +19,8 @@ import { selectAll } from '../lib/paged.js';
 import { normPilot, validatePilot, pilotStatus, fidelity, PILOT_PHASES } from '../lib/pilot.js';
 import { initLearn, aLearn, LACT, learnLeave } from './learn.js';
 import { aGuide, guidePrintHtml } from './guide.js';
+import { installErrorLog } from '../lib/errlog.js';
+installErrorLog('panel');
 
 const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
@@ -564,7 +566,18 @@ function aSettings() {
   <p class="mut small" style="margin:-6px 0 0">Pilot davomida tajriba sharoiti oʻzgarmasligi uchun ularni yopib qoʻyish mumkin. Yopilganda bolalar faqat asosiy xaritani koʻradi; natijalar oʻchmaydi.</p>
   <label class="f">Xaritadagi Azizaning salomi<textarea name="welcome" maxlength="500">${esc(c.welcome || WELCOME)}</textarea></label><div><button class="btn tq">Saqlash</button></div></form>
   <div class="card" style="margin-top:16px;max-width:720px;display:grid;gap:10px"><h3>Namunaviy bekatlar</h3><p class="mut">Asosiy xaritaning ${DEF.length} ta va qoʻshimcha sayohatlarning ${DEF_MAPS.length} ta namunaviy bekatini qayta yuklash mumkin. Shu nomdagi bekatlar namunaviy holatiga qaytadi, boshqa bekatlarga tegilmaydi.</p><div><button class="btn ghost" data-act="seed">Namunaviy bekatlarni tiklash</button></div></div>
-  ${backupCard()}`;
+  ${backupCard()}
+  <div class="card" style="margin-top:16px;max-width:720px;display:grid;gap:10px"><h3>Xatolar jurnali</h3><p class="mut">Bolalar, pedagoglar va ota-onalar qurilmalarida yuz bergan dasturiy xatolar shu yerga yigʻiladi (shaxsiy maʼlumotsiz). Pilot davomida haftasiga bir marta koʻrib, ishlab chiquvchiga yuboring.</p><div><button class="btn ghost" data-act="errShow">Jurnalni koʻrish</button></div></div>`;
+}
+const errRow = e => `<tr><td class="small">${fdShort(Date.parse(e.last_at))}</td><td class="small">${esc(e.page)}</td><td><b>${esc(e.message)}</b>${e.stack ? `<details><summary class="mut small">stek</summary><pre class="small" style="white-space:pre-wrap;max-height:180px;overflow:auto">${esc(e.stack)}</pre></details>` : ''}<div class="mut small">${esc(e.ver || '')} · ${esc((e.ua || '').slice(0, 90))}</div></td><td class="n">${e.n}</td></tr>`;
+let ERR_TEXT = '';
+async function errModal() {
+  const { data, error } = await sb.from('client_errors').select('*').order('last_at', { ascending: false }).limit(100);
+  if (error) return toast(errText(error));
+  const list = data || [];
+  ERR_TEXT = list.map(e => `${e.last_at} | ${e.page} | ×${e.n} | ${e.message}\n${e.ver || ''} | ${e.ua || ''}\n${e.stack || ''}`).join('\n\n');
+  modal(`<h2>Xatolar jurnali</h2>${list.length ? `<p class="mut small">${list.length} ta xato (oxirgisi yuqorida). «Nusxalash» bilan matnni olib, ishlab chiquvchiga yuboring.</p><div class="scroll" style="max-height:60vh"><table class="stack"><thead><tr><th>Oxirgi marta</th><th>Sahifa</th><th>Xato</th><th>Necha marta</th></tr></thead><tbody>${list.map(errRow).join('')}</tbody></table></div>` : '<p>Xatolar yoʻq. 🎉</p>'}
+  <div class="row" style="margin-top:12px">${list.length ? `<button class="btn tq sm" data-act="errCopy">Nusxalash</button><button class="btn pom sm" data-act="errClear">Jurnalni tozalash</button>` : ''}<button class="btn ghost sm" data-act="close">Yopish</button></div>`);
 }
 // Zaxira nusxa: bulutdagi barcha maʼlumot (RLS administratorga koʻrsatgani) bitta JSON faylga.
 // Supabase bepul tarifida yuklab olinadigan zaxira yoʻq, shuning uchun pilot davomida haftasiga bir marta olish tavsiya etiladi.
@@ -664,6 +677,13 @@ const ACT = {
     } finally { b.disabled = false; }
   },
   sheetPrint: () => window.print(),
+  errShow: () => errModal(),
+  errCopy: async () => { try { await navigator.clipboard.writeText(ERR_TEXT); toast('Jurnal nusxalandi.'); } catch { toast('Nusxalab boʻlmadi: brauzer ruxsat bermadi.'); } },
+  errClear: async () => {
+    if (!await ask('Xatolar jurnali tozalansinmi?', 'Ha, tozalash')) return;
+    const { error } = await sb.from('client_errors').delete().gt('id', 0); if (error) return toast(errText(error));
+    toast('Jurnal tozalandi.');
+  },
   guidePrint: () => openSheet('Qoʻllanmani chop eting yoki PDF sifatida saqlang.', guidePrintHtml(isAdmin())),
   sheetClose: () => { document.body.classList.remove('sheet-on'); const el = document.getElementById('sheet'); if (el) el.innerHTML = ''; },
   playAs: async b => {
