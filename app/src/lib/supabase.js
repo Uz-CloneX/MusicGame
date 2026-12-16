@@ -54,8 +54,9 @@ export async function reachable(ms = 4000) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
   try {
     const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
-    await fetch(SUPABASE_URL + '/auth/v1/health', { cache: 'no-store', signal });
-    return true; // har qanday HTTP javob (hatto 401) — server bor
+    // ochiq kalit manzilda: bulut 401 qaytarmaydi (konsolda xato chiqmaydi) va qoʻshimcha CORS soʻrovi ketmaydi
+    await fetch(SUPABASE_URL + '/auth/v1/health?apikey=' + encodeURIComponent(SUPABASE_KEY), { cache: 'no-store', signal });
+    return true; // har qanday HTTP javob — server bor
   } catch { return false; }
 }
 
