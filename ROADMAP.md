@@ -15,6 +15,7 @@ Yangilangan: 2026-12-16
 | 6a | Jonli qahramonlar (hozirgi rasmlar): koʻz qisish, nafas olish, gapirganda ogʻiz matnga mos qimirlaydi, bosh va qoʻl harakati | ✅ |
 | 6b | Realistik qahramon rasmlarini ulash mexanizmi (`public/heroes`, `npm run heroes`) | ✅ kod tayyor — rasmlar kutilmoqda |
 | 7 | «Uskunalar»: 11 ta milliy cholgʻu (chalish), «Qaysi cholgʻu?», ritm va aks-sado oʻyinlari; «Bastakor» (nota yoʻlida kuy yaratish, «Notani top»); «DJ pulti» (looplar, effektlar, bolaning oʻz kuyi) | ✅ — haqiqiy ovoz yozuvlari kutilmoqda (`public/samples/README.md`) |
+| 8 | «Oʻrganish»: pedagog mavzular tuzadi; rasm, audio, video, PDF yuklaydi (20 MB gacha); notalarni soʻz bilan yozadi (nota yoʻlida koʻrinadi, chalinadi, «Bastakor»da ochiladi); AI qiziqarli maʼlumotlar va AI izohlar (pedagog tekshirib saqlaydi); bola mavzuni qahramon bilan muhokama qiladi | ✅ |
 
 ## Keyingi bosqichlar (kelishilgan tartibda)
 
@@ -44,9 +45,9 @@ Yangilangan: 2026-12-16
 - **DJ rejimi:** milliy cholgʻular sadolaridan tayyor loop'lar, temp, aralashtirish. Bola oʻz kompozitsiyasini yaratib, saqlaydi.
 - **Kerak boʻladi — ovoz yozuvlari** (tadqiqotchi yozib beradi). Har bir cholgʻuning har bir notasi va asosiy zarblari alohida fayl boʻlishi kerak. Yozib olish boʻyicha koʻrsatma beriladi.
 
-### 8. «Oʻrganish» boʻlimi
+### 8. «Oʻrganish» boʻlimi — ✅ bajarildi
 
-- Pedagog yoki administrator **mavzular** tuzadi va tahrirlaydi.
+- Pedagog yoki administrator **mavzular** tuzadi va tahrirlaydi (mavzuni faqat uni tuzgan pedagog yoki administrator oʻzgartira oladi).
 - Har bir mavzuga **fayllar** (rasm, PDF, video), **musiqa** (audio) va **notalar** biriktiriladi.
 - **AI qiziqarli maʼlumotlar** tayyorlaydi; pedagog ularni koʻrib chiqib, tasdiqlaydi.
 - **AI bilan chat-muhokama** mavzu boʻyicha; bola savol beradi, qahramon javob beradi.
