@@ -17,6 +17,7 @@ import { downloadXlsx } from '../lib/xlsx.js';
 import { parseNames, freeAvatars } from '../lib/roster.js';
 import { selectAll } from '../lib/paged.js';
 import { normPilot, validatePilot, pilotStatus, fidelity, PILOT_PHASES } from '../lib/pilot.js';
+import { initLearn, aLearn, LACT, learnLeave } from './learn.js';
 
 const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
@@ -71,7 +72,7 @@ function levelOf(a) { const v = Object.values(a || {}).map(Number).filter(Boolea
 
 /* ---------- qobiq ---------- */
 const TABS = () => {
-  const work = [['stat', 'Statistika'], ['nazorat', 'Nazorat'], ['murabbiy', 'Murabbiy'], ['guruhlar', 'Guruhlar va bolalar'], ['baho', 'Baholash'], ['tadqiqot', 'Tadqiqot']];
+  const work = [['stat', 'Statistika'], ['nazorat', 'Nazorat'], ['murabbiy', 'Murabbiy'], ['guruhlar', 'Guruhlar va bolalar'], ['baho', 'Baholash'], ['tadqiqot', 'Tadqiqot'], ['organish', 'Oʻrganish']];
   const adm = isAdmin() ? [['foydalanuvchilar', 'Foydalanuvchilar'], ['bekatlar', 'Bekatlar'], ['sozlamalar', 'Sozlamalar']] : [];
   // administrator sahifasida boshqaruv boʻlimlari birinchi turadi
   return [...(MODE === 'admin' ? [...adm, ...work] : [...work, ...adm]), ['profil', 'Profil']];
@@ -80,7 +81,7 @@ function render() {
   const T = TABS(), tabs = Object.fromEntries(T);
   if (!tabs[S.tab]) S.tab = HOME_TAB;
   const pend = S.users.filter(u => u.status === 'pending').length;
-  const body = E ? vEditor() : { stat: aStat, nazorat: aMonitor, murabbiy: aCoach, guruhlar: aGroups, baho: aJournal, tadqiqot: aResearch, foydalanuvchilar: aUsers, bekatlar: aStations, sozlamalar: aSettings, profil: aProfile }[S.tab]();
+  const body = E ? vEditor() : { stat: aStat, nazorat: aMonitor, murabbiy: aCoach, guruhlar: aGroups, baho: aJournal, tadqiqot: aResearch, organish: aLearn, foydalanuvchilar: aUsers, bekatlar: aStations, sozlamalar: aSettings, profil: aProfile }[S.tab]();
   root.innerHTML = `<div class="adm-shell"><aside class="side"><div class="slogo">${LOGO.replace('<svg ', '<svg width="40" height="40" ')}<span>${isAdmin() ? 'Administrator' : 'Pedagog paneli'}<small>${esc(S.prof.full_name)}</small></span></div>
   <nav aria-label="Panel boʻlimlari">${T.map(([k, n]) => `<a href="#${k}" ${k === S.tab ? 'aria-current="page"' : ''}>${n}${k === 'foydalanuvchilar' && pend ? ` <span class="badge">${pend}</span>` : ''}</a>`).join('')}</nav>
   <a class="back" href="${page('')}">← Oʻyinga oʻtish</a></aside>
@@ -574,7 +575,7 @@ function aProfile() {
 function setPath(o, p, v) { const k = p.split('.'); let x = o; for (let i = 0; i < k.length - 1; i++) x = x[k[i]]; x[k[k.length - 1]] = v; }
 const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const ACT = {
-  reload: () => reload(),
+  reload: () => { if (S.tab === 'organish') LACT.lRefresh(); reload(); },
   copy: async b => { try { await navigator.clipboard.writeText(b.dataset.t); toast('Nusxalandi: ' + b.dataset.t); } catch { toast(b.dataset.t); } },
   signOut: async () => { await sb.auth.signOut(); location.reload(); },
   regen: async b => {
@@ -854,6 +855,8 @@ const ACT = {
     const { error } = await sb.from('stations').upsert(DEF.map(stRow)); if (error) return toast(errText(error)); toast('Namunaviy bekatlar tiklandi.'); reload();
   }
 };
+Object.assign(ACT, LACT);
+initLearn({ S, render: () => render(), isAdmin });
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b, e); });
 document.addEventListener('input', e => {
   const x = e.target; if (!E || !x.dataset.k) return;
@@ -927,7 +930,7 @@ document.addEventListener('submit', async e => {
 });
 
 /* ---------- yoʻnalish va kirish ---------- */
-function route() { const h = location.hash.slice(1); if (h && h !== S.tab) { S.tab = h; E = null; } if (S.prof) render(); }
+function route() { const h = location.hash.slice(1); if (h && h !== S.tab) { if (S.tab === 'organish') learnLeave(); S.tab = h; E = null; } if (S.prof) render(); }
 addEventListener('hashchange', route);
 addEventListener('focus', () => { if (S.prof && !E && Date.now() - S.loadedAt > 60000 && !document.querySelector('.ov')) reload(); });
 

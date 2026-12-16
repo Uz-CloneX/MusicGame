@@ -15,7 +15,8 @@ export const configured = /^https?:\/\/[^/]+/.test(SUPABASE_URL) && Boolean(SUPA
 const timedFetch = (url, opts = {}) => {
   if (opts.signal || typeof AbortSignal === 'undefined' || typeof AbortSignal.timeout !== 'function') return fetch(url, opts);
   const u = typeof url === 'string' ? url : url?.url || String(url);
-  return fetch(url, { ...opts, signal: AbortSignal.timeout(u.includes('/functions/v1/') ? 120000 : 25000) });
+  // fayl yuklash (Oʻrganish boʻlimi, 20 MB gacha) — 5 daqiqa
+  return fetch(url, { ...opts, signal: AbortSignal.timeout(u.includes('/storage/v1/') ? 300000 : u.includes('/functions/v1/') ? 120000 : 25000) });
 };
 
 // Emaildagi havola ishlamasa (eskirgan, ishlatilgan) Supabase sahifaga #error_code=... bilan qaytaradi.

@@ -427,3 +427,29 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 .djbox .cctl label{color:#f3eefc}
 @media (max-width:560px){.djgroup{grid-template-columns:1fr}.djtracks{grid-template-columns:repeat(2,1fr)}.cctl label{width:100%}.cctl select,.cctl input[type=range]{max-width:none;flex:1}}
 @media (prefers-reduced-motion:reduce){.djt.beat,.djpad.beat{animation:none}}
+/* ---------- Oʻrganish ---------- */
+.learn section{margin-top:18px}
+.lcards .uthumb{width:84px;height:84px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--c) 18%,#fff)}
+.lcards .uthumb svg{width:56px;height:56px}
+.lcards small{text-align:center;font-size:14px;line-height:1.35}
+.litems{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start}
+.litem{display:grid;gap:10px;margin:0}
+.litem.wide{grid-column:1/-1}
+.litem h3{margin:0}
+.litem img{width:100%;max-height:420px;object-fit:contain;border-radius:14px;background:#fffdf7}
+.litem figcaption{font-weight:800;text-align:center}
+.litem audio{width:100%}
+.litem video,.lvid{width:100%;max-height:480px;border-radius:14px;background:#000}
+.lthumb{max-width:100%;max-height:240px;border-radius:12px;justify-self:start}
+.lstaff .ccol{cursor:default}
+.lstaff .ccol:hover{fill:transparent}
+.lstaff .ccol.pl{fill:rgba(242,178,28,.35)}
+.lnote{display:flex;gap:10px;align-items:flex-start}
+.lnote .mini-hero{width:48px;height:58px}
+.lnote .bubble{flex:1;margin:0;font-size:16px}
+.lfacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.lfactc{border-left:6px solid var(--c,#f5a623)}
+.lfactc p{margin:0;font-size:18px;line-height:1.45}
+.lfact{margin:0;font-size:17px}
+.ladd .aform{align-content:start}
+@media (max-width:560px){.litems,.lfacts{grid-template-columns:1fr}}

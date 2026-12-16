@@ -11,6 +11,7 @@ import { voice } from '../lib/voice.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
 import { vUsk, vInst, vQuiz as vUskQuiz, uskStop, UACT, initUsk } from './uskunalar.js';
 import { vComposer, vDj, studioStop, SACT, initStudio } from './studio.js';
+import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './learn.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
@@ -20,7 +21,7 @@ document.body.innerHTML = `
 <a class="skip" href="#app">Asosiy qismga oʻtish</a>
 <header class="top"><div class="wrap">
   <a class="logo" href="#xarita">${LOGO}<span>Musiqiy ertaklar<br>olamiga sayohat</span></a>
-  <nav class="nav" id="nav" aria-label="Asosiy"><a href="#xarita">Sayohat</a><a href="#uskunalar">Uskunalar</a><a href="#ustaxona">Ustaxona</a></nav>
+  <nav class="nav" id="nav" aria-label="Asosiy"><a href="#xarita">Sayohat</a><a href="#uskunalar">Uskunalar</a><a href="#organish">Oʻrganish</a><a href="#ustaxona">Ustaxona</a></nav>
   <button class="chip" data-act="voice" id="voice" hidden aria-pressed="false"></button>
   <button class="chip" data-act="who" id="who">Oʻyinchi: …</button>
 </div>${IKAT}</header>
@@ -453,9 +454,12 @@ function chatCtx() {
     const n = (R.st.tasks || []).length;
     return { station: R.st.id, step: R.step >= 0 && R.step < n ? R.step : null, hero: R.st.hero, title: R.st.title };
   }
+  const t = curTopic();
+  if (t) return { station: null, step: null, topic: t.id, hero: HER[t.hero] ? t.hero : 'aziza', title: t.title };
   return { station: null, step: null, hero: 'aziza', title: '' };
 }
 function defaultChips(ctx) {
+  if (ctx.topic) return ['Bu mavzu nima haqida?', 'Menga qiziq maʼlumot ayt', 'Menga savol ber'];
   if (ctx.step != null) return ['Yordam ber', 'Bu qanday cholgʻu?', 'Menga topishmoq ayt'];
   if (ctx.station) return ['Bu bekat nima haqida?', 'Menga topishmoq ayt', 'Qoʻshiq aytib ber'];
   return ['Dutor haqida aytib ber', 'Menga topishmoq ayt', 'Alla nima?', 'Qaysi bekatga boray?'];
@@ -481,7 +485,7 @@ async function chatSend(text) {
   C.msgs.push({ role: 'kid', text }); C.busy = true; C.err = ''; C.chips = [];
   chatModal();
   try {
-    const r = await callAI('chat', { message: text, station: ctx.station, step: ctx.step, hero: ctx.hero, history });
+    const r = await callAI('chat', { message: text, station: ctx.station, step: ctx.step, hero: ctx.hero, history, ...(ctx.topic ? { topic: ctx.topic } : {}) });
     C.msgs.push({ role: 'hero', text: r.text, hero: r.hero || ctx.hero }); C.chips = r.chips || [];
     if (C.msgs.length > 30) C.msgs = C.msgs.slice(-30);
     C.busy = false;
@@ -640,9 +644,10 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
-Object.assign(ACT, UACT, SACT);
+Object.assign(ACT, UACT, SACT, LGACT);
 initUsk({ app, esc, hero, voice, spk, praise: pr });
 initStudio({ app, esc, hero, voice, spk, praise: pr });
+initLearnGame({ app, esc, hero, voice, spk, chatAllowed, heroName: h => HER[h]?.n || 'Aziza' });
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b, e); });
 document.addEventListener('submit', e => {
   if (e.target.id === 'chatF') { e.preventDefault(); chatSend(new FormData(e.target).get('m')); return; }
@@ -668,9 +673,14 @@ function route(force) {
   if (h !== lastRoute) voice.stop();
   if (!h.startsWith('ustaxona')) wStop();
   if (!h.startsWith('uskuna')) uskStop();
-  if (h !== lastRoute) studioStop();
-  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h === 'mukofot')) || (k === 'uskunalar' && h.startsWith('uskuna'))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  if (h.startsWith('bekat-')) { const id = h.slice(6); if (!R || R.st.id !== id || lastRoute !== h) startStation(id); else vStation(); }
+  if (h !== lastRoute) { studioStop(); learnStop(); }
+  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h === 'mukofot')) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && h.startsWith('mavzu-'))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  if (h === 'organish' || h.startsWith('mavzu-')) {
+    R = null;
+    // qahramon rasmlari yuklanib qayta chizilganda sahifa qayta yuklanmasin
+    if (lastRoute !== h || !document.querySelector('.learn')) { stopAll(); if (h === 'organish') vLearn(); else vTopic(h.slice(6)); }
+  }
+  else if (h.startsWith('bekat-')) { const id = h.slice(6); if (!R || R.st.id !== id || lastRoute !== h) startStation(id); else vStation(); }
   else if (h.startsWith('uskuna')) {
     R = null;
     // xuddi shu sahifa qayta chizilsa (masalan, qahramon rasmlari yuklanganda), boshlangan oʻyin uzilmasin

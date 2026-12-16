@@ -176,6 +176,36 @@ export function parseStation(text, n = 8) {
   };
 }
 
+/* ---------- «Oʻrganish» boʻlimi: qiziqarli maʼlumotlar va AI izohlar ---------- */
+const LEARN_SYSTEM = 'Sen maktabgacha musiqiy taʼlim metodistisan. 5–7 yoshli bolalar uchun yozasan: bola oʻqiy olmaydi, matnni unga ertak qahramoni ovoz chiqarib aytadi. Faktlar aniq va tekshirilgan boʻlsin, ishonching komil boʻlmagan sana, ism yoki raqamni yozma. Oʻzbek tilida, lotin yozuvida (oʻ va gʻ uchun ʻ belgisi), sodda va iliq yoz. Markdown, emoji va roʻyxat belgilarini ishlatma.';
+const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const topicText = t => `Mavzu: «${clip(t.title, 120)}».${t.summary ? `\nQisqacha: ${clip(t.summary, 600)}` : ''}${t.body ? `\nPedagog matni: ${clip(t.body, 2500)}` : ''}`;
+
+/** Mavzu boʻyicha n ta qiziqarli maʼlumot. have — mavjud faktlar (takrorlanmasin). */
+export function factsPrompt(topic, n = 4, have = []) {
+  return {
+    system: LEARN_SYSTEM + ' Javobing faqat JSON massivdan iborat boʻlsin: undan oldin ham, keyin ham hech qanday matn yozma.',
+    user: `${topicText(topic)}\n\nShu mavzu boʻyicha bolalarni hayratga soladigan ${n} ta qiziqarli maʼlumot yoz. Har biri 1–2 ta qisqa gap, 30 soʻzdan oshmasin, «Bilasizmi,» kabi jonli boshlansin.${have.length ? `\nBular allaqachon bor, takrorlama: ${have.map(h => `«${clip(h, 200)}»`).join('; ')}` : ''}\n\nJavob: ${n} ta satrdan iborat JSON massiv, masalan ["Bilasizmi, ...", "..."]`
+  };
+}
+export function parseFacts(text, n = 6) {
+  const v = grabJson(text, '[', ']');
+  const clean = s => String(s ?? '').replace(/[*#_`]/g, '').replace(/\s+/g, ' ').trim();
+  return (Array.isArray(v) ? v : []).map(x => clean(typeof x === 'object' && x ? x.text : x)).filter(s => s.length >= 8).map(s => s.slice(0, 300)).slice(0, n);
+}
+
+const ITEM_KIND = { image: 'rasm', pdf: 'hujjat (PDF)', audio: 'audio yozuv', video: 'video', notes: 'nota yozuvi (kuy)', fact: 'qiziqarli maʼlumot' };
+/** Material uchun AI izoh: qahramon bolaga nimaga eʼtibor berishni aytadi. notes — nota matni (ixtiyoriy). */
+export function explainPrompt(topic, item, notes = '') {
+  const what = `${ITEM_KIND[item.kind] || 'material'}${item.title ? ` «${clip(item.title, 160)}»` : ''}`;
+  const extra = item.kind === 'fact' ? `\nMaʼlumot matni: ${clip(item.data?.text, 300)}` : notes ? `\nNotalar (chorak qadamlar, «-» — choʻzilgan, «p» — pauza): ${clip(notes, 200)}` : '';
+  return {
+    system: LEARN_SYSTEM,
+    user: `${topicText(topic)}\n\nMavzuga ${what} biriktirilgan.${extra}\n\nBolalarga shu material haqida qisqa izoh yoz: u nima haqida, nimaga eʼtibor berish kerak (tinglash, koʻrish yoki chalib koʻrish) va bitta oddiy savol yoki topshiriq bilan tugat. 2–4 ta qisqa gap, jami 60 soʻzdan oshmasin. Faqat izoh matnini yoz.`
+  };
+}
+export const cleanNote = text => String(text ?? '').replace(/[*#_`]/g, '').replace(/^\s*["«]|["»]\s*$/g, '').replace(/\s+/g, ' ').trim().slice(0, 2000);
+
 /* ---------- Gapiradigan agent: ertak qahramoni bilan suhbat ---------- */
 
 // Bolaning gapidan shaxsiy maʼlumot boʻlishi mumkin boʻlgan qismlarni olib tashlaydi (AI ga yuborishdan oldin)
@@ -190,12 +220,14 @@ export function cleanKidText(s, max = 300) {
 
 // history: [{role: 'kid' | 'hero', text}] — oxirgi 8 tasi olinadi
 /**
- * @param {{ hero?: string, station?: any, task?: any, history?: { role: string, text: string }[], message?: unknown }} o
+ * @param {{ hero?: string, station?: any, task?: any, topic?: any, history?: { role: string, text: string }[], message?: unknown }} o
  * @returns {{ system: string, messages: { role: 'user' | 'assistant', content: string }[] }}
  */
-export function chatPrompt({ hero = 'aziza', station = null, task = null, history = [], message = '' }) {
+export function chatPrompt({ hero = 'aziza', station = null, task = null, topic = null, history = [], message = '' }) {
   const h = HER[hero]?.n || 'Aziza';
-  const place = station ? `Hozir bola «${station.title}» bekatida.${station.speech?.length ? ` Bekat hikoyasi: ${station.speech.join(' ')}` : ''}` : 'Hozir bola ertak xaritasida.';
+  const place = station ? `Hozir bola «${station.title}» bekatida.${station.speech?.length ? ` Bekat hikoyasi: ${station.speech.join(' ')}` : ''}`
+    : topic ? `Hozir bola «Oʻrganish» boʻlimida «${clip(topic.title, 120)}» mavzusini oʻrganyapti — u bilan shu mavzuni muhokama qil, savollariga javob ber va oʻzing ham qiziqarli savol ber.${topic.summary ? ` Mavzu haqida: ${clip(topic.summary, 600)}` : ''}${topic.facts?.length ? ` Mavzudagi qiziqarli maʼlumotlar: ${topic.facts.map(f => clip(f, 300)).join(' ')}` : ''}`
+    : 'Hozir bola ertak xaritasida.';
   const tk = task ? `\nBola hozir shu topshiriq ustida: «${task.q}». Toʻgʻri javobni toʻgʻridan-toʻgʻri aytma — oʻylashga yordam beradigan maslahat ber.` : '';
   const msgs = history.slice(-8).map(m => ({ role: m.role === 'hero' ? 'assistant' : 'user', content: cleanKidText(m.text, m.role === 'hero' ? 600 : 300) })).filter(m => m.content);
   // ketma-ket bir xil roldagi xabarlarni birlashtiramiz (baʼzi provayderlar talab qiladi)

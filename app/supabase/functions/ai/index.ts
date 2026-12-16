@@ -6,15 +6,18 @@
 //   report  — murabbiy agenti: oʻqish jarayoni hisoboti               (pedagog / admin / ota-ona)
 //   gen     — kontent agenti: bekat uchun yangi topshiriqlar          (admin)
 //   station — kontent agenti: butun bekat (hikoya + aralash oʻyinlar) (admin)
+//   facts   — «Oʻrganish»: mavzu boʻyicha qiziqarli maʼlumotlar        (pedagog / admin)
+//   explain — «Oʻrganish»: material uchun AI izoh                     (pedagog / admin)
 // Qaysi AI ishlashi secrets orqali tanlanadi (universal ulagich): _shared/llm.js ga qarang.
 // Kalitlar faqat serverda saqlanadi va brauzerga hech qachon chiqmaydi.
 // Maʼlumotlar foydalanuvchining oʻz JWT si bilan oʻqiladi, shuning uchun RLS qoidalari amal qiladi.
 import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import {
-  chatPrompt, cleanKidText, evalAnswer, genPrompt, groupPrompt, kidPrompt, parseChat, parseStation, parseTasks,
-  reportPrompt, stationPrompt, tipPrompt,
+  chatPrompt, cleanKidText, cleanNote, evalAnswer, explainPrompt, factsPrompt, genPrompt, groupPrompt, kidPrompt, parseChat,
+  parseFacts, parseStation, parseTasks, reportPrompt, stationPrompt, tipPrompt,
 } from "../_shared/prompts.js";
+import { notesText } from "../_shared/notes.js";
 import { HER, TYPES } from "../_shared/content.js";
 import { coachSummary } from "../_shared/coach.js";
 import { aiConfig, LlmError, openaiChat } from "../_shared/llm.js";
@@ -147,11 +150,20 @@ Deno.serve(async (req) => {
           const step = Number(body.step);
           if (st && Array.isArray(st.tasks) && Number.isInteger(step) && step >= 0) task = st.tasks[step] ?? null;
         }
-        const hero = station?.hero ?? (HER[String(body.hero) as keyof typeof HER] ? String(body.hero) : "aziza");
+        // «Oʻrganish» mavzusi: matn bazadan olinadi (RLS: bolaga faqat faol mavzular koʻrinadi)
+        let topic = null;
+        if (!station && isUuid(body.topic)) {
+          const [{ data: t }, { data: f }] = await Promise.all([
+            db.from("topics").select("id,title,summary,hero").eq("id", body.topic).maybeSingle(),
+            db.from("topic_items").select("data").eq("topic_id", body.topic).eq("kind", "fact").order("ord").limit(6),
+          ]);
+          if (t) topic = { ...t, facts: (f ?? []).map((x) => String((x.data as { text?: unknown })?.text ?? "")).filter(Boolean) };
+        }
+        const hero = station?.hero ?? (HER[String(body.hero) as keyof typeof HER] ? String(body.hero) : topic && HER[topic.hero as keyof typeof HER] ? topic.hero : "aziza");
         const history = (Array.isArray(body.history) ? body.history : []).slice(-8)
           .filter((m): m is { role: string; text: string } => !!m && typeof m === "object" && typeof (m as { text?: unknown }).text === "string")
           .map((m) => ({ role: m.role === "hero" ? "hero" : "kid", text: m.text }));
-        const p = chatPrompt({ hero, station, task, history, message });
+        const p = chatPrompt({ hero, station, task, topic, history, message });
         const out = parseChat(await ask(p, "low", 3000));
         // Bolaning suhbati pedagog va ota-onaga koʻrinadi (60 kun saqlanadi)
         if (quota.student) await db.rpc("chat_log_add", { hero, kid_text: message, hero_text: out.text });
@@ -232,6 +244,34 @@ Deno.serve(async (req) => {
         const station = parseStation(await ask(stationPrompt(topic, n, types.length ? types : Object.keys(TYPES)), "medium", 16000), n);
         if (!station) throw new HttpError(502, "invalid_json");
         return reply(200, { station });
+      }
+
+      case "facts": {
+        if (!staff) throw new HttpError(403, "forbidden");
+        if (!isUuid(body.topic)) throw new HttpError(400, "bad_topic");
+        const n = Math.min(6, Math.max(1, Math.round(Number(body.n) || 4)));
+        const [{ data: t }, { data: have }] = await Promise.all([
+          db.from("topics").select("id,title,summary,body").eq("id", body.topic).maybeSingle(),
+          db.from("topic_items").select("data").eq("topic_id", body.topic).eq("kind", "fact").limit(20),
+        ]);
+        if (!t) throw new HttpError(404, "not_found");
+        const old = (have ?? []).map((x) => String((x.data as { text?: unknown })?.text ?? "")).filter(Boolean);
+        const facts = parseFacts(await ask(factsPrompt(t, n, old), "medium", 6000), n);
+        if (!facts.length) throw new HttpError(502, "invalid_json");
+        return reply(200, { facts });
+      }
+
+      case "explain": {
+        if (!staff) throw new HttpError(403, "forbidden");
+        if (!isUuid(body.item)) throw new HttpError(400, "bad_item");
+        const { data: it } = await db.from("topic_items").select("id,topic_id,kind,title,data").eq("id", body.item).maybeSingle();
+        if (!it) throw new HttpError(404, "not_found");
+        const { data: t } = await db.from("topics").select("id,title,summary,body").eq("id", it.topic_id).maybeSingle();
+        if (!t) throw new HttpError(404, "not_found");
+        const notes = it.kind === "notes" && Array.isArray((it.data as { notes?: unknown })?.notes) ? notesText((it.data as { notes: (number | null)[] }).notes) : "";
+        const text = cleanNote(await ask(explainPrompt(t, it, notes), "low", 4000));
+        if (!text) throw new HttpError(502, "ai_error");
+        return reply(200, { text });
       }
 
       default:

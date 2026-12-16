@@ -28,8 +28,9 @@ export default defineConfig(({ mode }) => {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob:",
-    "media-src 'self' blob:",
+    // Supabase Storage: «Oʻrganish» boʻlimidagi rasm, audio va video fayllar
+    `img-src 'self' data: blob: ${sb}`.trim(),
+    `media-src 'self' blob: ${sb}`.trim(),
     `connect-src 'self' ${sb} ${wss}`.trim(),
     "base-uri 'self'",
     "form-action 'self'",
