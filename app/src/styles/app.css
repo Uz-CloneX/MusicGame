@@ -1,7 +1,7 @@
 /* Musiqiy ertaklar olamiga sayohat — umumiy uslublar.
    Samarqand firuzasi, zafaron sariq, anor qizil; Baloo 2 + Nunito. */
 :root{color-scheme:light dark;--bg:light-dark(#fff9ee,#0e1b31);--ink:light-dark(#2b1d14,#f7efe2);--mut:light-dark(#6d5a4b,#b9b0a2);
---card:light-dark(#ffffff,#172a4a);--line:light-dark(#ecdcc4,#2a3f63);--tq:#0f8b8d;--sun:#f2b21c;--pom:#d7263d;--blue:#2f5fb3;--grn:#3a9d4a;
+--card:light-dark(#ffffff,#172a4a);--line:light-dark(#ecdcc4,#2a3f63);--tq:#0c7c7e;--tq-ink:light-dark(#0c7c7e,#5cc8ca);--sun:#f2b21c;--pom:#d7263d;--blue:#2f5fb3;--grn:#3a9d4a;
 --sky1:light-dark(#9fdcf0,#1b3560);--sky2:light-dark(#e8f7ff,#2c4a7a);--hill:light-dark(#8fce6a,#2f6b3e);--hill2:light-dark(#6cb84f,#24563a);--empty:light-dark(#efe4d2,#24385c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -21,14 +21,14 @@ button{cursor:pointer}
 .nav{display:flex;gap:6px;flex-wrap:wrap}
 .nav a,.chip{color:#fff;text-decoration:none;padding:9px 14px;border-radius:999px;font-weight:800;min-height:44px;display:inline-flex;align-items:center;gap:6px;background:none;border:0}
 .nav a[aria-current]{background:#fff;color:var(--tq)}
-.chip{background:rgba(255,255,255,.16)}
+.chip{background:rgba(0,0,0,.18)}
 .ikat{height:14px;display:block;width:100%}
 /* buttons */
 .btn{border:0;border-radius:16px;padding:12px 20px;min-height:48px;font-weight:800;font-size:17px;background:var(--sun);color:#2b1d14;box-shadow:0 4px 0 #b9850c;display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:transform .1s}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b9850c}
 .btn.tq{background:var(--tq);color:#fff;box-shadow:0 4px 0 #09595a}.btn.pom{background:var(--pom);color:#fff;box-shadow:0 4px 0 #8f1324}
 .btn.ghost{background:var(--card);color:var(--ink);box-shadow:0 0 0 2px var(--line) inset}
-.btn.sm{min-height:40px;padding:8px 14px;font-size:15px;border-radius:12px}
+.btn.sm{min-height:40px;min-width:40px;padding:8px 14px;font-size:15px;border-radius:12px}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .mut{color:var(--mut)}.small{font-size:14px}
@@ -115,6 +115,7 @@ button{cursor:pointer}
 .pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .pad{border:0;border-radius:22px;background:var(--c);color:#fff;font:800 18px "Baloo 2",sans-serif;padding:14px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
 .pad svg{width:78px;height:78px;background:#fff;border-radius:50%;padding:8px}
+.pad span{background:#fff;color:#2b1d14;border-radius:999px;padding:2px 14px}
 .pad.hit{transform:scale(.95)}
 .pad kbd{font:700 12px Nunito;opacity:.8}
 /* admin */
@@ -211,13 +212,14 @@ body.adm .top,body.adm>footer{display:none}body.adm #app{padding:0}
 .skip:focus{left:8px}
 input[type=email],input[type=password]{font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);min-height:44px;width:100%}
 .aform{display:grid;gap:12px}
-.link{border:0;background:none;padding:0;color:var(--tq);font-weight:800;text-decoration:underline;min-height:0}
+.link{border:0;background:none;padding:0;color:var(--tq-ink);font-weight:800;text-decoration:underline;min-height:0;position:relative}
+.link::after{content:'';position:absolute;inset:-10px -4px}
 .codein{font:800 28px/1 "Baloo 2",sans-serif !important;letter-spacing:.25em;text-transform:uppercase;text-align:center}
 .badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--pom);color:#fff;font-size:12px;margin-left:6px}
 /* kirish oynasi */
 .auth{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(20px,4vw,56px);background:radial-gradient(circle at 12% 20%,#0f8b8d22,transparent 50%),var(--bg)}
 .auth-side{display:grid;gap:14px;align-content:center;max-width:520px;justify-self:end}
-.auth-side .logo{color:var(--tq)}
+.auth-side .logo{color:var(--tq-ink)}
 .auth-side .chip{background:var(--tq);justify-self:start}
 .auth-card{width:min(100%,480px);display:grid;gap:12px;padding:clamp(20px,3vw,32px)}
 @media(max-width:820px){.auth{grid-template-columns:minmax(0,1fr)}.auth-side{justify-self:stretch}.auth-card{justify-self:center}}
@@ -233,8 +235,8 @@ h2 svg.av{width:44px;height:44px;vertical-align:middle}
 /* pedagog paneli */
 .gcard h2{font-size:24px}
 .jcode{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg);border-radius:16px;padding:8px 12px;box-shadow:0 0 0 2px var(--line) inset}
-.jcode b{font:800 26px/1 "Baloo 2",sans-serif;letter-spacing:.15em;color:var(--tq)}
-.bigcode{font:800 44px/1 "Baloo 2",sans-serif;letter-spacing:.2em;color:var(--tq);text-align:center;background:var(--bg);border-radius:18px;padding:16px;margin:0}
+.jcode b{font:800 26px/1 "Baloo 2",sans-serif;letter-spacing:.15em;color:var(--tq-ink)}
+.bigcode{font:800 44px/1 "Baloo 2",sans-serif;letter-spacing:.2em;color:var(--tq-ink);text-align:center;background:var(--bg);border-radius:18px;padding:16px;margin:0}
 .avpick{border:2px solid var(--line);border-radius:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px;padding:10px}
 .avpick legend{font-weight:800;font-size:14px;padding:0 6px}
 .avpick label{position:relative;display:grid;place-items:center;border-radius:14px;background:var(--bg);padding:6px;cursor:pointer}
@@ -480,9 +482,9 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 /* ---------- pedagog qoʻllanmasi ---------- */
 .gd{display:grid;gap:18px;max-width:820px}
 .gd-step h3{display:flex;align-items:center;gap:10px;margin:0 0 6px}
-.gd-n{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--tq,#0f8b8d);color:#fff;font-size:17px}
+.gd-n{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--tq,#0c7c7e);color:#fff;font-size:17px}
 .gd-step ul{margin:0;padding-left:22px;display:grid;gap:6px;line-height:1.5}
-.gd-url{word-break:break-all;color:var(--tq,#0f8b8d)}
+.gd-url{word-break:break-all;color:var(--tq-ink,#0c7c7e)}
 .gd-faq{border-top:2px dashed var(--line);padding-top:14px}
 .gd-print{max-width:780px;margin:0 auto;padding:20px}.gd-print h1{font-size:26px;margin:0 0 16px}
 @media print{.gd-print{padding:0}.gd-print .gd{gap:10px}.gd-step{break-inside:avoid}.gd-n{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
