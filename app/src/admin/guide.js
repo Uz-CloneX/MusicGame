@@ -1,0 +1,81 @@
+// «Qoʻllanma» boʻlimi: pedagog (va administrator) uchun bosqichma-bosqich koʻrsatma.
+// Panelda oʻqiladi va «Chop etish» bilan qogʻozga chiqariladi.
+// Matnlar panel va oʻyindagi haqiqiy tugma/boʻlim nomlariga mos boʻlishi kerak — ularni oʻzgartirsangiz, shu yerni ham yangilang.
+
+import { page } from '../lib/util.js';
+const url = name => `<b class="gd-url">${location.origin}${page(name)}</b>`;
+const step = (n, title, body) => `<section class="gd-step"><h3><span class="gd-n">${n}</span>${title}</h3>${body}</section>`;
+const ul = items => `<ul>${items.map(x => `<li>${x}</li>`).join('')}</ul>`;
+const b = s => `<b>«${s}»</b>`;
+
+function guideHtml(admin) {
+  const parts = [
+    step(1, 'Roʻyxatdan oʻtish', ul([
+      `Pedagog panelini oching: ${url('admin.html')} va ${b('Roʻyxatdan oʻtish')}ni tanlang: ism-familiya, email va kamida 8 belgili parol.`,
+      'Emailga kelgan havolani bosib, manzilni tasdiqlang.',
+      'Yangi hisob administrator (tadqiqotchi) tasdiqlaguncha kutish holatida turadi. Tasdiqlangach, panelga kira olasiz.'
+    ])),
+    step(2, 'Guruh va bolalarni qoʻshish', ul([
+      `${b('Guruhlar va bolalar')} boʻlimida guruh yarating. Har bir guruhga 6 belgili <b>guruh kodi</b> beriladi.`,
+      `Bolalarni bittadan yoki ${b('Roʻyxat bilan qoʻshish')} orqali bir yoʻla qoʻshing (har qatorda bitta ism). Har bir bolaga oʻz rasmi (belgisi) beriladi.`,
+      `${b('Parol')} — bola uchun 4 ta rasmdan iborat parol (ixtiyoriy). Kichik bolalar uchun parolsiz qoldirish ham mumkin.`,
+      `${b('Chop etish varagʻi')} — har bir bola uchun kartochka: guruh kodi, bolaning rasmi va ota-ona kodi. Kesib, bolalarga yoki ota-onalarga bering.`
+    ])),
+    step(3, 'Bola oʻyinga qanday kiradi', ul([
+      `Planshet yoki kompyuterda oʻyinni oching: ${url('')}, yuqoridagi ${b('Oʻyinchi')} tugmasini bosing.`,
+      'Guruh kodini kiriting, roʻyxatdan bolaning rasmini tanlang va (boʻlsa) rasmli parolni bosing.',
+      `Bitta qurilmada bolalar navbat bilan oʻynasa, har safar ${b('Oʻyinchi')} orqali almashtiring. Pedagog oʻzi ham panelda ${b('Oʻyinga kiritish')} tugmasi bilan bola nomidan oʻynatishi mumkin.`,
+      '«Mehmon» rejimidagi natijalar faqat shu qurilmada qoladi va tadqiqotga kirmaydi — bolalar albatta oʻz nomi bilan kirsin.',
+      'Internet uzilsa ham oʻyin davom etadi: natijalar qurilmada saqlanadi va internet qaytganda oʻzi yuboriladi.'
+    ])),
+    step(4, 'Oʻyinda nimalar bor', ul([
+      `<b>Sayohat</b> — asosiy xarita («Musiqiy ertaklar olami»): bekatlar, qahramonlar, topshiriqlar, yulduzlar va mozaika. Tadqiqot natijalari aynan shu xaritadan olinadi.`,
+      '<b>Qoʻshimcha sayohatlar</b> — Maqomlar saroyi, Xalq qoʻshiqlari qishlogʻi, Cholgʻular vodiysi, Bayram kuylari, Raqs va ritm oroli. Ularni administrator yopib qoʻyishi mumkin.',
+      '<b>Uskunalar</b> — 11 ta milliy cholgʻuni chalish, «Qaysi cholgʻu?» oʻyini, «Bastakor» (nota yoʻlida kuy tuzish) va «DJ pulti».',
+      '<b>Oʻrganish</b> — siz tuzgan mavzular: rasm, audio, video, notalar va qiziqarli maʼlumotlar.',
+      '<b>Suhbat</b> — guruh kodi bilan kirgan bola ertak qahramoni bilan gaplashadi (mikrofon yoki tugmalar). Suhbatlar sizga koʻrinadi.'
+    ])),
+    step(5, 'Bolalarni kuzatish', ul([
+      `${b('Statistika')} — guruh boʻyicha umumiy natijalar, eng qiyin topshiriqlar, faollik.`,
+      `${b('Nazorat')} — kim qachon qaysi bekatni oʻtgani.`,
+      `${b('Murabbiy')} — ogohlantirishlar (masalan, «3 kundan beri kirmagan», «qiynalyapti»), mezonlar dinamikasi va bolalarning qahramon bilan suhbatlari.`,
+      `${b('Baholash')} — har bir bolani etnomadaniy rivojlanishning 5 mezoni boʻyicha baholash (1 — boshlangʻich, 2 — oʻrta, 3 — yuqori). Bu baho ota-onaga ham koʻrinadi.`
+    ])),
+    step(6, 'Ota-onalar', ul([
+      `Ota-ona kabinetida (${url('ota-ona.html')}) roʻyxatdan oʻtadi va siz bergan 8 belgili ${b('Ota-ona kodi')} bilan farzandini ulaydi.`,
+      'Ota-ona faqat oʻz farzandining natijalari, sizning bahoingiz va izohingizni koʻradi; uyda farzandi bilan oʻynashi ham mumkin.'
+    ])),
+    step(7, 'Pilot sinov (tadqiqot)', ul([
+      `${b('Tadqiqot')} boʻlimida har bir guruhni <b>tajriba</b> yoki <b>nazorat</b> guruhi deb belgilang. Tajriba guruhi oʻyin bilan shugʻullanadi, nazorat guruhi odatdagi mashgʻulotlarda qoladi.`,
+      `${b('Rozilik xatlari')} — har bir bola uchun ota-ona roziligi varagʻi. Pilotdan <b>oldin</b> tarqatib, imzolatib oling.`,
+      `Diagnostika uch bosqichda: <b>aniqlovchi</b> (boshida), <b>oraliq</b> va <b>nazorat</b> (oxirida). ${b('Tez baholash')} bilan butun guruhni bitta jadvalda baholash qulay.`,
+      `Kuzatuv bayonnomasini ${b('Boʻsh blank (chop etish)')} bilan qogʻozda toʻldirib, keyin panelga kiriting.`,
+      '«Pilot rejasi» kartochkasi joriy haftani, keyingi diagnostika kunini va tajriba guruhi bolalari haftasiga yetarlicha oʻynayotganini koʻrsatadi.',
+      '<b>Muhim:</b> pilot davomida oʻyin sharoitini oʻzgartirmang (bekatlarni qoʻshmang yoki oʻchirmang). Nazorat guruhi bolalari oʻyinni oʻynamasligi kerak.'
+    ])),
+    step(8, 'Oʻrganish: oʻz mavzularingiz', ul([
+      `${b('Oʻrganish')} boʻlimida mavzu yarating, matn yozing va fayl yuklang (rasm, audio, video, PDF — 20 MB gacha).`,
+      'Notalarni soʻz bilan yozing (masalan: <i>Do Re Mi - | Fa Sol</i>) — ular nota yoʻlida koʻrinadi va chalinadi.',
+      '✨ tugmalari bilan AI qiziqarli maʼlumotlar va izohlar tayyorlaydi; ularni oʻqib, keraklisini saqlaysiz. Mavzuni «Faol» qilsangiz, bolalarga koʻrinadi.'
+    ]))
+  ];
+  if (admin) parts.push(step(9, 'Administrator uchun', ul([
+    `${b('Foydalanuvchilar')} — yangi pedagoglarni tasdiqlash, bloklash, rolini oʻzgartirish.`,
+    `${b('Bekatlar')} — bekatlarni sayohatlar boʻyicha tahrirlash, yangi bekat va topshiriqlar (AI yordamida ham).`,
+    `${b('Sozlamalar')} — bekatlarni tartib bilan ochish, qoʻshimcha sayohatlarni yopish, Azizaning salomi, namunaviy bekatlarni tiklash va <b>zaxira nusxa</b> (pilot davomida haftasiga bir marta oling).`,
+    `${b('Tadqiqot')} → «Pilot rejasi» — pilot va diagnostika sanalarini kiritish. Natijalar Excel faylga dissertatsiya jadvallari koʻrinishida yuklanadi.`
+  ])));
+  parts.push(`<section class="gd-step gd-faq"><h3>Tez-tez soʻraladigan savollar</h3>${ul([
+    '<b>Bola rasmli parolni unutdi.</b> «Guruhlar va bolalar» → bolaning qatoridagi «Parol» — yangisini qoʻying yoki olib tashlang.',
+    '<b>Guruh kodi begonaga tarqalib ketdi.</b> Guruh kartochkasidagi «Yangi kod» tugmasini bosing; eski kod ishlamay qoladi.',
+    '<b>Natija koʻrinmayapti.</b> Bola oʻz nomi bilan kirganini tekshiring (mehmon emas). Internet boʻlmagan boʻlsa, «Oʻyinchi» tugmasida ⏳ belgisi turadi — internet qaytgach natija oʻzi yuboriladi. Panelda «↻ Yangilash»ni bosing.',
+    '<b>Ovoz chiqmayapti.</b> Qurilma ovozini va brauzer ruxsatini tekshiring; oʻyindagi «Ovoz» tugmasi qahramonning gapirishini yoqadi.'
+  ])}</section>`);
+  return `<div class="gd">${parts.join('')}</div>`;
+}
+
+export function aGuide(admin) {
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="mut" style="margin:0">Pilotni oʻtkazadigan pedagoglar uchun qisqa koʻrsatma. Chop etib, guruhda saqlab qoʻyish mumkin.</p><button class="btn tq sm" data-act="guidePrint">Chop etish</button></div>
+  <div class="card">${guideHtml(admin)}</div>`;
+}
+export const guidePrintHtml = admin => `<div class="gd-print"><h1>Musiqiy ertaklar olamiga sayohat — pedagog qoʻllanmasi</h1>${guideHtml(admin)}</div>`;

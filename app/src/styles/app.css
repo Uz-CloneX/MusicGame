@@ -476,3 +476,13 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 .enote.empty{background:var(--card)!important;color:var(--mut);text-shadow:none}
 .nround{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .nstaff{max-width:420px;margin:4px auto 12px}
+
+/* ---------- pedagog qoʻllanmasi ---------- */
+.gd{display:grid;gap:18px;max-width:820px}
+.gd-step h3{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.gd-n{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--tq,#0f8b8d);color:#fff;font-size:17px}
+.gd-step ul{margin:0;padding-left:22px;display:grid;gap:6px;line-height:1.5}
+.gd-url{word-break:break-all;color:var(--tq,#0f8b8d)}
+.gd-faq{border-top:2px dashed var(--line);padding-top:14px}
+.gd-print{max-width:780px;margin:0 auto;padding:20px}.gd-print h1{font-size:26px;margin:0 0 16px}
+@media print{.gd-print{padding:0}.gd-print .gd{gap:10px}.gd-step{break-inside:avoid}.gd-n{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

@@ -18,6 +18,7 @@ import { parseNames, freeAvatars } from '../lib/roster.js';
 import { selectAll } from '../lib/paged.js';
 import { normPilot, validatePilot, pilotStatus, fidelity, PILOT_PHASES } from '../lib/pilot.js';
 import { initLearn, aLearn, LACT, learnLeave } from './learn.js';
+import { aGuide, guidePrintHtml } from './guide.js';
 
 const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
@@ -77,13 +78,13 @@ const TABS = () => {
   const work = [['stat', 'Statistika'], ['nazorat', 'Nazorat'], ['murabbiy', 'Murabbiy'], ['guruhlar', 'Guruhlar va bolalar'], ['baho', 'Baholash'], ['tadqiqot', 'Tadqiqot'], ['organish', 'Oʻrganish']];
   const adm = isAdmin() ? [['foydalanuvchilar', 'Foydalanuvchilar'], ['bekatlar', 'Bekatlar'], ['sozlamalar', 'Sozlamalar']] : [];
   // administrator sahifasida boshqaruv boʻlimlari birinchi turadi
-  return [...(MODE === 'admin' ? [...adm, ...work] : [...work, ...adm]), ['profil', 'Profil']];
+  return [...(MODE === 'admin' ? [...adm, ...work] : [...work, ...adm]), ['qollanma', 'Qoʻllanma'], ['profil', 'Profil']];
 };
 function render() {
   const T = TABS(), tabs = Object.fromEntries(T);
   if (!tabs[S.tab]) S.tab = HOME_TAB;
   const pend = S.users.filter(u => u.status === 'pending').length;
-  const body = E ? vEditor() : { stat: aStat, nazorat: aMonitor, murabbiy: aCoach, guruhlar: aGroups, baho: aJournal, tadqiqot: aResearch, organish: aLearn, foydalanuvchilar: aUsers, bekatlar: aStations, sozlamalar: aSettings, profil: aProfile }[S.tab]();
+  const body = E ? vEditor() : { stat: aStat, nazorat: aMonitor, murabbiy: aCoach, guruhlar: aGroups, baho: aJournal, tadqiqot: aResearch, organish: aLearn, qollanma: () => aGuide(isAdmin()), foydalanuvchilar: aUsers, bekatlar: aStations, sozlamalar: aSettings, profil: aProfile }[S.tab]();
   root.innerHTML = `<div class="adm-shell"><aside class="side"><div class="slogo">${LOGO.replace('<svg ', '<svg width="40" height="40" ')}<span>${isAdmin() ? 'Administrator' : 'Pedagog paneli'}<small>${esc(S.prof.full_name)}</small></span></div>
   <nav aria-label="Panel boʻlimlari">${T.map(([k, n]) => `<a href="#${k}" ${k === S.tab ? 'aria-current="page"' : ''}>${n}${k === 'foydalanuvchilar' && pend ? ` <span class="badge">${pend}</span>` : ''}</a>`).join('')}</nav>
   <a class="back" href="${page('')}">← Oʻyinga oʻtish</a></aside>
@@ -663,6 +664,7 @@ const ACT = {
     } finally { b.disabled = false; }
   },
   sheetPrint: () => window.print(),
+  guidePrint: () => openSheet('Qoʻllanmani chop eting yoki PDF sifatida saqlang.', guidePrintHtml(isAdmin())),
   sheetClose: () => { document.body.classList.remove('sheet-on'); const el = document.getElementById('sheet'); if (el) el.innerHTML = ''; },
   playAs: async b => {
     const s = S.students.find(x => x.id === b.dataset.id); if (!s) return;
