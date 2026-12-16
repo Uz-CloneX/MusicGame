@@ -74,7 +74,7 @@ export async function loadStations({ all = false } = {}) {
 }
 
 export async function loadSettings() {
-  const { data, error } = await sb.from('settings').select('lock, welcome').eq('id', 1).maybeSingle();
+  const { data, error } = await sb.from('settings').select('lock, welcome, extra_maps').eq('id', 1).maybeSingle();
   if (error) return cacheGet('settings') || {};
   cacheSet('settings', data || {});
   return data || {};

@@ -46,7 +46,9 @@ const S = {
 try { S.local = JSON.parse(localStorage.getItem('mq-guest') || '{}'); } catch { /* */ }
 const isKid = () => S.player && S.player !== 'guest';
 // Har bir sayohat (xarita) oʻz bekatlariga ega; tadqiqot va murabbiy faqat asosiy xaritani hisoblaydi
-const stations = (m = 'asosiy') => S.stations.filter(s => s.active !== false && mapOf(s) === m).sort((a, b) => (a.ord || 0) - (b.ord || 0));
+// administrator qoʻshimcha sayohatlarni yopib qoʻyishi mumkin (masalan, pilot vaqtida)
+const mapOn = m => m === 'asosiy' || S.set.extra_maps !== false;
+const stations = (m = 'asosiy') => (mapOn(m) ? S.stations.filter(s => s.active !== false && mapOf(s) === m).sort((a, b) => (a.ord || 0) - (b.ord || 0)) : []);
 const mapHash = m => (m === 'asosiy' ? 'xarita' : 'xarita-' + m);
 const finHash = m => (m === 'asosiy' ? 'mukofot' : 'mukofot-' + m);
 const resOf = sid => (isKid() ? S.results[sid] : S.player === 'guest' ? S.local[sid] : null);
@@ -715,7 +717,12 @@ function route(force) {
     // qahramon rasmlari yuklanib qayta chizilganda sahifa qayta yuklanmasin
     if (lastRoute !== h || !document.querySelector('.learn')) { stopAll(); if (h === 'organish') vLearn(); else vTopic(h.slice(6)); }
   }
-  else if (h.startsWith('bekat-')) { const id = h.slice(6); if (!R || R.st.id !== id || lastRoute !== h) startStation(id); else vStation(); }
+  else if (h.startsWith('bekat-')) {
+    const id = h.slice(6);
+    // sozlamalar keyin yuklansa (masalan, sayohat yopilgan), bekat hali ochiqmi — qayta tekshiriladi
+    const avail = R && stations(mapOf(R.st)).some(s => s.id === id);
+    if (!R || R.st.id !== id || lastRoute !== h || !avail) startStation(id); else vStation();
+  }
   else if (h.startsWith('uskuna')) {
     R = null;
     // xuddi shu sahifa qayta chizilsa (masalan, qahramon rasmlari yuklanganda), boshlangan oʻyin uzilmasin

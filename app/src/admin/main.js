@@ -559,6 +559,8 @@ async function saveStation(s) { const { error } = await sb.from('stations').upse
 function aSettings() {
   const c = S.set || {};
   return `<form class="card" id="setF" style="display:grid;gap:14px;max-width:720px"><label class="ck" style="white-space:normal"><input type="checkbox" name="lock" ${c.lock ? 'checked' : ''}> Bekatlar faqat tartib bilan ochilsin (oldingisini oʻtmaguncha keyingisi yopiq)</label>
+  <label class="ck" style="white-space:normal"><input type="checkbox" name="extra_maps" ${c.extra_maps !== false ? 'checked' : ''}> Qoʻshimcha sayohatlar (${MAPS.filter(m => m.id !== 'asosiy').map(m => esc(m.n)).join(', ')}) bolalarga koʻrinsin</label>
+  <p class="mut small" style="margin:-6px 0 0">Pilot davomida tajriba sharoiti oʻzgarmasligi uchun ularni yopib qoʻyish mumkin. Yopilganda bolalar faqat asosiy xaritani koʻradi; natijalar oʻchmaydi.</p>
   <label class="f">Xaritadagi Azizaning salomi<textarea name="welcome" maxlength="500">${esc(c.welcome || WELCOME)}</textarea></label><div><button class="btn tq">Saqlash</button></div></form>
   <div class="card" style="margin-top:16px;max-width:720px;display:grid;gap:10px"><h3>Namunaviy bekatlar</h3><p class="mut">Asosiy xaritaning ${DEF.length} ta va qoʻshimcha sayohatlarning ${DEF_MAPS.length} ta namunaviy bekatini qayta yuklash mumkin. Shu nomdagi bekatlar namunaviy holatiga qaytadi, boshqa bekatlarga tegilmaydi.</p><div><button class="btn ghost" data-act="seed">Namunaviy bekatlarni tiklash</button></div></div>
   ${backupCard()}`;
@@ -951,7 +953,7 @@ document.addEventListener('submit', async e => {
     },
     gRenF: async () => { const { error } = await sb.from('groups').update({ name: fd.get('n').trim() }).eq('id', f.dataset.id); if (error) return toast(errText(error)); close(); reload(); },
     stuF: async () => { const { error } = await sb.from('students').update({ name: fd.get('n').trim(), group_id: fd.get('g'), avatar: fd.get('a') || 'nota' }).eq('id', f.dataset.id); if (error) return toast(errText(error)); close(); reload(); },
-    setF: async () => { const { error } = await sb.from('settings').update({ lock: fd.get('lock') === 'on', welcome: String(fd.get('welcome') || '').trim(), updated_at: new Date().toISOString() }).eq('id', 1); if (error) return toast(errText(error)); toast('Sozlamalar saqlandi.'); reload(); },
+    setF: async () => { const { error } = await sb.from('settings').update({ lock: fd.get('lock') === 'on', extra_maps: fd.get('extra_maps') === 'on', welcome: String(fd.get('welcome') || '').trim(), updated_at: new Date().toISOString() }).eq('id', 1); if (error) return toast(errText(error)); toast('Sozlamalar saqlandi.'); reload(); },
     pilotF: async () => {
       const raw = Object.fromEntries(['start', 'end', ...PILOT_PHASES].map(k => [k, String(fd.get(k) || '')]));
       raw.minWeekly = Number(fd.get('minWeekly'));

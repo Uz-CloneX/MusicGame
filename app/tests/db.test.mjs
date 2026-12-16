@@ -260,6 +260,18 @@ test('bekatlar: mehmon oʻqiydi, pedagog yoza olmaydi, admin yozadi', async () =
   assert.equal((await one('select lock from public.settings')).lock, true);
 });
 
+test('qoʻshimcha sayohatlar: mehmon holatni oʻqiydi, faqat admin yopadi', async () => {
+  await asUser(null, false, async () => {
+    assert.equal((await one('select extra_maps from public.settings')).extra_maps, true);
+  });
+  await as('t1', async () => {
+    assert.equal((await q(`update public.settings set extra_maps = false`)).affectedRows, 0);
+  });
+  await as('admin', async () => { await q(`update public.settings set extra_maps = false`); });
+  assert.equal((await one('select extra_maps from public.settings')).extra_maps, false);
+  await as('admin', async () => { await q(`update public.settings set extra_maps = true`); });
+});
+
 test('pilot taqvimi: pedagog oʻqiydi, faqat admin yozadi; shakl cheklangan', async () => {
   const plan = `'{"start":"2027-01-11","end":"2027-03-07","minWeekly":2}'::jsonb`;
   await as('t1', async () => {
