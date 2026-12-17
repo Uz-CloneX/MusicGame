@@ -77,8 +77,11 @@ git push
 | Sozlama | Qiymat |
 |---|---|
 | Framework | Vite |
-| Build Command | `cd app && npm run build` |
-| Output Directory | `app/dist` |
+| Root Directory | `app` |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+
+Xavfsizlik sarlavhalari (nosniff, iframe taqiqi, Permissions-Policy) va kesh qoidalari [app/vercel.json](app/vercel.json) faylida. Vercel faqat Root Directory ichidagi `vercel.json` ni oʻqiydi.
 
 **Environment Variables shart emas:** Supabase manzili va ochiq (publishable) kalit [app/.env.production](app/.env.production) faylida turadi va build paytida saytga yoziladi. Vercel'da shu nomdagi oʻzgaruvchi qoʻyilsa, u ustun turadi:
 
