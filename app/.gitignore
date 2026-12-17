@@ -10,3 +10,5 @@ supabase/.temp/
 supabase/.branches/
 *.log
 .DS_Store
+# mahalliy server (Deno) qulf fayli
+deno.lock
