@@ -1,1 +1,17 @@
-{}
+{
+ "doira": {
+  "hits": {
+   "bum": "bum.wav",
+   "shiq": "shiq.wav",
+   "tak": "tak.wav"
+  },
+  "v": "31d4ba6f"
+ },
+ "nogora": {
+  "hits": {
+   "dum": "dum.wav",
+   "tak": "tak.wav"
+  },
+  "v": "071eff86"
+ }
+}
