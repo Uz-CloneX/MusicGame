@@ -713,11 +713,11 @@ function route(force) {
   if (!h.startsWith('ustaxona')) wStop();
   if (!h.startsWith('uskuna')) uskStop();
   if (h !== lastRoute) { studioStop(); learnStop(); }
-  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && h.startsWith('mavzu-'))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  if (h === 'organish' || h.startsWith('mavzu-')) {
+  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  if (h === 'organish' || h.startsWith('organish-') || h.startsWith('mavzu-')) {
     R = null;
     // qahramon rasmlari yuklanib qayta chizilganda sahifa qayta yuklanmasin
-    if (lastRoute !== h || !document.querySelector('.learn')) { stopAll(); if (h === 'organish') vLearn(); else vTopic(h.slice(6)); }
+    if (lastRoute !== h || !document.querySelector('.learn')) { stopAll(); if (h.startsWith('mavzu-')) vTopic(h.slice(6)); else vLearn(h.slice(9)); }
   }
   else if (h.startsWith('bekat-')) {
     const id = h.slice(6);

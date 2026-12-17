@@ -434,6 +434,12 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 .lcards .uthumb{width:84px;height:84px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--c) 18%,#fff)}
 .lcards .uthumb svg{width:56px;height:56px}
 .lcards small{text-align:center;font-size:14px;line-height:1.35}
+.lsecs{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.lsecs .ucard{box-shadow:0 0 0 3px var(--c) inset,0 5px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.lcount{font-size:14px;font-weight:800;background:color-mix(in srgb,var(--c) 22%,#fff);color:#2b1d14;border-radius:999px;padding:2px 12px}
+.lgos{display:flex;flex-wrap:wrap;gap:10px}.lgos .btn{text-decoration:none}
+.lsec-h{display:flex;align-items:center;gap:10px;margin:22px 0 8px}.lsec-h .dot{flex:none}
+.lsec-std{margin:0 0 10px;max-width:900px}
 .litems{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;align-items:start}
 .litem{display:grid;gap:10px;margin:0}
 .litem.wide{grid-column:1/-1}

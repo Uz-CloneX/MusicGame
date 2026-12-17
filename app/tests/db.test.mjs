@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { STD_TOPICS } from '../supabase/functions/_shared/learn-std.js';
 
 const BOOT = `
 create role anon nologin;
@@ -296,6 +297,31 @@ test('qoʻshimcha sayohatlar: mehmon holatni oʻqiydi, faqat admin yopadi', asyn
   await as('admin', async () => { await q(`update public.settings set extra_maps = false`); });
   assert.equal((await one('select extra_maps from public.settings')).extra_maps, false);
   await as('admin', async () => { await q(`update public.settings set extra_maps = true`); });
+});
+
+test('oʻrganish: boʻlimlar, tayyor mavzular va faqat ichki mashq havolalari', async () => {
+  await asUser(null, false, async () => {
+    const t = await rows('select section, count(*)::int n from public.topics where active group by section');
+    assert.equal(t.reduce((s, r) => s + r.n, 0), STD_TOPICS.length, 'tayyor mavzular mehmonga koʻrinadi');
+    assert.deepEqual(new Set(t.map(r => r.section)), new Set(STD_TOPICS.map(x => x.section)));
+    assert.ok((await one(`select count(*)::int n from public.topic_items where kind = 'link'`)).n >= STD_TOPICS.length);
+  });
+  await as('t1', async () => {
+    const t = await one(`insert into public.topics (title, created_by) values ('Mening mavzum', $1) returning id, section`, [U.t1]);
+    assert.equal(t.section, 'umumiy', 'boʻlim tanlanmasa — tarbiyachi mavzulari');
+    await q(`insert into public.topic_items (topic_id, kind, title, data) values ($1, 'link', 'Bastakor', '{"href":"#uskunalar-bastakor"}')`, [t.id]);
+    for (const href of ['javascript:alert(1)', 'https://example.com', '#Katta', '']) {
+      await assert.rejects(q(`insert into public.topic_items (topic_id, kind, data) values ($1, 'link', $2)`, [t.id, { href }]), /topic_items_link_check/);
+    }
+    await assert.rejects(q(`update public.topics set section = 'Yomon boʻlim' where id = $1`, [t.id]), /topics_section_check/);
+    await q(`update public.topics set section = 'ritm' where id = $1`, [t.id]);
+    assert.equal((await q(`update public.topics set title = 'x' where created_by is null`)).affectedRows, 0, 'tayyor mavzuni faqat admin tahrirlaydi');
+    await q('delete from public.topics where id = $1', [t.id]);
+  });
+  await as('admin', async () => {
+    const id = (await one('select id from public.topics where created_by is null order by id limit 1')).id;
+    assert.equal((await q(`update public.topics set active = active where id = $1`, [id])).affectedRows, 1);
+  });
 });
 
 test('pilot taqvimi: pedagog oʻqiydi, faqat admin yozadi; shakl cheklangan', async () => {

@@ -217,7 +217,7 @@ export function parseFacts(text, n = 6) {
   return (Array.isArray(v) ? v : []).map(x => clean(typeof x === 'object' && x ? x.text : x)).filter(s => s.length >= 8).map(s => s.slice(0, 300)).slice(0, n);
 }
 
-const ITEM_KIND = { image: 'rasm', pdf: 'hujjat (PDF)', audio: 'audio yozuv', video: 'video', notes: 'nota yozuvi (kuy)', fact: 'qiziqarli maʼlumot' };
+const ITEM_KIND = { image: 'rasm', pdf: 'hujjat (PDF)', audio: 'audio yozuv', video: 'video', notes: 'nota yozuvi (kuy)', fact: 'qiziqarli maʼlumot', link: 'oʻyindagi mashq' };
 /** Material uchun AI izoh: qahramon bolaga nimaga eʼtibor berishni aytadi. notes — nota matni (ixtiyoriy). */
 export function explainPrompt(topic, item, notes = '') {
   const what = `${ITEM_KIND[item.kind] || 'material'}${item.title ? ` «${clip(item.title, 160)}»` : ''}`;

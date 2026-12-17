@@ -5,7 +5,7 @@ import { $, esc, modal, close, ask, toast, page, errText } from '../lib/util.js'
 import { HER } from '../lib/content.js';
 import { IC, icon } from '../lib/art.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
-import { KINDS, ACCEPT, fileInfo, publicUrl, uploadFile, removeFiles, loadTopics, loadTopic } from '../lib/learn.js';
+import { KINDS, ACCEPT, fileInfo, publicUrl, uploadFile, removeFiles, loadTopics, loadTopic, SECTIONS, SECTION, secOf, ACTIVITIES, validHref } from '../lib/learn.js';
 import { staffSvg, parseNotes, notesText, validSong, playSong, markCol } from '../lib/staff.js';
 import { INST } from '../lib/instruments.js';
 import { COMPOSER_INST } from '../game/studio.js';
@@ -38,13 +38,19 @@ export function aLearn() {
   return L.t ? vTopic(L.t) : vList();
 }
 
-function vList() {
-  const T = L.list;
-  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="mut" style="max-width:640px">Bolalar uchun mavzular tuzing: rasm, audio, video, PDF, nota va qiziqarli maʼlumotlar biriktiring. Oʻyinning «Oʻrganish» boʻlimida faqat <b>faol</b> mavzular koʻrinadi; bola qahramon bilan mavzuni muhokama qila oladi.</p><button class="btn tq" data-act="lNew">+ Yangi mavzu</button></div>
-  <div class="sl">${T.map((t, i) => `<div class="si ${t.active ? '' : 'off'}"><span class="dot" style="--c:${esc(t.color)}">${icon(IC[t.icon] ? t.icon : 'nota', '')}</span><div class="grow"><b>${i + 1}. ${esc(t.title)}</b><div class="mut small">${esc(HER[t.hero]?.n || '')}${t.active ? '' : ' · yashirin'}${canEdit(t) ? '' : ' · boshqa pedagog mavzusi'}</div></div>
-    ${canEdit(t) ? `<button class="btn ghost sm" data-act="lMove" data-id="${esc(t.id)}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Yuqoriga">↑</button><button class="btn ghost sm" data-act="lMove" data-id="${esc(t.id)}" data-d="1" ${i < T.length - 1 ? '' : 'disabled'} aria-label="Pastga">↓</button>
+const inSec = sec => (L.list || []).filter(x => secOf(x) === sec);
+const author = t => (t.created_by ? (canEdit(t) ? '' : ' · boshqa pedagog mavzusi') : ' · tayyor mavzu (standart)');
+function topicRow(t, i, n) {
+  return `<div class="si ${t.active ? '' : 'off'}"><span class="dot" style="--c:${esc(t.color)}">${icon(IC[t.icon] ? t.icon : 'nota', '')}</span><div class="grow"><b>${i + 1}. ${esc(t.title)}</b><div class="mut small">${esc(HER[t.hero]?.n || '')}${t.active ? '' : ' · yashirin'}${author(t)}</div></div>
+    ${canEdit(t) ? `<button class="btn ghost sm" data-act="lMove" data-id="${esc(t.id)}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Yuqoriga">↑</button><button class="btn ghost sm" data-act="lMove" data-id="${esc(t.id)}" data-d="1" ${i < n - 1 ? '' : 'disabled'} aria-label="Pastga">↓</button>
     <button class="btn ghost sm" data-act="lToggle" data-id="${esc(t.id)}">${t.active ? 'Yashirish' : 'Faollashtirish'}</button>` : ''}
-    <button class="btn sm" data-act="lOpen" data-id="${esc(t.id)}">${canEdit(t) ? 'Tahrirlash' : 'Koʻrish'}</button>${canEdit(t) ? `<button class="btn pom sm" data-act="lDel" data-id="${esc(t.id)}">Oʻchirish</button>` : ''}</div>`).join('') || '<p class="note">Hali mavzu yoʻq. «+ Yangi mavzu» tugmasini bosing.</p>'}</div>`;
+    <button class="btn sm" data-act="lOpen" data-id="${esc(t.id)}">${canEdit(t) ? 'Tahrirlash' : 'Koʻrish'}</button>${canEdit(t) ? `<button class="btn pom sm" data-act="lDel" data-id="${esc(t.id)}">Oʻchirish</button>` : ''}</div>`;
+}
+function vList() {
+  const secs = SECTIONS.filter(s => inSec(s.id).length);
+  return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="mut" style="max-width:700px">Mavzular boʻlimlarga ajratilgan. Har bir boʻlim xalqaro standartlar (NCAS, EYFS), Kodály, Orff va Dalcroze yondashuvlari hamda «Ilk qadam» dasturiga tayanadi. <b>Tayyor mavzular</b> avtomatik qoʻshilgan: ularda hikoya, faktlar, nota mashqlari, oʻyindagi mashqlar va dars rejasi bor. Oʻzingiz ham mavzu tuzib, rasm, audio, video, PDF va nota biriktirishingiz mumkin. Oʻyinda faqat <b>faol</b> mavzular koʻrinadi.</p><button class="btn tq" data-act="lNew">+ Yangi mavzu</button></div>
+  ${secs.map(s => { const T = inSec(s.id); return `<section class="lsecblk"><div class="lsec-h"><span class="dot" style="--c:${s.color}">${icon(IC[s.icon] ? s.icon : 'nota', '')}</span><h3>${esc(s.n)} <span class="mut small">(${T.length})</span></h3><button class="btn ghost sm" data-act="lNew" data-sec="${s.id}">+ Mavzu</button></div>
+    ${s.std ? `<p class="mut small lsec-std">Standartlar: ${esc(s.std)}</p>` : ''}<div class="sl">${T.map((t, i) => topicRow(t, i, T.length)).join('')}</div></section>`; }).join('') || '<p class="note">Hali mavzu yoʻq. «+ Yangi mavzu» tugmasini bosing.</p>'}`;
 }
 
 function itemPreview(it) {
@@ -55,6 +61,7 @@ function itemPreview(it) {
   if (it.kind === 'pdf') return `<a class="btn ghost sm" href="${esc(publicUrl(d.path))}" target="_blank" rel="noopener">📄 Ochish (${esc(fmtSize(d.size || 0))})</a>`;
   if (it.kind === 'notes') return validSong(d.notes) ? `<div class="cstaff lstaff" id="lst-${esc(it.id)}">${staffSvg(d.notes)}</div><div class="row"><button class="btn ghost sm" data-act="lPlay" data-id="${esc(it.id)}">▶ Tinglash</button><span class="mut small">${esc(INST[d.inst]?.n || '')} · ${+d.bpm || 96} BPM · ${esc(notesText(d.notes))}</span></div>` : '<p class="note">Nota buzilgan.</p>';
   if (it.kind === 'fact') return `<p class="lfact">${esc(d.text)}${d.ai ? ' <span class="badge">AI</span>' : ''}</p>`;
+  if (it.kind === 'link') return validHref(d.href) ? `<p><a class="btn ghost sm" href="${esc(page(''))}${esc(d.href)}" target="_blank" rel="noopener">▶ ${esc(ACTIVITIES[d.href.slice(1)] || d.href)} ↗</a></p>` : '<p class="note">Havola notoʻgʻri.</p>';
   return '';
 }
 
@@ -64,13 +71,15 @@ function vTopic(t) {
   return `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn ghost sm" data-act="lBack">← Mavzular</button><div class="row"><a class="btn ghost sm" href="${esc(page(''))}#mavzu-${esc(t.id)}" target="_blank" rel="noopener">Oʻyinda koʻrish ↗</a></div></div>
   <form class="card aform" id="lTopicF" data-id="${esc(t.id)}"><h3>Mavzu</h3>
     <div class="fgrid"><label class="f">Nomi<input type="text" name="title" required maxlength="120" value="${esc(t.title)}" ${dis}></label>
+    <label class="f">Boʻlim<select name="section" ${dis}>${opt(Object.fromEntries(SECTIONS.map(s => [s.id, s.n])), secOf(t))}</select></label>
     <label class="f">Qahramon (bolaga mavzuni aytib beradi)<select name="hero" ${dis}>${opt(Object.fromEntries(Object.entries(HER).map(([k, v]) => [k, v.n])), t.hero)}</select></label>
     <label class="f">Belgi<select name="icon" ${dis}>${opt(Object.fromEntries(Object.keys(IC).map(k => [k, ICON_N[k] || k])), t.icon)}</select></label>
     <label class="f">Rang<select name="color" ${dis}>${COLORS.map(c => `<option value="${c}" ${c === t.color ? 'selected' : ''} style="background:${c}">${c}</option>`).join('')}</select></label></div>
     <label class="f">Qisqacha (qahramon bolaga ovoz chiqarib aytadi, 600 belgigacha)<textarea name="summary" maxlength="600" rows="3" ${dis}>${esc(t.summary)}</textarea></label>
     <label class="f">Pedagog uchun matn / dars rejasi (ixtiyoriy)<textarea name="body" maxlength="8000" rows="5" ${dis}>${esc(t.body)}</textarea></label>
+    ${SECTION[secOf(t)].std ? `<p class="mut small">Boʻlim standartlari: ${esc(SECTION[secOf(t)].std)}</p>` : ''}
     <label class="ck"><input type="checkbox" name="active" ${t.active ? 'checked' : ''} ${dis}> Faol — oʻyinda bolalarga koʻrinadi</label>
-    ${ed ? '<div><button class="btn tq">Saqlash</button></div>' : '<p class="mut small">Bu mavzuni boshqa pedagog tuzgan: faqat koʻrish mumkin.</p>'}</form>
+    ${ed ? '<div><button class="btn tq">Saqlash</button></div>' : `<p class="mut small">${t.created_by ? 'Bu mavzuni boshqa pedagog tuzgan' : 'Bu tayyor mavzu: uni administrator tahrirlaydi'} — siz faqat koʻrishingiz va darsda foydalanishingiz mumkin.</p>`}</form>
 
   <h3 style="margin:22px 0 10px">Materiallar (${items.length})</h3>
   <div class="litems">${items.map((it, i) => `<div class="card litem" data-kind="${esc(it.kind)}"><div class="row" style="justify-content:space-between"><b>${esc(KINDS[it.kind] || it.kind)}${it.title ? ': ' + esc(it.title) : ''}</b>
@@ -99,6 +108,11 @@ function addPanels(t) {
     <label class="f">Matn (1–2 gap, qahramon aytadi)<textarea name="text" maxlength="300" rows="2" placeholder="Bilasizmi, doira — eng qadimiy cholgʻulardan biri!"></textarea></label>
     <div class="row"><button class="btn tq">Qoʻshish</button>${aiEnabled ? '<button type="button" class="btn ai-b" data-act="lFactsAi">✨ AI bilan yaratish</button>' : ''}</div>
     <div id="lFactsOut">${factsOut()}</div></form>
+
+  <form class="card aform" id="lLinkF"><h3>Mashq havolasi</h3><p class="mut small">Mavzu sahifasida «Mashq qilamiz» tugmasi chiqadi: bola mavzuni oʻyindagi mashq bilan mustahkamlaydi.</p>
+    <label class="f">Mashq<select name="href">${Object.entries(ACTIVITIES).map(([k, n]) => `<option value="#${esc(k)}">${esc(n)}</option>`).join('')}</select></label>
+    <label class="f">Tugma matni (ixtiyoriy)<input type="text" name="title" maxlength="160" placeholder="masalan: «Xazina» bekatida tovushlarni saralaymiz"></label>
+    <div><button class="btn tq">Qoʻshish</button></div></form>
   </div>`;
 }
 function factsOut() {
@@ -125,13 +139,16 @@ export const LACT = {
   lRefresh: () => refresh(),
   lBack: () => { stopSong(); L.cur = null; L.t = null; L.facts = []; X.render(); },
   lOpen: b => { L.facts = []; refresh(b.dataset.id); },
-  lNew: () => modal(`<h2>Yangi mavzu</h2><form id="lNewF" class="aform"><label class="f">Mavzu nomi<input type="text" name="title" required maxlength="120" placeholder="masalan: Milliy cholgʻular"></label><div class="row"><button class="btn tq">Yaratish</button><button type="button" class="btn ghost" data-act="close">Bekor qilish</button></div></form>`),
+  lNew: b => modal(`<h2>Yangi mavzu</h2><form id="lNewF" class="aform"><label class="f">Mavzu nomi<input type="text" name="title" required maxlength="120" placeholder="masalan: Milliy cholgʻular"></label><label class="f">Boʻlim<select name="section">${opt(Object.fromEntries(SECTIONS.map(s => [s.id, s.n])), SECTION[b?.dataset.sec] ? b.dataset.sec : 'umumiy')}</select></label><div class="row"><button class="btn tq">Yaratish</button><button type="button" class="btn ghost" data-act="close">Bekor qilish</button></div></form>`),
   lToggle: async b => {
     const t = L.list.find(x => x.id === b.dataset.id); if (!t) return;
     const { error } = await sb.from('topics').update({ active: !t.active, updated_at: new Date().toISOString() }).eq('id', t.id);
     if (error) return toast(errText(error)); refresh();
   },
-  lMove: async b => { await reorder('topics', L.list, b.dataset.id, +b.dataset.d); refresh(); },
+  lMove: async b => {
+    const t = L.list.find(x => x.id === b.dataset.id); if (!t) return;
+    await reorder('topics', inSec(secOf(t)), t.id, +b.dataset.d); refresh();
+  },
   lDel: async b => {
     const t = L.list.find(x => x.id === b.dataset.id); if (!t) return;
     if (!await ask(`«${t.title}» mavzusi va undagi barcha materiallar (fayllar ham) oʻchirilsinmi? Buni qaytarib boʻlmaydi.`)) return;
@@ -204,13 +221,17 @@ document.addEventListener('submit', async e => {
   const f = e.target, id = f.id;
   const H = {
     lNewF: async fd => {
-      const ord = (L.list || []).reduce((m, x) => Math.max(m, x.ord || 0), 0) + 1;
-      const { data, error } = await sb.from('topics').insert({ title: String(fd.get('title')).trim(), ord, hero: 'aziza', created_by: X.S.user.id }).select('id').single();
+      const section = SECTION[fd.get('section')] ? fd.get('section') : 'umumiy';
+      const ord = inSec(section).reduce((m, x) => Math.max(m, x.ord || 0), 0) + 1;
+      const { data, error } = await sb.from('topics').insert({ title: String(fd.get('title')).trim(), section, ord, hero: 'aziza', created_by: X.S.user.id }).select('id').single();
       if (error) return toast(errText(error));
       close(); L.facts = []; refresh(data.id);
     },
     lTopicF: async fd => {
-      const row = { title: String(fd.get('title')).trim(), summary: String(fd.get('summary') || '').trim(), body: String(fd.get('body') || '').trim(), hero: fd.get('hero'), icon: fd.get('icon'), color: fd.get('color'), active: fd.get('active') === 'on', updated_at: new Date().toISOString() };
+      const old = L.list.find(x => x.id === f.dataset.id), section = SECTION[fd.get('section')] ? fd.get('section') : 'umumiy';
+      const row = { title: String(fd.get('title')).trim(), section, summary: String(fd.get('summary') || '').trim(), body: String(fd.get('body') || '').trim(), hero: fd.get('hero'), icon: fd.get('icon'), color: fd.get('color'), active: fd.get('active') === 'on', updated_at: new Date().toISOString() };
+      // boshqa boʻlimga koʻchirilsa — oʻsha boʻlim oxiriga
+      if (old && secOf(old) !== section) row.ord = inSec(section).reduce((m, x) => Math.max(m, x.ord || 0), 0) + 1;
       const { data, error } = await sb.from('topics').update(row).eq('id', f.dataset.id).select('id');
       if (error) return toast(errText(error));
       if (!data?.length) return toast('Saqlanmadi: bu mavzuni faqat uni tuzgan pedagog yoki administrator oʻzgartira oladi.');
@@ -241,6 +262,13 @@ document.addEventListener('submit', async e => {
       if (bad.length && !await ask(`Bu belgilar tushunilmadi va tashlab ketiladi: ${bad.slice(0, 8).join(', ')}. Davom etilsinmi?`, 'Ha, qoʻshish')) return;
       const bpm = Math.min(160, Math.max(60, Math.round(+fd.get('bpm') || 96)));
       try { await addItems([{ kind: 'notes', title: String(fd.get('title') || '').trim().slice(0, 160), data: { notes, inst: fd.get('inst'), bpm } }]); stopSong(); refresh(); }
+      catch (err) { toast(errText(err)); }
+    },
+    lLinkF: async fd => {
+      const href = String(fd.get('href') || '');
+      if (!validHref(href) || !ACTIVITIES[href.slice(1)]) return toast('Mashqni tanlang.');
+      const title = String(fd.get('title') || '').trim().slice(0, 160) || ACTIVITIES[href.slice(1)];
+      try { await addItems([{ kind: 'link', title, data: { href } }]); refresh(); }
       catch (err) { toast(errText(err)); }
     },
     lFactF: async fd => {

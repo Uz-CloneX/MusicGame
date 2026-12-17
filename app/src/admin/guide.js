@@ -32,7 +32,7 @@ function guideHtml(admin) {
       `<b>Sayohat</b> — asosiy xarita («Musiqiy ertaklar olami»): bekatlar, qahramonlar, topshiriqlar, yulduzlar va mozaika. Tadqiqot natijalari aynan shu xaritadan olinadi.`,
       '<b>Qoʻshimcha sayohatlar</b> — Maqomlar saroyi, Xalq qoʻshiqlari qishlogʻi, Cholgʻular vodiysi, Bayram kuylari, Raqs va ritm oroli. Ularni administrator yopib qoʻyishi mumkin.',
       '<b>Uskunalar</b> — 11 ta milliy cholgʻuni chalish, «Qaysi cholgʻu?» oʻyini, «Bastakor» (nota yoʻlida kuy tuzish) va «DJ pulti».',
-      '<b>Oʻrganish</b> — siz tuzgan mavzular: rasm, audio, video, notalar va qiziqarli maʼlumotlar.',
+      '<b>Oʻrganish</b> — 7 ta boʻlim (Tinglaymiz, Kuylaymiz, Ritm va harakat, Cholgʻular olami, Musiqa savodi, Ijod qilamiz, Musiqa va madaniyat) va ulardagi tayyor mavzular, shuningdek siz tuzgan mavzular.',
       '<b>Suhbat</b> — guruh kodi bilan kirgan bola ertak qahramoni bilan gaplashadi (mikrofon yoki tugmalar). Suhbatlar sizga koʻrinadi.'
     ])),
     step(5, 'Bolalarni kuzatish', ul([
@@ -53,8 +53,10 @@ function guideHtml(admin) {
       '«Pilot rejasi» kartochkasi joriy haftani, keyingi diagnostika kunini va tajriba guruhi bolalari haftasiga yetarlicha oʻynayotganini koʻrsatadi.',
       '<b>Muhim:</b> pilot davomida oʻyin sharoitini oʻzgartirmang (bekatlarni qoʻshmang yoki oʻchirmang). Nazorat guruhi bolalari oʻyinni oʻynamasligi kerak.'
     ])),
-    step(8, 'Oʻrganish: oʻz mavzularingiz', ul([
-      `${b('Oʻrganish')} boʻlimida mavzu yarating, matn yozing va fayl yuklang (rasm, audio, video, PDF — 20 MB gacha).`,
+    step(8, 'Oʻrganish: boʻlimlar va mavzular', ul([
+      `${b('Oʻrganish')} boʻlimida mavzular 7 ta boʻlimga ajratilgan. Har bir boʻlim xalqaro standartlar (AQSh NCAS, Buyuk Britaniya EYFS), Kodály, Orff va Dalcroze yondashuvlari hamda «Ilk qadam» dasturiga tayanadi.`,
+      '<b>Tayyor mavzular</b> avtomatik qoʻshilgan: qahramon hikoyasi, «Bilasizmi?» faktlari, nota mashqlari, «Mashq qilamiz» tugmalari (oʻyindagi mashqqa olib boradi) va siz uchun dars rejasi (maqsad, mashgʻulot bosqichlari, savollar, kuzatish mezoni). «Koʻrish» tugmasi bilan oching.',
+      'Oʻz mavzuingizni yarating, boʻlimini tanlang, matn yozing va fayl yuklang (rasm, audio, video, PDF — 20 MB gacha). «Mashq havolasi» bilan mavzuni oʻyindagi mashqqa bogʻlang.',
       'Notalarni soʻz bilan yozing (masalan: <i>Do Re Mi - | Fa Sol</i>) — ular nota yoʻlida koʻrinadi va chalinadi.',
       '✨ tugmalari bilan AI qiziqarli maʼlumotlar va izohlar tayyorlaydi; ularni oʻqib, keraklisini saqlaysiz. Mavzuni «Faol» qilsangiz, bolalarga koʻrinadi.'
     ]))

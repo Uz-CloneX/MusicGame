@@ -1,5 +1,5 @@
 // «Oʻrganish»: material turlari va yuklanadigan fayllarni tekshirish (brauzersiz ham ishlaydi — testlar uchun).
-export const KINDS = { image: 'Rasm', audio: 'Audio', video: 'Video', pdf: 'PDF hujjat', notes: 'Nota', fact: 'Qiziqarli maʼlumot' };
+export const KINDS = { image: 'Rasm', audio: 'Audio', video: 'Video', pdf: 'PDF hujjat', notes: 'Nota', fact: 'Qiziqarli maʼlumot', link: 'Mashq (oʻyinga havola)' };
 export const MAX_FILE = 20 * 1024 * 1024;
 // kengaytma → [tur, MIME]. SVG va HTML ataylab yoʻq (ichida skript boʻlishi mumkin).
 // Roʻyxat server/gateway.mjs (LEARN_TYPES) va migratsiyadagi savat sozlamasi bilan mos boʻlishi kerak.

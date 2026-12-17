@@ -2,6 +2,7 @@
 import { sb, cacheGet, cacheSet } from './supabase.js';
 import { fileInfo } from './learnfile.js';
 export { KINDS, MAX_FILE, ACCEPT, fileInfo } from './learnfile.js';
+export { SECTIONS, SECTION, secOf, ACTIVITIES, validHref } from '../../supabase/functions/_shared/learn-sec.js';
 
 export const publicUrl = path => sb.storage.from('learn').getPublicUrl(path).data.publicUrl;
 
@@ -20,7 +21,7 @@ export async function removeFiles(paths) {
   if (p.length) await sb.storage.from('learn').remove(p);
 }
 
-const TOPIC_COLS = 'id, title, summary, hero, icon, color, ord, active';
+const TOPIC_COLS = 'id, section, title, summary, hero, icon, color, ord, active';
 /** Mavzular roʻyxati. all — pedagog uchun yashirinlari ham. */
 export async function loadTopics({ all = false } = {}) {
   let q = sb.from('topics').select(TOPIC_COLS + (all ? ', body, created_by, updated_at' : '')).order('ord').order('created_at');

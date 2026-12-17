@@ -3,7 +3,7 @@
 // qiziqarli maʼlumotlarni eshitadi va qahramon bilan mavzuni muhokama qiladi (AI suhbat).
 import { sb } from '../lib/supabase.js';
 import { IC, icon } from '../lib/art.js';
-import { loadTopics, loadTopic, publicUrl } from '../lib/learn.js';
+import { loadTopics, loadTopic, publicUrl, SECTIONS, SECTION, secOf, validHref } from '../lib/learn.js';
 import { staffSvg, validSong, playSong, markCol } from '../lib/staff.js';
 import { INST } from '../lib/instruments.js';
 import { composerLoad } from './studio.js';
@@ -19,18 +19,36 @@ export function curTopic() { return (location.hash || '').startsWith('#mavzu-') 
 const say = (text, h) => { if (X.voice.auto && text) X.voice.speak(text, h || 'aziza'); };
 const noteBubble = (text, h) => (text ? `<div class="lnote"><div class="mini-hero">${X.hero(h)}</div><p class="bubble">${X.spk(text, h)}${X.esc(text)}</p></div>` : '');
 
-export async function vLearn() {
+const ico = k => icon(IC[k] ? k : 'nota', '');
+const clipText = (s, n = 90) => (s.length > n ? s.slice(0, n - 2) + '…' : s);
+const HEAD = '<div class="hero"><div><h1>Oʻrganish</h1><p class="mut">Boʻlimni, keyin mavzuni tanlang: qahramon sizga qiziqarli hikoya qiladi, rasmlar, kuylar va notalarni koʻrsatadi.</p></div></div>';
+
+/** #organish — boʻlimlar; #organish-<boʻlim> — boʻlimdagi mavzular */
+export async function vLearn(sec = '') {
   learnStop(); G.topic = null;
   const my = ++G.seq;
-  X.app.innerHTML = `<div class="wrap learn"><div class="hero"><div><h1>Oʻrganish</h1><p class="mut">Mavzuni tanlang: qahramon sizga qiziqarli hikoya qiladi, rasmlar, kuylar va notalarni koʻrsatadi.</p></div></div><p class="mut">Yuklanmoqda…</p></div>`;
+  const S0 = sec ? SECTION[sec] : null;
+  if (sec && !S0) { location.hash = 'organish'; return; }
+  const back = S0 ? '<div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Boʻlimlar</button></div>' : '';
+  X.app.innerHTML = `<div class="wrap learn">${back}${S0 ? '' : HEAD}<p class="mut">Yuklanmoqda…</p></div>`;
   let T = [];
   try { T = sb ? await loadTopics() : []; } catch { T = null; }
   if (my !== G.seq) return;
-  const intro = T && T.length ? 'Qaysi mavzuni oʻrganamiz? Rasmni bosing!' : 'Hozircha mavzular yoʻq. Tarbiyachingiz tez orada yangi mavzular qoʻshadi!';
-  X.app.innerHTML = `<div class="wrap learn"><div class="hero"><div><h1>Oʻrganish</h1><p class="mut">Mavzuni tanlang: qahramon sizga qiziqarli hikoya qiladi, rasmlar, kuylar va notalarni koʻrsatadi.</p></div></div>
-  <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
-  ${T === null ? '<p class="note">Mavzularni yuklab boʻlmadi. Internetni tekshirib, sahifani yangilang.</p>' : ''}
-  <div class="ucards lcards">${(T || []).map(t => `<a class="ucard" href="#mavzu-${X.esc(t.id)}" style="--c:${X.esc(t.color)}"><span class="uthumb">${icon(IC[t.icon] ? t.icon : 'nota', '')}</span><b>${X.esc(t.title)}</b>${t.summary ? `<small class="mut">${X.esc(t.summary.length > 90 ? t.summary.slice(0, 88) + '…' : t.summary)}</small>` : ''}</a>`).join('')}</div></div>`;
+  const err = T === null ? '<p class="note">Mavzularni yuklab boʻlmadi. Internetni tekshirib, sahifani yangilang.</p>' : '';
+  const by = {};
+  for (const t of T || []) (by[secOf(t)] ||= []).push(t);
+  const bubble = (text, h = 'aziza') => `<div class="ugide"><div class="mini-hero">${X.hero(h)}</div><div class="bubble">${X.spk(text, h)}${X.esc(text)}</div></div>`;
+  if (S0) {
+    const list = by[sec] || [];
+    X.app.innerHTML = `<div class="wrap learn" style="--c:${S0.color}">${back}<div class="hero"><div><h1>${X.esc(S0.n)}</h1><p class="mut">${X.esc(S0.d)}</p></div></div>
+    ${bubble(list.length ? 'Qaysi mavzuni oʻrganamiz? Rasmni bosing!' : 'Bu boʻlimda hozircha mavzu yoʻq.')}${err}
+    <div class="ucards lcards">${list.map(t => `<a class="ucard" href="#mavzu-${X.esc(t.id)}" style="--c:${X.esc(t.color)}"><span class="uthumb">${ico(t.icon)}</span><b>${X.esc(t.title)}</b>${t.summary ? `<small class="mut">${X.esc(clipText(t.summary))}</small>` : ''}</a>`).join('')}</div></div>`;
+    return;
+  }
+  const secs = SECTIONS.filter(s => by[s.id]?.length);
+  const intro = secs.length ? 'Qaysi boʻlimni oʻrganamiz? Rasmni bosing!' : 'Hozircha mavzular yoʻq. Tarbiyachingiz tez orada yangi mavzular qoʻshadi!';
+  X.app.innerHTML = `<div class="wrap learn">${HEAD}${bubble(intro)}${err}
+  <div class="ucards lcards lsecs">${secs.map(s => `<a class="ucard" href="#organish-${s.id}" style="--c:${s.color}"><span class="uthumb">${ico(s.icon)}</span><b>${X.esc(s.n)}</b><small class="mut">${X.esc(s.d)}</small><span class="lcount">${by[s.id].length} ta mavzu</span></a>`).join('')}</div></div>`;
 }
 
 function itemHtml(it, h) {
@@ -48,20 +66,22 @@ function itemHtml(it, h) {
 export async function vTopic(id) {
   learnStop();
   const my = ++G.seq;
-  X.app.innerHTML = `<div class="wrap learn"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Mavzular</button></div><p class="mut">Yuklanmoqda…</p></div>`;
+  X.app.innerHTML = `<div class="wrap learn"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Boʻlimlar</button></div><p class="mut">Yuklanmoqda…</p></div>`;
   let t = null;
   try { t = sb ? await loadTopic(id) : null; } catch { t = null; }
   if (my !== G.seq) return;
   G.topic = t;
-  if (!t) { X.app.innerHTML = `<div class="wrap learn"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Mavzular</button></div><p class="note">Bu mavzu topilmadi yoki hali ochilmagan.</p></div>`; return; }
-  const h = t.hero || 'aziza', items = t.items || [];
-  const facts = items.filter(i => i.kind === 'fact'), media = items.filter(i => i.kind !== 'fact');
+  if (!t) { X.app.innerHTML = `<div class="wrap learn"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Boʻlimlar</button></div><p class="note">Bu mavzu topilmadi yoki hali ochilmagan.</p></div>`; return; }
+  const h = t.hero || 'aziza', items = t.items || [], sec = SECTION[secOf(t)];
+  const facts = items.filter(i => i.kind === 'fact'), links = items.filter(i => i.kind === 'link' && validHref(i.data?.href));
+  const media = items.filter(i => i.kind !== 'fact' && i.kind !== 'link');
   const intro = t.summary || `Keling, «${t.title}» mavzusini birga oʻrganamiz!`;
-  X.app.innerHTML = `<div class="wrap learn" style="--c:${X.esc(t.color)}"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Mavzular</button><h2>${X.esc(t.title)}</h2></div>
+  X.app.innerHTML = `<div class="wrap learn" style="--c:${X.esc(t.color)}"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish-${sec.id}">← ${X.esc(sec.n)}</button><h2>${X.esc(t.title)}</h2></div>
   <div class="ugide"><div class="mini-hero">${X.hero(h)}</div><div class="bubble">${X.spk(intro, h)}${X.esc(intro)}</div></div>
   ${X.chatAllowed() ? `<div class="row"><button class="btn pom" data-act="chat">💬 Mavzuni ${X.esc(X.heroName(h))} bilan muhokama qilish</button></div>` : ''}
   ${facts.length ? `<section><h2>Bilasizmi?</h2><div class="lfacts">${facts.map(f => `<div class="card lfactc"><p>${X.spk(f.data?.text, h)}${X.esc(f.data?.text)}</p>${f.ai_note ? `<p class="mut small">${X.esc(f.ai_note)}</p>` : ''}</div>`).join('')}</div></section>` : ''}
   ${media.length ? `<section><h2>Koʻramiz va tinglaymiz</h2><div class="litems">${media.map(it => itemHtml(it, h)).join('')}</div></section>` : ''}
+  ${links.length ? `<section><h2>Mashq qilamiz</h2><div class="lgos">${links.map(l => `<a class="btn tq" href="${X.esc(l.data.href)}">▶ ${X.esc(l.title || 'Mashqqa oʻtish')}</a>`).join('')}</div>${links.map(l => noteBubble(l.ai_note, h)).join('')}</section>` : ''}
   ${!items.length ? '<p class="mut">Bu mavzuga hali materiallar qoʻshilmagan.</p>' : ''}</div>`;
   say(intro, h);
 }
