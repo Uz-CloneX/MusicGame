@@ -1,5 +1,5 @@
 // «Oʻrganish» boʻlimi: mavzular, materiallar va fayllar (Supabase Storage «learn» savati).
-import { sb, cacheGet, cacheSet } from './supabase.js';
+import { sb, cacheGet, cacheSet, NET, reachable } from './supabase.js';
 import { fileInfo } from './learnfile.js';
 export { KINDS, MAX_FILE, ACCEPT, fileInfo } from './learnfile.js';
 export { SECTIONS, SECTION, secOf, ACTIVITIES, validHref } from '../../supabase/functions/_shared/learn-sec.js';
@@ -22,8 +22,16 @@ export async function removeFiles(paths) {
 }
 
 const TOPIC_COLS = 'id, section, title, summary, hero, icon, color, ord, active';
+/** Internet yoʻq deb belgilangan boʻlsa — tez (3 s) qayta tekshiradi; hali ham yoʻq boʻlsa serverni kutmaymiz */
+async function stillOffline() {
+  if (!NET.offline) return false;
+  NET.offline = !(await reachable(3000));
+  return NET.offline;
+}
+const offlineErr = () => Object.assign(new Error('offline'), { status: 0 });
 /** Mavzular roʻyxati. all — pedagog uchun yashirinlari ham. */
 export async function loadTopics({ all = false } = {}) {
+  if (await stillOffline()) { const c = cacheGet(all ? 'topics-all' : 'topics'); if (c) return c; throw offlineErr(); }
   let q = sb.from('topics').select(TOPIC_COLS + (all ? ', body, created_by, updated_at' : '')).order('ord').order('created_at');
   if (!all) q = q.eq('active', true);
   const { data, error } = await q;
@@ -34,6 +42,7 @@ export async function loadTopics({ all = false } = {}) {
 }
 /** Bitta mavzu va uning materiallari (internet boʻlmasa — keshdan) */
 export async function loadTopic(id) {
+  if (await stillOffline()) { const c = cacheGet('topic:' + id); if (c) return c; throw offlineErr(); }
   const [t, it] = await Promise.all([
     sb.from('topics').select(TOPIC_COLS + ', body').eq('id', id).maybeSingle(),
     sb.from('topic_items').select('id, kind, title, data, ai_note, ord').eq('topic_id', id).order('ord').order('created_at')

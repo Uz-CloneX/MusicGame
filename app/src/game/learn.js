@@ -1,7 +1,7 @@
 // Oʻyindagi «Oʻrganish» boʻlimi: #organish — mavzular, #mavzu-<id> — mavzu sahifasi.
 // Qahramon mavzuni aytib beradi, bola rasm, audio, video va notalarni koʻradi/tinglaydi,
 // qiziqarli maʼlumotlarni eshitadi va qahramon bilan mavzuni muhokama qiladi (AI suhbat).
-import { sb } from '../lib/supabase.js';
+import { sb, NET } from '../lib/supabase.js';
 import { IC, icon } from '../lib/art.js';
 import { loadTopics, loadTopic, publicUrl, SECTIONS, SECTION, secOf, validHref } from '../lib/learn.js';
 import { staffSvg, validSong, playSong, markCol } from '../lib/staff.js';
@@ -41,12 +41,12 @@ export async function vLearn(sec = '') {
   if (S0) {
     const list = by[sec] || [];
     X.app.innerHTML = `<div class="wrap learn" style="--c:${S0.color}">${back}<div class="hero"><div><h1>${X.esc(S0.n)}</h1><p class="mut">${X.esc(S0.d)}</p></div></div>
-    ${bubble(list.length ? 'Qaysi mavzuni oʻrganamiz? Rasmni bosing!' : 'Bu boʻlimda hozircha mavzu yoʻq.')}${err}
+    ${bubble(list.length ? 'Qaysi mavzuni oʻrganamiz? Rasmni bosing!' : T === null ? 'Mavzularni ochib boʻlmadi. Kattalardan internetni tekshirib berishni soʻrang.' : 'Bu boʻlimda hozircha mavzu yoʻq.')}${err}
     <div class="ucards lcards">${list.map(t => `<a class="ucard" href="#mavzu-${X.esc(t.id)}" style="--c:${X.esc(t.color)}"><span class="uthumb">${ico(t.icon)}</span><b>${X.esc(t.title)}</b>${t.summary ? `<small class="mut">${X.esc(clipText(t.summary))}</small>` : ''}</a>`).join('')}</div></div>`;
     return;
   }
   const secs = SECTIONS.filter(s => by[s.id]?.length);
-  const intro = secs.length ? 'Qaysi boʻlimni oʻrganamiz? Rasmni bosing!' : 'Hozircha mavzular yoʻq. Tarbiyachingiz tez orada yangi mavzular qoʻshadi!';
+  const intro = secs.length ? 'Qaysi boʻlimni oʻrganamiz? Rasmni bosing!' : T === null ? 'Mavzularni ochib boʻlmadi. Kattalardan internetni tekshirib berishni soʻrang.' : 'Hozircha mavzular yoʻq. Tarbiyachingiz tez orada yangi mavzular qoʻshadi!';
   X.app.innerHTML = `<div class="wrap learn">${HEAD}${bubble(intro)}${err}
   <div class="ucards lcards lsecs">${secs.map(s => `<a class="ucard" href="#organish-${s.id}" style="--c:${s.color}"><span class="uthumb">${ico(s.icon)}</span><b>${X.esc(s.n)}</b><small class="mut">${X.esc(s.d)}</small><span class="lcount">${by[s.id].length} ta mavzu</span></a>`).join('')}</div></div>`;
 }
@@ -67,11 +67,17 @@ export async function vTopic(id) {
   learnStop();
   const my = ++G.seq;
   X.app.innerHTML = `<div class="wrap learn"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Boʻlimlar</button></div><p class="mut">Yuklanmoqda…</p></div>`;
-  let t = null;
-  try { t = sb ? await loadTopic(id) : null; } catch { t = null; }
+  let t = null, failed = false;
+  try { t = sb ? await loadTopic(id) : null; } catch { t = null; failed = true; }
   if (my !== G.seq) return;
   G.topic = t;
-  if (!t) { X.app.innerHTML = `<div class="wrap learn"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Boʻlimlar</button></div><p class="note">Bu mavzu topilmadi yoki hali ochilmagan.</p></div>`; return; }
+  if (!t) {
+    const msg = !failed ? 'Bu mavzu topilmadi yoki hali ochilmagan.'
+      : NET.offline ? 'Bu mavzuni ochib boʻlmadi: internet yoʻq. Internet tiklanganda qayta urinib koʻring — avval ochilgan mavzular internetsiz ham ochiladi.'
+      : 'Mavzuni yuklab boʻlmadi. Internetni tekshirib, sahifani yangilang.';
+    X.app.innerHTML = `<div class="wrap learn"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Boʻlimlar</button></div><p class="note">${msg}</p></div>`;
+    return;
+  }
   const h = t.hero || 'aziza', items = t.items || [], sec = SECTION[secOf(t)];
   const facts = items.filter(i => i.kind === 'fact'), links = items.filter(i => i.kind === 'link' && validHref(i.data?.href));
   const media = items.filter(i => i.kind !== 'fact' && i.kind !== 'link');
