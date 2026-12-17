@@ -70,8 +70,9 @@ svc('postgrest', join(BIN, 'postgrest.exe'), [], {
 await waitFor(() => httpOk(PORT.rest), 'PostgREST');
 console.log('✓ PostgREST     127.0.0.1:' + PORT.rest);
 
-// 4. Deno funksiyalari (ai, tts)
-svc('functions', join(BIN, 'deno.exe'), ['run', '--allow-net', '--allow-env', '--allow-read', '--allow-sys', join(APP, 'server', 'functions.ts')], {
+// 4. Deno funksiyalari (ai, tts). --node-modules-dir=none: npm: paketlari Deno keshidan olinadi —
+// aks holda Deno app/node_modules ni oʻqiydi va `npm update` dan keyin versiya mos kelmay qoladi.
+svc('functions', join(BIN, 'deno.exe'), ['run', '--node-modules-dir=none', '--allow-net', '--allow-env', '--allow-read', '--allow-sys', join(APP, 'server', 'functions.ts')], {
   DENO_DIR: join(HOME, 'deno'), DENO_NO_UPDATE_CHECK: '1', MQ_FN_PORT: String(PORT.fn),
   SUPABASE_URL: `http://127.0.0.1:${PORT.gateway}`, SUPABASE_ANON_KEY: s.anonKey, ...fnEnv
 }, { cwd: APP });
