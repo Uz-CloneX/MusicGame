@@ -1,0 +1,4 @@
+# nota  takrorlanish boshi (soniya)
+D4 0.4
+F4 0.35
+C5 0.27

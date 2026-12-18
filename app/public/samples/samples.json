@@ -7,7 +7,7 @@
    "G4": "G4.wav"
   },
   "credit": "fors santuri (nsmusic), Freesound, CC0 — changning yaqin qarindoshi.",
-  "v": "8303bef3"
+  "v": "f6d9cb93"
  },
  "doira": {
   "hits": {
@@ -19,11 +19,33 @@
   "v": "b55b297a"
  },
  "dutor": {
+  "notes": {
+   "A2": "A2.wav",
+   "B3": "B3.wav",
+   "C4": "C4.wav",
+   "E3": "E3.wav",
+   "G3": "G3.wav"
+  },
   "demo": {
    "f": "demo.mp3",
    "cap": "Haqiqiy dutor joʻrligida oʻzbek kuyi. Yozuv: Oʻzbekiston, choʻldagi oʻtov oqshomi (bassimat, Freesound, CC0)."
   },
-  "v": "f919671c"
+  "credit": "turk bagʻlamasi — saz (fcerim), Freesound, CC0 — dutor oilasidagi uzun dastali chertma cholgʻu.",
+  "v": "e8e5aa99"
+ },
+ "gijjak": {
+  "notes": {
+   "C5": "C5.wav",
+   "D4": "D4.wav",
+   "F4": "F4.wav"
+  },
+  "loops": {
+   "D4": 0.4,
+   "F4": 0.35,
+   "C5": 0.27
+  },
+  "credit": "fors kamanchasi (mrsjones), Freesound, CC0 — gʻijjakning yaqin qarindoshi (oyoqchali kamonli cholgʻu).",
+  "v": "a24b4516"
  },
  "karnay": {
   "notes": {
@@ -43,12 +65,15 @@
  },
  "nay": {
   "notes": {
-   "C5": "C5.wav",
    "Cs6": "Cs6.wav",
-   "E5": "E5.wav"
+   "Ds5": "Ds5.wav"
   },
-  "credit": "ney (aliaref, avnonsen), Freesound, CC0 — nayning yaqin qarindoshi.",
-  "v": "c4fa9846"
+  "loops": {
+   "Ds5": 0.7,
+   "Cs6": 0.4
+  },
+  "credit": "ney (avnonsen), Freesound, CC0 — nayning yaqin qarindoshi (qamish nay).",
+  "v": "5dccf1ff"
  },
  "nogora": {
   "hits": {
@@ -63,8 +88,12 @@
    "E5": "E5.wav",
    "G4": "G4.wav"
   },
+  "loops": {
+   "G4": 0.4,
+   "E5": 0.28
+  },
   "credit": "turk zurnasi — cdrk, Freesound, CC BY 4.0 (freesound.org/s/18661). Surnayning turkiy nomi.",
-  "v": "73803515"
+  "v": "1ef9fec9"
  },
  "tanbur": {
   "notes": {
@@ -73,6 +102,6 @@
    "G3": "G3.wav"
   },
   "credit": "turk tanburi — xserra, Freesound, CC BY 4.0 (freesound.org/s/115400). Oʻzbek tanburining yaqin qarindoshi.",
-  "v": "afae93d0"
+  "v": "4861deeb"
  }
 }

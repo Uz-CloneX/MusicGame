@@ -32,7 +32,7 @@ export const INSTRUMENTS = [
     fact: 'Nay — qamish yoki yogʻochdan yasalgan puflama cholgʻu. Uni yon tomondagi teshikdan puflab, barmoqlar bilan teshiklarni yopib chalishadi.' },
   { id: 'qoshnay', n: 'Qoʻshnay', fam: 'puflama', base: 67, color: '#d4b16a',
     fact: 'Qoʻshnay ikkita qamish nayning yonma-yon qoʻshilishidan yasaladi, shuning uchun «qoʻsh nay» deyiladi.' },
-  { id: 'surnay', n: 'Surnay', fam: 'puflama', base: 72, color: '#8d5524',
+  { id: 'surnay', n: 'Surnay', fam: 'puflama', base: 67, color: '#8d5524',
     fact: 'Surnayning ovozi baland va jarangdor. Uni ochiq havoda — bayram va sayillarda, karnay va nogʻora bilan birga chalishadi.' },
   { id: 'karnay', n: 'Karnay', fam: 'puflama', base: 53, color: '#d4a017', keys: [53, 57, 65], keyNames: ['Past', 'Oʻrta', 'Baland'],
     fact: 'Karnay — juda uzun mis cholgʻu, uzunligi ikki metrdan ham oshadi! Uning ovozi uzoqdan eshitiladi va toʻy-bayramlarni xabar qiladi.' },

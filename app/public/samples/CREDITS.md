@@ -1,6 +1,6 @@
 # Ovoz manbalari (CREDITS)
 
-Quyidagi yozuvlar [Freesound.org](https://freesound.org) dan olingan.
+Quyidagi yozuvlar [Freesound.org](https://freesound.org) va [Wikimedia Commons](https://commons.wikimedia.org) dan olingan.
 
 - **CC0 1.0** — jamoat mulki: erkin foydalanish mumkin, muallifni koʻrsatish shart emas
   (shunga qaramay, hurmat va ilmiy aniqlik uchun yozib qoʻyilgan).
@@ -10,8 +10,10 @@ Quyidagi yozuvlar [Freesound.org](https://freesound.org) dan olingan.
   yasalgan fayllar ham CC BY-SA 3.0 da tarqatiladi (ilova kodiga taalluqli emas).
 
 Ishlov: boshidagi jimlik kesildi, kerakli notani boshqa notalardan ajratib olindi, balandligi
-tenglashtirildi, nota balandligi aniq sozlandi (±50 sent ichida), oxiri sekin pasaytirildi,
-mono 44,1 kHz WAV. Parchalar (`demo.mp3`) — 15 soniya, past chastotali shovqin (shamol) filtrlangan,
+tenglashtirildi, nota balandligi aniq sozlandi (natija ±2 sent ichida, YIN bilan tekshirilgan), oxiri
+sekin pasaytirildi, mono 44,1 kHz WAV. Choʻziladigan cholgʻularda (karnay, nay, surnay, gʻijjak)
+faylning barqaror qismi choksiz takrorlanadigan qilib tayyorlangan (crossfade loop, boshlanish nuqtasi —
+`loops.txt`), past/yuqori chastotali shovqin filtrlangan. Parchalar (`demo.mp3`) — 15 soniya, past chastotali shovqin (shamol) filtrlangan,
 mono 64 kbit/s MP3.
 
 ## Zarbli cholgʻular
@@ -31,8 +33,10 @@ mono 64 kbit/s MP3.
 | `chang/C4.wav`, `chang/Ds4.wav`, `chang/F4.wav` | [Santur Phrase II](https://freesound.org/people/nsmusic/sounds/258079/) (0,0 / 4,6 / 1,2 s) | nsmusic | CC0 1.0 |
 | `chang/G4.wav` | [Santur Phrase I](https://freesound.org/people/nsmusic/sounds/258090/) (1,9 s) | nsmusic | CC0 1.0 |
 | `tanbur/G3.wav`, `tanbur/A3.wav`, `tanbur/D4.wav` | [tanbur.wav](https://freesound.org/people/xserra/sounds/115400/) (60,8 / 19,2 / 9,7 s) | xserra | **CC BY 4.0** |
-| `nay/C5.wav`, `nay/E5.wav` | [Ankara-110-Amin - Ney.wav](https://freesound.org/people/aliaref/sounds/580759/) (7,9 / 3,5 s) | aliaref | CC0 1.0 |
-| `nay/Cs6.wav` | [Ney Melody_09.wav](https://freesound.org/people/avnonsen/sounds/440817/) (1,5 s) | avnonsen | CC0 1.0 |
+| `dutor/A2.wav`, `E3`, `G3`, `B3`, `C4` | [Baglama_A](https://freesound.org/people/fcerim/sounds/717175/), [Baglama_E](https://freesound.org/people/fcerim/sounds/717195/), [Baglama_G](https://freesound.org/people/fcerim/sounds/717203/), [Baglama_Bh](https://freesound.org/people/fcerim/sounds/717186/), [Baglama_C](https://freesound.org/people/fcerim/sounds/717187/) | fcerim | CC0 1.0 |
+| `gijjak/D4.wav`, `F4`, `C5` | [spike one.wav](https://freesound.org/people/mrsjones/sounds/365184/) — fors kamanchasi (3,8 / 6,9 / 13,4 s) | mrsjones | CC0 1.0 |
+| `nay/Ds5.wav` | [ney-01.wav](https://freesound.org/people/avnonsen/sounds/440816/) (11,1 s) | avnonsen | CC0 1.0 |
+| `nay/Cs6.wav` | [Ney Melody_09.wav](https://freesound.org/people/avnonsen/sounds/440817/) (2,05 s) | avnonsen | CC0 1.0 |
 | `karnay/A3.wav`, `karnay/F4.wav` | [Karnaychi (karnay musicians) at the Didor International Film Festival, Dushanbe, Tajikistan](https://commons.wikimedia.org/wiki/File:Karnaychi_(karnay_musicians)_at_the_Didor_International_Film_Festival,_Dushanbe,_Tajikistan_-_20101012.ogv) — videoning ovozi (44,0 / 180,3 s); **haqiqiy karnay** (oʻzbek va tojiklarning umumiy cholgʻusi) | JezW. (Wikimedia Commons) | **CC BY-SA 3.0** — bu ikki fayl ham shu litsenziyada |
 | `surnay/G4.wav`, `surnay/E5.wav` | [zurna_0001_[turkish]_4_shots_mono.flac](https://freesound.org/people/cdrk/sounds/18661/) (2,1 / 4,9 s) | cdrk | **CC BY 4.0** |
 
@@ -46,6 +50,7 @@ mono 64 kbit/s MP3.
 ## Muhim eslatma (dissertatsiya uchun)
 
 Haqiqiy cholgʻuning oʻz yozuvlari — karnay (notalar va parcha) hamda dutor parchasi.
+Surnay tugmalari G4–G5 (yozuvlar shu diapazonda; avval C5–C6 edi).
 Karnay notalarida tugmalar yozuvdagi tabiiy ohanglarga moslangan: «Oʻrta» — A3, «Baland» — F4
 (karnayning 3- va 5-garmonikalari), «Past» — F3 (A3 yozuvidan 4 yarim ton pastga).
 Karnay notalari bir nechta karnay birga chalingan yozuvdan olingan. Qolganlari
@@ -58,9 +63,10 @@ oʻzbek cholgʻularining **oʻzi emas, eng yaqin qarindoshlari** (bir oiladagi c
 - **Tanbur** — turk *tanburi* (uzun dastali, pardali chertma cholgʻu).
 - **Nay** — turk/fors *neyi* (qamish nay; oʻzbek nayi yon tomondan puflanadi, ney — uchidan).
 - **Surnay** — turk *zurnasi* (surnayning oʻzi, turkiy nomi).
+- **Dutor (notalar)** — turk *bagʻlamasi / sazi* (dutor oilasidagi uzun dastali chertma cholgʻu; torlari metall, shuning uchun dutordan jarangdorroq).
+- **Gʻijjak** — fors *kamanchasi* (oyoqchali kamonli cholgʻu, gʻijjakning yaqin qarindoshi).
 
-Yozuv topilmagan cholgʻular (tugmalari hozircha sintez ovozida): rubob, gʻijjak, qoʻshnay,
-dutor notalari, surnayning eng yuqori 2 notasi (B5, C6).
+Yozuv topilmagan cholgʻular (tugmalari hozircha sintez ovozida): rubob, qoʻshnay.
 
 Haqiqiy oʻzbek cholgʻusi yozib olinsa, shu papkadagi fayllarni almashtirib,
 `npm run samples` ni ishga tushiring va bu jadvalni yangilang.

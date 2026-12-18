@@ -84,18 +84,22 @@ function srcLabel(id) {
 function flash(sel, cls = 'on', ms = 220) {
   document.querySelectorAll(sel).forEach(el => { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); });
 }
-// karnay — uzun «puflash»: erkin chalishda 2,2 s, oʻyinda 1,1 s (notalar orasi ham uzunroq)
-const KARNAY_FREE = 2.2, KARNAY_GAME = 1.1;
+// Nota davomiyligi (soniya): [erkin chalish, oʻyin]. Puflama va kamonli cholgʻular choʻziladi
+// (yozuvning barqaror qismi takrorlanadi), karnay — uzun «puflash». Chertma/urma — yozuv oʻzi soʻnadi.
+const DUR = { karnay: [2.2, 1.1], sustain: [1.2, 0.55], pluck: [0.5, 0.5] };
+const isSus = id => id === 'karnay' || ['puflama', 'kamonli'].includes(INST[id]?.fam);
+const durOf = (id, game) => (id === 'karnay' ? DUR.karnay : isSus(id) ? DUR.sustain : DUR.pluck)[game ? 1 : 0];
 const stepMs = () => (U.id === 'karnay' ? 1350 : 650);
 function sound(v, game = false) {
   const id = U.id;
   if (typeof v === 'number') {
-    if (id === 'karnay') { // bitta karnaychi: yangi nota oldingisini almashtiradi (ustma-ust gʻovur boʻlmasin)
+    const d = durOf(id, game);
+    if (isSus(id)) { // bitta ijrochi: yangi nota oldingisini almashtiradi (ustma-ust gʻovur boʻlmasin)
       if (U.kStop) { U.kStop(); U.kStop = null; }
-      const st = playNote(id, v, game ? KARNAY_GAME : KARNAY_FREE);
+      const st = playNote(id, v, d);
       if (typeof st === 'function') U.kStop = st;
-    } else playNote(id, v, 0.5);
-    flash(`.ukey[data-key="${v}"]`, 'on', id === 'karnay' && !game ? 600 : 220);
+    } else playNote(id, v, d);
+    flash(`.ukey[data-key="${v}"]`, 'on', !game && isSus(id) ? 600 : 220);
   }
   else { playHit(id, v); flash(`.ukey[data-hitkey="${v}"]`); flash(`.uart svg`, 'thump', 160); }
 }
