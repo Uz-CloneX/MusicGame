@@ -8,7 +8,7 @@ import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE,
 import { initTasks2, prepTask, autoSound, answerOf, vInstQ, vEcho, vNoteQ, T2ACT } from './tasks2.js';
 import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, setHeroImages, heroFrames, mosaic, LOGO, IKAT } from '../lib/art.js';
 import { ac, stopAll, play, playPattern, bell, osc, pluck, clap, stomp, PLAY } from '../lib/audio.js';
-import { playNote, playHit, loadSampleList, loadInstrument } from '../lib/instsound.js';
+import { playNote, playHit, loadSampleList, loadInstrument, BELL_ID } from '../lib/instsound.js';
 import { INST, instArt } from '../lib/instruments.js';
 import { voice } from '../lib/voice.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
@@ -226,6 +226,8 @@ const PH = {
   tarvuz: t => PLAY.raqs(t)
 };
 const SHORT_IDS = ['dutor', 'doira', 'nay', 'karnay']; // stansiya oʻyinlaridagi yozib olingan cholgʻular
+// qoʻngʻiroqcha (toʻgʻri javob, mukofot) — birinchi bosishda yuklanadi (AudioContext foydalanuvchi harakatidan keyin)
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => warm([BELL_ID]), { once: true, capture: true }));
 const short = (k, t = ac().currentTime + 0.02) => { if (k !== 'tarvuz') PH[k]?.(t, false); };
 const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const markTime = () => { if (R && R.ms[R.step] == null) R.ms[R.step] = Date.now() - R.t0; };
@@ -416,7 +418,7 @@ const PADS = [['dutor', 'Dutor', '#c97b3a'], ['rubob', 'Rubob', '#a0522d'], ['ta
   ['nay', 'Nay', '#3a9d4a'], ['surnay', 'Surnay', '#7a4a1f'], ['karnay', 'Karnay', '#e0a419'], ['doira', 'Doira', '#d7263d'], ['nogora', 'Nogʻora', '#6f5148'],
   ['qongiroq', 'Qoʻngʻiroqcha', '#2f5fb3'], ['tarvuz', 'Raqs kuyi', '#0f8b8d']];
 const PAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'q', 'w'];
-const WORK_IDS = [...new Set([...WINST.map(x => x[0]), ...PADS.map(x => x[0])])].filter(k => INST[k]);
+const WORK_IDS = [...new Set([...WINST.map(x => x[0]), ...PADS.map(x => x[0])])].filter(k => INST[k] || k === BELL_ID);
 function pad(k) { stopAll(); PH[k]?.(ac().currentTime + 0.02, true); }
 function vWork() {
   app.innerHTML = `<div class="wrap ws"><div><h1>Musiqa ustaxonasi</h1><p class="mut">Erkin ijod burchagi: kataklarni bosib oʻz kuyingizni yarating yoki milliy cholgʻularni chalib koʻring.</p></div>

@@ -1,6 +1,7 @@
 # Ovoz manbalari (CREDITS)
 
-Quyidagi yozuvlar [Freesound.org](https://freesound.org) va [Wikimedia Commons](https://commons.wikimedia.org) dan olingan.
+Quyidagi yozuvlar [Freesound.org](https://freesound.org), [Wikimedia Commons](https://commons.wikimedia.org)
+va [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) (GitHub) dan olingan.
 
 - **CC0 1.0** — jamoat mulki: erkin foydalanish mumkin, muallifni koʻrsatish shart emas
   (shunga qaramay, hurmat va ilmiy aniqlik uchun yozib qoʻyilgan).
@@ -46,6 +47,15 @@ mono 64 kbit/s MP3.
 |---|---|---|---|
 | `karnay/demo.mp3` | [Karnay](https://freesound.org/people/artemditkovsky/sounds/494998/) — Toshkent, 2019 (2–17 s) | artemditkovsky | CC0 1.0 |
 | `dutor/demo.mp3` | [Uzbekistan Traditional Popular Music with Dutor #001](https://freesound.org/people/bassimat/sounds/850283/) (29–44 s) | bassimat | CC0 1.0 |
+
+### Qoʻngʻiroqcha (oʻzbek cholgʻusi emas — umumiy signal ovozi)
+
+Toʻgʻri javob, mukofot, PIN tugmalari va ustaxonadagi «Qoʻngʻiroqcha» tugmasi.
+Glockenspiel (metall plastinkali qoʻngʻiroqcha) — ilovada oʻz nomi bilan, hech qaysi oʻzbek cholgʻusi oʻrnida ishlatilmaydi.
+
+| Fayl | Manba | Muallif | Litsenziya |
+|---|---|---|---|
+| `qongiroq/G5.wav`, `C6.wav`, `G6.wav`, `C7.wav` | [VSCO 2 CE — Percussion/Glock](https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion/Glock) (`glock_medium_G4…C6.wav`; glockenspiel yozilgandan 2 oktava baland jaranglaydi, fayllar haqiqiy balandligi bilan nomlangan, 12–16 sentga sozlandi) | Sam Gossner, Simon Dalzell (Versilian Studios) | CC0 1.0 |
 
 ## Muhim eslatma (dissertatsiya uchun)
 

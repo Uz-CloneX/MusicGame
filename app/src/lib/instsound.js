@@ -1,7 +1,7 @@
 // Milliy cholgʻular ovozi.
 // Agar public/samples/<cholgʻu>/ papkasida yozib olingan ovoz boʻlsa (roʻyxati samples.json, scripts/samples.mjs yaratadi),
 // oʻsha ishlatiladi: eng yaqin nota olinib, tezligi oʻzgartiriladi. Yoʻq boʻlsa — Web Audio sintezi.
-import { ac, out, noise, osc, pluck, flute, brass, bum, tak, mf } from './audio.js';
+import { ac, out, noise, osc, pluck, flute, brass, bum, tak, mf, setBells } from './audio.js';
 
 // Bolalar uchun nota nomlari (solfedjio) va ranglari
 export const SOLF = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'Lya', 'Si'];
@@ -155,6 +155,17 @@ export function playNote(id, m, dur = 0.5, t = ac().currentTime + 0.01) {
   if (n) return playBuf(n[1], t, 2 ** ((m - n[0]) / 12), 0.9, SUSTAIN.has(id) ? dur : null, n[2]);
   SYNTH[id]?.note?.(m, t, dur);
 }
+// Qoʻngʻiroqcha (samples/qongiroq: glockenspiel notalari). Diapazondan past/baland notalar oktavaga suriladi.
+export const BELL_ID = 'qongiroq';
+setBells((m, t, p) => {
+  const b = BANK[BELL_ID]; if (!b?.notes.length) return false;
+  const lo = b.notes[0][0] - 6, hi = b.notes[b.notes.length - 1][0] + 6;
+  while (m < lo) m += 12;
+  while (m > hi) m -= 12;
+  const n = nearest(b.notes, m); if (!n) return false;
+  playBuf(n[1], t, 2 ** ((m - n[0]) / 12), Math.min(1, p * 2.4));
+  return true;
+});
 /** Zarb (doira: bum / tak / shiq, nogʻora: dum / tak) */
 export function playHit(id, k, t = ac().currentTime + 0.01) {
   const buf = BANK[id]?.hits?.[k];

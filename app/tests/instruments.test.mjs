@@ -105,6 +105,21 @@ test('samples.mjs: fayllarni tekshirib roʻyxat tuzadi', () => {
   assert.ok(INST.dutor && !warn.some(w => w.startsWith('dutor:') && w.includes('C3,')));
 });
 
+test('samples.mjs: qoʻngʻiroqcha — cholgʻu emas, lekin notali ovoz sifatida qabul qilinadi', () => {
+  const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVE'), Buffer.alloc(32)]);
+  const d = mkdtempSync(join(tmpdir(), 'smpq-'));
+  mkdirSync(join(d, 'qongiroq'));
+  for (const n of ['G5', 'C6', 'G6']) writeFileSync(join(d, 'qongiroq', n + '.wav'), wav);
+  writeFileSync(join(d, 'qongiroq', 'bum.wav'), wav); // nota emas
+  writeFileSync(join(d, 'qongiroq', 'credit.txt'), 'VSCO 2 CE, CC0');
+  const { man, warn, err } = scan(d);
+  assert.deepEqual(man.qongiroq.notes, { C6: 'C6.wav', G5: 'G5.wav', G6: 'G6.wav' });
+  assert.equal(man.qongiroq.credit, 'VSCO 2 CE, CC0');
+  assert.ok(err.some(e => e.includes('qongiroq/bum.wav')));
+  assert.ok(!warn.some(w => w.includes('papkasi')));
+  assert.ok(!INST.qongiroq); // cholgʻular roʻyxatiga (uskunalar sahifasi) qoʻshilmaydi
+});
+
 test('samples.mjs: loops.txt — uzun nota uchun takrorlanish nuqtalari', () => {
   const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVE'), Buffer.alloc(32)]);
   const d = mkdtempSync(join(tmpdir(), 'smpl-'));

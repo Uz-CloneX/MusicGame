@@ -15,6 +15,11 @@ import { INST, instKeys, isMelodic } from '../src/lib/instruments.js';
 import { noteMidi } from '../src/lib/instsound.js';
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'samples');
+// Cholgʻu boʻlmagan, lekin ilovada chalinadigan ovozlar: qoʻngʻiroqcha (toʻgʻri javob, mukofot, ustaxona)
+// (keys — tekshiriladigan notalar; pastrogʻi chalinganda instsound.js uni oktavaga koʻtaradi)
+export const EXTRA = { qongiroq: { keys: [79, 84, 88, 91] } };
+const melodic = id => (EXTRA[id] ? !EXTRA[id].hits : isMelodic(id));
+const keysOf = id => (EXTRA[id] ? EXTRA[id].keys : instKeys(id));
 const EXT = /\.(mp3|ogg|m4a|wav)$/i;
 const MAX_KB = 300, DEMO_MAX_KB = 400, DEMO_CAP_MAX = 200;
 const NAMES = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B'];
@@ -35,8 +40,8 @@ export function scan(dir = DIR) {
   const man = {}, warn = [], err = [];
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   for (const id of readdirSync(dir).filter(n => statSync(join(dir, n)).isDirectory()).sort()) {
-    const inst = INST[id];
-    if (!inst) { warn.push(`«${id}» papkasi: bunday cholgʻu yoʻq (mavjudlari: ${Object.keys(INST).join(', ')}) — tashlab ketildi`); continue; }
+    const inst = INST[id] || EXTRA[id];
+    if (!inst) { warn.push(`«${id}» papkasi: bunday cholgʻu yoʻq (mavjudlari: ${[...Object.keys(INST), ...Object.keys(EXTRA)].join(', ')}) — tashlab ketildi`); continue; }
     const hash = createHash('sha1'), notes = {}, hits = {};
     const hitNames = (inst.hits || []).map(h => h[0]);
     let demo = null;
@@ -55,7 +60,7 @@ export function scan(dir = DIR) {
       }
       if (b.length > MAX_KB * 1024) warn.push(`${id}/${f}: ${Math.round(b.length / 1024)} KB — katta, ${MAX_KB} KB dan kichik qiling (2–3 soniya yetarli)`);
       hash.update(f).update(b);
-      if (isMelodic(id)) {
+      if (melodic(id)) {
         const m = noteMidi(name);
         if (m == null) { err.push(`${id}/${f}: nomi nota emas (masalan C4.mp3, Fs4.mp3)`); continue; }
         if (Object.keys(notes).some(k => noteMidi(k) === m)) { warn.push(`${id}/${f}: bu nota ikki marta bor — biri olindi`); continue; }
@@ -66,11 +71,11 @@ export function scan(dir = DIR) {
       }
     }
     const entry = {};
-    if (isMelodic(id)) {
+    if (melodic(id)) {
       const have = Object.keys(notes).map(noteMidi);
       if (!have.length) warn.push(`${id}: nota fayllari yoʻq — sintez ovozi qoladi`);
       else {
-        const miss = instKeys(id).filter(m => !have.some(h => Math.abs(h - m) <= 6));
+        const miss = keysOf(id).filter(m => !have.some(h => Math.abs(h - m) <= 6));
         if (miss.length) warn.push(`${id}: ${miss.map(midiName).join(', ')} notalariga yaqin yozuv yoʻq (±6 yarim ton) — ular sintez bilan chalinadi`);
         entry.notes = notes;
         // loops.txt: «A3 1.2» — nota fayli shu soniyadan oxirigacha choksiz takrorlanadi (uzun chalish uchun)

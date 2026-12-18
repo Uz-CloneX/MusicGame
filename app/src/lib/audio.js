@@ -23,7 +23,9 @@ function flute(m,t,dur,p=.28){const c=ac(),f=mf(m),g=c.createGain();g.gain.setVa
 function brass(m,t,dur,p=.22){const c=ac(),f=mf(m),g=c.createGain(),fl=c.createBiquadFilter();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p,t+.12);g.gain.setValueAtTime(p,t+Math.max(.13,dur-.1));g.gain.exponentialRampToValueAtTime(.0001,t+dur+.15);fl.type='lowpass';fl.frequency.setValueAtTime(300,t);fl.frequency.linearRampToValueAtTime(2200,t+.2);fl.connect(g).connect(out());[1,1.006].forEach(k=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f*k;o.connect(fl);o.start(t);o.stop(t+dur+.2)})}
 function lead(m,t,dur,p=.1,type='square'){const c=ac(),fl=c.createBiquadFilter(),o=c.createOscillator();fl.type='lowpass';fl.frequency.value=2400;fl.connect(gn(t,.01,dur,p));o.type=type;o.frequency.value=mf(m);o.connect(fl);o.start(t);o.stop(t+dur+.05)}
 const kick=t=>osc(t,'sine',160,.003,.35,.9,42),hat=t=>noise(t,.06,'highpass',8000,.7,.001,.04,.25);
-const bell=(m,t,p=.3)=>[1,2.76,5.4,8.9].forEach((k,i)=>osc(t,'sine',mf(m)*k,.003,1.8/(i+1),p/(i+1)));
+// qoʻngʻiroqcha: yozib olingan ovoz yuklangan boʻlsa (instsound.js setBells orqali) oʻsha, boʻlmasa sintez
+let BELLS=null;const setBells=f=>{BELLS=f};
+const bell=(m,t,p=.3)=>{if(BELLS&&BELLS(m,t,p))return;[1,2.76,5.4,8.9].forEach((k,i)=>osc(t,'sine',mf(m)*k,.003,1.8/(i+1),p/(i+1)))};
 function hee(t,d,f1,f2){const c=ac(),o=c.createOscillator(),fl=c.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(f1,t);o.frequency.linearRampToValueAtTime(f2,t+d);fl.type='bandpass';fl.frequency.value=1100;fl.Q.value=2;o.connect(fl).connect(gn(t,.03,d,.5));o.start(t);o.stop(t+d+.05)}
 function seq(notes,bpm,t,fn){const b=60/bpm;let x=t;notes.forEach(([m,l])=>{if(m!=null)fn(m,x,l*b);x+=l*b});return x-t}
 function usul(t,bars,bpm,p=1){const b=60/bpm;for(let k=0;k<bars;k++)[[0,1],[1,0],[1.5,0],[2,1],[2.5,1],[3,0]].forEach(([o,B])=>(B?bum:tak)(t+(k*4+o)*b,B?.8*p:.45*p));return bars*4*b}
@@ -50,4 +52,4 @@ function play(k,btn){stopAll();if(!PLAY[k])return 0;let d=0;try{d=PLAY[k](ac().c
  document.querySelectorAll('.play.on').forEach(b=>b.classList.remove('on'));if(btn){btn.classList.add('on');clearTimeout(playing);playing=setTimeout(()=>btn.classList.remove('on'),d*1000+200)}return d}
 function playPattern(p){stopAll();const c=ac();let t=c.currentTime+.1;toks(p).forEach(k=>{const[w,L]=RTOK[k];(w==='clap'?clap:stomp)(t,L);t+=L?1:.5});return t-c.currentTime}
 
-export { ac, out, fx, stopAll, mf, gn, noise, osc, pluck, bum, tak, clap, stomp, flute, brass, lead, kick, hat, bell, seq, usul, PLAY, play, playPattern };
+export { ac, out, fx, stopAll, mf, gn, noise, osc, pluck, bum, tak, clap, stomp, flute, brass, lead, kick, hat, bell, setBells, seq, usul, PLAY, play, playPattern };
