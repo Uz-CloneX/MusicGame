@@ -107,7 +107,7 @@ export function vComposer() {
   </div>
   <section class="card clesson"><h3>Nota yoʻli nima?</h3>
     <p>Musiqa <b>nota yoʻli</b>ga yoziladi — u <b>5 ta chiziq</b>dan iborat. Boshidagi belgi — <b>Sol kaliti</b>: u ikkinchi chiziqni «Sol» deb belgilaydi.</p>
-    <p><b style="color:${degreeColor(0)}">Do</b> — pastdagi qoʻshimcha chiziqda, <b style="color:${degreeColor(2)}">Mi</b> — birinchi chiziqda, <b style="color:${degreeColor(4)}">Sol</b> — ikkinchi chiziqda, <b style="color:${degreeColor(6)}">Si</b> — uchinchi chiziqda. Ular oraligʻida <b style="color:${degreeColor(1)}">Re</b>, <b style="color:${degreeColor(3)}">Fa</b>, <b style="color:${degreeColor(5)}">Lya</b>, <b style="color:${degreeColor(7)}">Do²</b> joylashadi.</p>
+    <p><b class="nchip" style="--kc:${degreeColor(0)}">Do</b> — pastdagi qoʻshimcha chiziqda, <b class="nchip" style="--kc:${degreeColor(2)}">Mi</b> — birinchi chiziqda, <b class="nchip" style="--kc:${degreeColor(4)}">Sol</b> — ikkinchi chiziqda, <b class="nchip" style="--kc:${degreeColor(6)}">Si</b> — uchinchi chiziqda. Ular oraligʻida <b class="nchip" style="--kc:${degreeColor(1)}">Re</b>, <b class="nchip" style="--kc:${degreeColor(3)}">Fa</b>, <b class="nchip" style="--kc:${degreeColor(5)}">Lya</b>, <b class="nchip" style="--kc:${degreeColor(7)}">Do²</b> joylashadi.</p>
     <p><b>Chorak nota</b> (toʻla) — bir zarb, <b>yarim nota</b> (ichi boʻsh) — ikki zarb davom etadi. <b>Pauza</b> — jimlik. Har bir <b>takt</b>da 4 ta zarb bor.</p></section></div>`;
   cDraw();
 }

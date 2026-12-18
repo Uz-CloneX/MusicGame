@@ -104,3 +104,28 @@ test('samples.mjs: fayllarni tekshirib roʻyxat tuzadi', () => {
   assert.ok(warn.some(w => w.startsWith('doira:') && w.includes('shiq')));
   assert.ok(INST.dutor && !warn.some(w => w.startsWith('dutor:') && w.includes('C3,')));
 });
+
+test('samples.mjs: haqiqiy ijrodan parcha (demo.mp3 + demo.txt)', () => {
+  const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(64, 1)]);
+  const d = mkdtempSync(join(tmpdir(), 'smpd-'));
+  for (const i of ['karnay', 'nay', 'doira', 'surnay']) mkdirSync(join(d, i));
+  writeFileSync(join(d, 'karnay', 'demo.mp3'), mp3);                       // faqat parcha
+  writeFileSync(join(d, 'karnay', 'demo.txt'), '\uFEFF  Haqiqiy karnay.\n  Toshkent  ');
+  writeFileSync(join(d, 'nay', 'C5.mp3'), mp3);                            // nota + izohsiz parcha
+  writeFileSync(join(d, 'nay', 'demo.mp3'), mp3);
+  writeFileSync(join(d, 'doira', 'demo.mp3'), mp3);                        // zarbli: parcha, zarbsiz
+  writeFileSync(join(d, 'doira', 'demo.txt'), 'x'.repeat(500));
+  writeFileSync(join(d, 'surnay', 'demo.mp3'), Buffer.from('buzilgan'));   // buzilgan parcha
+  const { man, warn, err } = scan(d);
+  assert.deepEqual(man.karnay.demo, { f: 'demo.mp3', cap: 'Haqiqiy karnay. Toshkent' });
+  assert.equal(man.karnay.notes, undefined);
+  assert.match(man.karnay.v, /^[0-9a-f]{8}$/);
+  assert.deepEqual(man.nay.notes, { C5: 'C5.mp3' });
+  assert.deepEqual(man.nay.demo, { f: 'demo.mp3' });
+  assert.ok(warn.some(w => w.startsWith('nay/demo.txt')));
+  assert.equal(man.doira.demo.cap.length, 200);
+  assert.equal(man.doira.hits, undefined);
+  assert.equal(man.surnay, undefined);
+  assert.ok(err.some(e => e.includes('surnay/demo.mp3')));
+  assert.ok(!err.some(e => e.includes('demo') && !e.includes('surnay')));
+});

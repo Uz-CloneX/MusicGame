@@ -97,6 +97,37 @@ export function loadInstrument(id) {
   })();
   return loading[id];
 }
+/* ---------- haqiqiy ijrodan parcha (demo.mp3) ---------- */
+// <audio> emas, Web Audio: service worker orqali Range soʻrovlarisiz ishlaydi (Safari uchun muhim).
+const DEMO_BUF = {};
+let DEMO = null, DEMO_GEN = 0;
+/** Parcha maʼlumoti: { f, cap } yoki null */
+export const demoInfo = id => (MAN?.[id]?.demo?.f ? MAN[id].demo : null);
+/** Parchani chalish; tugaganda onEnd() chaqiriladi. true — boshlandi. */
+export async function playDemo(id, onEnd) {
+  stopDemo();
+  const gen = DEMO_GEN, d = demoInfo(id); if (!d) return false;
+  const c = ac(), q = MAN[id].v ? '?v=' + encodeURIComponent(MAN[id].v) : '';
+  if (c.state === 'suspended') { try { await c.resume(); } catch { /* */ } }
+  DEMO_BUF[id] ||= fetch(`${BASE}samples/${id}/${d.f}${q}`).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); }).then(b => c.decodeAudioData(b));
+  let buf;
+  try { buf = await DEMO_BUF[id]; } catch (e) { delete DEMO_BUF[id]; throw e; }
+  if (gen !== DEMO_GEN) return false; // yuklanayotganda toʻxtatildi yoki sahifa almashdi
+  const s = c.createBufferSource(), g = c.createGain();
+  s.buffer = buf; g.gain.value = 0.9; s.connect(g).connect(out());
+  const me = { s, onEnd };
+  s.onended = () => { if (DEMO === me) { DEMO = null; onEnd?.(); } };
+  DEMO = me; s.start();
+  return true;
+}
+export const demoPlaying = () => !!DEMO;
+/** Yozuvlar muallifi (credit.txt) yoki '' */
+export const sampleCredit = id => (typeof MAN?.[id]?.credit === 'string' ? MAN[id].credit : '');
+export function stopDemo() {
+  const d = DEMO; DEMO = null; DEMO_GEN++;
+  if (d) { try { d.s.stop(); } catch { /* */ } }
+}
+
 function playBuf(buf, t, rate = 1, p = 0.9, dur = null) {
   const c = ac(), s = c.createBufferSource(), g = c.createGain();
   s.buffer = buf; s.playbackRate.value = rate; g.gain.value = p;

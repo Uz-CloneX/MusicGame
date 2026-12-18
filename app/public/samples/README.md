@@ -29,6 +29,16 @@ Har cholgʻu uchun alohida papka (nomi aynan shunday):
   (±6 yarim tongacha). Lekin qancha koʻp boʻlsa, shuncha tabiiy eshitiladi.
 - Zarbli cholgʻularda — zarb nomi: `bum.mp3`, `tak.mp3`, `shiq.mp3`.
 
+## Qoʻshimcha fayllar (ixtiyoriy)
+
+- `demo.mp3` — haqiqiy ijrodan 10–20 soniyalik parcha. Cholgʻu sahifasida «🎧 Haqiqiy ijroni tinglang»
+  tugmasi paydo boʻladi. Hajmi 400 KB dan kichik (mono, 64 kbit/s yetarli).
+- `demo.txt` — parcha haqida bir qator izoh: qayerda yozilgan, kim ijro etgan, litsenziya.
+- `credit.txt` — nota/zarb yozuvlari muallifi (bir qator). Cholgʻu sahifasida kichik yozuv bilan
+  koʻrsatiladi. CC BY litsenziyasidagi yozuvlar uchun **shart**.
+
+Hozir qaysi yozuvlar qayerdan olingani — `CREDITS.md` faylida.
+
 ## Yozish boʻyicha maslahatlar
 
 1. Jim xonada, telefon yoki mikrofonni cholgʻudan 30–50 sm uzoqlikda tuting.

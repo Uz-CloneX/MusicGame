@@ -368,10 +368,14 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 .uart .thump{animation:uthump .16s}
 @keyframes uthump{50%{transform:scale(.985)}}
 .uhow{text-align:center;margin:6px 0 10px}
+.udemo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0}
+.udemo small{flex:1 1 220px;line-height:1.35}
+.ucred{margin:4px 0 12px;font-size:.8rem}
 .ukeys{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
 .ukeys.hits{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 .ukey{position:relative;border:0;border-radius:16px;min-height:72px;padding:8px 4px 14px;background:var(--kc);color:#fff;font:800 18px/1.1 Nunito,system-ui,sans-serif;text-shadow:0 1px 2px #0006;box-shadow:0 5px 0 color-mix(in srgb,var(--kc) 60%,#000);cursor:pointer;touch-action:manipulation}
 .ukey[style*="#fdd835"]{color:#3b2c00;text-shadow:none}
+.ukey b{display:inline-block;background:#fff;color:#2b1d14;border-radius:999px;padding:2px 10px;text-shadow:none;max-width:100%;overflow-wrap:anywhere}
 .ukey small{display:block;font-weight:600;font-size:12px;margin-top:4px}
 .ukey kbd{position:absolute;right:6px;bottom:3px;font-size:11px;opacity:.75;font-family:inherit}
 .ukey.on{transform:translateY(4px);box-shadow:0 1px 0 color-mix(in srgb,var(--kc) 60%,#000);filter:brightness(1.15)}
@@ -404,6 +408,7 @@ table.pr{width:100%;border-collapse:collapse;font-size:13px}
 .cbar{font:700 12px Nunito,system-ui,sans-serif;fill:#9a8a7a}
 .cstaff-svg *:not(.ccol),.ngstaff *{pointer-events:none}
 .ckeys .ukey,.ngkeys .ukey{min-height:60px}
+.nchip{border-bottom:4px solid var(--kc);padding:0 1px}
 .csongs{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
 .csongs li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .csongs li .mut{flex:1}

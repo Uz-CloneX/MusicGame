@@ -1,17 +1,69 @@
 {
+ "chang": {
+  "notes": {
+   "C4": "C4.wav",
+   "Ds4": "Ds4.wav",
+   "F4": "F4.wav",
+   "G4": "G4.wav"
+  },
+  "credit": "fors santuri (nsmusic), Freesound, CC0 — changning yaqin qarindoshi.",
+  "v": "8303bef3"
+ },
  "doira": {
   "hits": {
    "bum": "bum.wav",
    "shiq": "shiq.wav",
    "tak": "tak.wav"
   },
-  "v": "31d4ba6f"
+  "credit": "turkiy bendir (barisbozkurt) va chambar shiqiri (cabled_mess), Freesound, CC0 — doiraning yaqin qarindoshlari.",
+  "v": "b55b297a"
+ },
+ "dutor": {
+  "demo": {
+   "f": "demo.mp3",
+   "cap": "Haqiqiy dutor joʻrligida oʻzbek kuyi. Yozuv: Oʻzbekiston, choʻldagi oʻtov oqshomi (bassimat, Freesound, CC0)."
+  },
+  "v": "f919671c"
+ },
+ "karnay": {
+  "demo": {
+   "f": "demo.mp3",
+   "cap": "Haqiqiy karnay. Yozuv: Toshkent, 2019-yil sentabr (artemditkovsky, Freesound, CC0)."
+  },
+  "v": "25c22fef"
+ },
+ "nay": {
+  "notes": {
+   "C5": "C5.wav",
+   "Cs6": "Cs6.wav",
+   "E5": "E5.wav"
+  },
+  "credit": "ney (aliaref, avnonsen), Freesound, CC0 — nayning yaqin qarindoshi.",
+  "v": "c4fa9846"
  },
  "nogora": {
   "hits": {
    "dum": "dum.wav",
    "tak": "tak.wav"
   },
-  "v": "071eff86"
+  "credit": "doumbek (gregstullsoundlab), Freesound, CC0 — nogʻoraning yaqin qarindoshi.",
+  "v": "9dd98feb"
+ },
+ "surnay": {
+  "notes": {
+   "E5": "E5.wav",
+   "G4": "G4.wav"
+  },
+  "credit": "turk zurnasi — cdrk, Freesound, CC BY 4.0 (freesound.org/s/18661). Surnayning turkiy nomi.",
+  "v": "73803515"
+ },
+ "tanbur": {
+  "notes": {
+   "A3": "A3.wav",
+   "D4": "D4.wav",
+   "G3": "G3.wav"
+  },
+  "credit": "turk tanburi — xserra, Freesound, CC BY 4.0 (freesound.org/s/115400). Oʻzbek tanburining yaqin qarindoshi.",
+  "v": "afae93d0"
  }
 }

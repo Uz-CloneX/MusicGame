@@ -1,7 +1,7 @@
 // «Uskunalar» boʻlimi: milliy cholgʻularni ekranda chalish, ular haqida qiziqarli maʼlumot va oʻyinlar:
 //   Aks-sado (kuyni takrorlash), Ritmni takrorla (zarbli cholgʻular), Qaysi cholgʻu? (ovozdan tanish).
 import { INSTRUMENTS, INST, FAMILIES, isMelodic, instKeys, instArt } from '../lib/instruments.js';
-import { playNote, playHit, degreeName, degreeColor, degreeMidi, loadSampleList, loadInstrument, hasSamples } from '../lib/instsound.js';
+import { playNote, playHit, degreeName, degreeColor, degreeMidi, loadSampleList, loadInstrument, hasSamples, demoInfo, playDemo, stopDemo, demoPlaying, sampleCredit } from '../lib/instsound.js';
 import { ac } from '../lib/audio.js';
 
 let X = null; // { app, esc, hero, voice, spk, praise }
@@ -10,7 +10,7 @@ const Q = { round: 0, score: 0, target: null, opts: [], ans: null };
 const ROUNDS = 5;
 
 const later = (f, ms) => { U.timers.push(setTimeout(f, ms)); };
-export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g = null; }
+export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g = null; stopDemo(); demoBtn(); }
 const say = text => { if (X.voice.auto) X.voice.speak(text, 'aziza'); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -42,19 +42,42 @@ export function vInst(id) {
   const mel = isMelodic(id), keys = mel ? instKeys(id) : [];
   const row = mel
     ? keys.map((m, i) => `<button class="ukey" data-key="${m}" style="--kc:${x.keys ? x.color : degreeColor(i)}"><b>${x.keyNames ? x.keyNames[i] : degreeName(i)}</b><kbd>${i + 1}</kbd></button>`).join('')
-    : x.hits.map(([k, n, h], i) => `<button class="ukey uhit" data-hitkey="${k}" style="--kc:${['#c0392b', '#e67e22', '#7f8c8d'][i]}"><b>${n}</b><small>${h}</small><kbd>${i + 1}</kbd></button>`).join('');
+    : x.hits.map(([k, n, h], i) => `<button class="ukey uhit" data-hitkey="${k}" style="--kc:${['#c0392b', '#a84c10', '#5d6d6e'][i]}"><b>${n}</b><small>${h}</small><kbd>${i + 1}</kbd></button>`).join('');
   const how = { chertma: 'Torni bosing: dastaning qayerini bossangiz, oʻsha parda chalinadi. Pastdagi rangli tugmalar — notalar.', kamonli: 'Torni bosing — kamon tortiladi. Dastaning qayerini bossangiz, oʻsha nota chiqadi.', urma: 'Har bir tor — alohida nota. Uzun torlar past, kalta torlar baland chalinadi.', puflama: x.keys ? 'Karnayni bosing yoki pastdagi tugmalardan tanlang.' : 'Teshiklarni bosing: har teshik rangi pastdagi notaning rangi bilan bir xil.', zarbli: x.id === 'doira' ? 'Doiraning oʻrtasiga, chetiga yoki halqachalariga uring.' : 'Katta yoki kichik nogʻoraga uring.' }[x.fam];
   const game = mel ? ['uEcho', 'Aks-sado oʻyini', 'Cholgʻu kuy chaladi — siz takrorlang!'] : ['uRhythm', 'Ritmni takrorla', 'Doira zarblarini eshiting va takrorlang!'];
   X.app.innerHTML = `<div class="wrap usk"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar">← Uskunalar</button><h2>${x.n}</h2><span class="mut small" id="usrc"></span></div>
   <div class="usk-stage card" style="--c:${x.color}"><div class="uart">${instArt(id)}</div><p class="mut small uhow">${how}</p><div class="ukeys${mel ? '' : ' hits'}">${row}</div></div>
+  <div id="udemo" class="udemo" hidden></div><p id="ucred" class="mut small ucred" hidden></p>
   <div class="grid2"><section class="card"><h3>Bilasizmi?</h3><div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(x.fact, 'aziza')}${X.esc(x.fact)}</div></div></section>
   <section class="card"><h3>${game[1]}</h3><p class="mut small">${game[2]}</p><div id="ugame" aria-live="polite"><button class="btn tq" data-act="${game[0]}">Boshlash</button></div></section></div></div>`;
   srcLabel(id);
-  loadSampleList(import.meta.env.BASE_URL).then(() => (hasSamples(id) ? loadInstrument(id) : false)).then(ok => { U.real[id] = !!ok; if (U.id === id) srcLabel(id); });
+  loadSampleList(import.meta.env.BASE_URL).then(() => { if (U.id === id) demoBox(id); return hasSamples(id) ? loadInstrument(id) : false; }).then(ok => { U.real[id] = !!ok; if (U.id === id) srcLabel(id); });
+}
+/* haqiqiy ijrodan parcha: «🎧 Haqiqiy ijroni tinglang» */
+function demoBox(id) {
+  const el = document.getElementById('udemo'), d = demoInfo(id), cr = document.getElementById('ucred'), c = sampleCredit(id);
+  if (cr && c) { cr.textContent = 'Ovoz yozuvlari: ' + c; cr.hidden = false; }
+  if (!el || !d) return;
+  el.innerHTML = `<button class="btn pom" data-act="uDemo" aria-pressed="false">🎧 Haqiqiy ijroni tinglang</button>${d.cap ? `<small class="mut">${X.esc(d.cap)}</small>` : ''}`;
+  el.hidden = false;
+}
+function demoBtn(state = demoPlaying() ? 'play' : 'idle') {
+  const b = document.querySelector('[data-act="uDemo"]'); if (!b) return;
+  b.textContent = { idle: '🎧 Haqiqiy ijroni tinglang', load: '⏳ Yuklanmoqda…', play: '⏹ Toʻxtatish', err: '⚠ Ochilmadi — yana bosing' }[state];
+  b.setAttribute('aria-pressed', state === 'play' || state === 'load' ? 'true' : 'false');
+}
+async function toggleDemo() {
+  if (demoPlaying()) { stopDemo(); return demoBtn('idle'); }
+  if (U.demoLoad) return;
+  const id = U.id; U.timers.forEach(clearTimeout); U.timers = []; U.g = null;
+  U.demoLoad = true; demoBtn('load');
+  try { const ok = await playDemo(id, () => demoBtn('idle')); if (U.id === id) demoBtn(ok ? 'play' : 'idle'); }
+  catch { if (U.id === id) demoBtn('err'); }
+  finally { U.demoLoad = false; }
 }
 function srcLabel(id) {
   const el = document.getElementById('usrc');
-  if (el) el.textContent = U.real[id] ? '🎙 Haqiqiy ovoz yozuvi' : 'Ovoz: sintez (haqiqiy yozuv hali qoʻshilmagan)';
+  if (el) el.textContent = U.real[id] ? '🎙 Haqiqiy ovoz yozuvi' : demoInfo(id) ? 'Tugmalar: sintez ovozi · haqiqiy ijro — pastda' : 'Ovoz: sintez (haqiqiy yozuv hali qoʻshilmagan)';
 }
 
 // tugma yoki tor yorishadi
@@ -152,6 +175,7 @@ export const UACT = {
   uEcho: () => gStart(true),
   uRhythm: () => gStart(false),
   uReplay: () => gReplay(),
+  uDemo: () => toggleDemo(),
   uQuizPlay: () => signature(Q.target),
   uQuizAns: b => { if (Q.ans != null) return; Q.ans = b.dataset.i; if (Q.ans === Q.target) Q.score++; say(Q.ans === Q.target ? 'Toʻgʻri!' : `Bu ${INST[Q.target].n} edi.`); vQuiz(false); },
   uQuizNext: () => { Q.round++; if (Q.round < ROUNDS) qNew(); vQuiz(false); },
