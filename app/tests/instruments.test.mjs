@@ -50,7 +50,7 @@ test('har cholgʻuda ovoz, rasm va tugmalar bor', () => {
       for (const [h] of x.hits) assert.ok(SYNTH[x.id].hit[h], `${x.id}/${h} sintezi`);
     }
   }
-  assert.deepEqual(instKeys('karnay'), [46, 53, 58]);
+  assert.deepEqual(instKeys('karnay'), [53, 57, 65]); // haqiqiy yozuvdagi tabiiy ohanglarga mos (A3, F4)
   assert.equal(instKeys('dutor')[0], 48);
   assert.match(instArt('dutor'), /data-nut=/);
   assert.match(instArt('doira'), /data-drum/);

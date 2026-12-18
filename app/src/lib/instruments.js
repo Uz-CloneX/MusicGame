@@ -34,7 +34,7 @@ export const INSTRUMENTS = [
     fact: 'Qoʻshnay ikkita qamish nayning yonma-yon qoʻshilishidan yasaladi, shuning uchun «qoʻsh nay» deyiladi.' },
   { id: 'surnay', n: 'Surnay', fam: 'puflama', base: 72, color: '#8d5524',
     fact: 'Surnayning ovozi baland va jarangdor. Uni ochiq havoda — bayram va sayillarda, karnay va nogʻora bilan birga chalishadi.' },
-  { id: 'karnay', n: 'Karnay', fam: 'puflama', base: 46, color: '#d4a017', keys: [46, 53, 58], keyNames: ['Past', 'Oʻrta', 'Baland'],
+  { id: 'karnay', n: 'Karnay', fam: 'puflama', base: 53, color: '#d4a017', keys: [53, 57, 65], keyNames: ['Past', 'Oʻrta', 'Baland'],
     fact: 'Karnay — juda uzun mis cholgʻu, uzunligi ikki metrdan ham oshadi! Uning ovozi uzoqdan eshitiladi va toʻy-bayramlarni xabar qiladi.' },
   { id: 'doira', n: 'Doira', fam: 'zarbli', color: '#c0392b', hits: [['bum', 'Bum', 'oʻrtasiga uring'], ['tak', 'Tak', 'chetiga uring'], ['shiq', 'Shiq', 'halqachalarni silkiting']],
     fact: 'Doira — zarbli cholgʻu. Uning ichki tomoniga metall halqachalar osilgan, ular shiqillab jaranglaydi. Oʻrtasiga ursangiz — «bum», chetiga ursangiz — «tak».' },

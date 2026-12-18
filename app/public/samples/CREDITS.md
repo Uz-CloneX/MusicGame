@@ -6,6 +6,8 @@ Quyidagi yozuvlar [Freesound.org](https://freesound.org) dan olingan.
   (shunga qaramay, hurmat va ilmiy aniqlik uchun yozib qoʻyilgan).
 - **CC BY 4.0** — erkin foydalanish mumkin, lekin **muallifni koʻrsatish shart** (shu fayl va
   dissertatsiyadagi manbalar roʻyxati shu talabni bajaradi).
+- **CC BY-SA 3.0** (karnay notalari, Wikimedia Commons) — muallifni koʻrsatish shart va shu yozuvdan
+  yasalgan fayllar ham CC BY-SA 3.0 da tarqatiladi (ilova kodiga taalluqli emas).
 
 Ishlov: boshidagi jimlik kesildi, kerakli notani boshqa notalardan ajratib olindi, balandligi
 tenglashtirildi, nota balandligi aniq sozlandi (±50 sent ichida), oxiri sekin pasaytirildi,
@@ -31,6 +33,7 @@ mono 64 kbit/s MP3.
 | `tanbur/G3.wav`, `tanbur/A3.wav`, `tanbur/D4.wav` | [tanbur.wav](https://freesound.org/people/xserra/sounds/115400/) (60,8 / 19,2 / 9,7 s) | xserra | **CC BY 4.0** |
 | `nay/C5.wav`, `nay/E5.wav` | [Ankara-110-Amin - Ney.wav](https://freesound.org/people/aliaref/sounds/580759/) (7,9 / 3,5 s) | aliaref | CC0 1.0 |
 | `nay/Cs6.wav` | [Ney Melody_09.wav](https://freesound.org/people/avnonsen/sounds/440817/) (1,5 s) | avnonsen | CC0 1.0 |
+| `karnay/A3.wav`, `karnay/F4.wav` | [Karnaychi (karnay musicians) at the Didor International Film Festival, Dushanbe, Tajikistan](https://commons.wikimedia.org/wiki/File:Karnaychi_(karnay_musicians)_at_the_Didor_International_Film_Festival,_Dushanbe,_Tajikistan_-_20101012.ogv) — videoning ovozi (44,0 / 180,3 s); **haqiqiy karnay** (oʻzbek va tojiklarning umumiy cholgʻusi) | JezW. (Wikimedia Commons) | **CC BY-SA 3.0** — bu ikki fayl ham shu litsenziyada |
 | `surnay/G4.wav`, `surnay/E5.wav` | [zurna_0001_[turkish]_4_shots_mono.flac](https://freesound.org/people/cdrk/sounds/18661/) (2,1 / 4,9 s) | cdrk | **CC BY 4.0** |
 
 ## Haqiqiy ijrodan parchalar («🎧 Haqiqiy ijroni tinglang»)
@@ -42,7 +45,10 @@ mono 64 kbit/s MP3.
 
 ## Muhim eslatma (dissertatsiya uchun)
 
-Haqiqiy **oʻzbek** cholgʻusi yozuvlari — faqat karnay va dutor parchalari. Qolganlari
+Haqiqiy cholgʻuning oʻz yozuvlari — karnay (notalar va parcha) hamda dutor parchasi.
+Karnay notalarida tugmalar yozuvdagi tabiiy ohanglarga moslangan: «Oʻrta» — A3, «Baland» — F4
+(karnayning 3- va 5-garmonikalari), «Past» — F3 (A3 yozuvidan 4 yarim ton pastga).
+Karnay notalari bir nechta karnay birga chalingan yozuvdan olingan. Qolganlari
 oʻzbek cholgʻularining **oʻzi emas, eng yaqin qarindoshlari** (bir oiladagi cholgʻular):
 
 - **Doira (bum, tak)** — turkiy *bendir* (chambar nogʻora). Zarb usuli bir xil: oʻrtasiga «dum», chetiga «tek».
@@ -54,7 +60,7 @@ oʻzbek cholgʻularining **oʻzi emas, eng yaqin qarindoshlari** (bir oiladagi c
 - **Surnay** — turk *zurnasi* (surnayning oʻzi, turkiy nomi).
 
 Yozuv topilmagan cholgʻular (tugmalari hozircha sintez ovozida): rubob, gʻijjak, qoʻshnay,
-dutor va karnay notalari, surnayning eng yuqori 2 notasi (B5, C6).
+dutor notalari, surnayning eng yuqori 2 notasi (B5, C6).
 
 Haqiqiy oʻzbek cholgʻusi yozib olinsa, shu papkadagi fayllarni almashtirib,
 `npm run samples` ni ishga tushiring va bu jadvalni yangilang.

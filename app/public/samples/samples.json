@@ -26,11 +26,16 @@
   "v": "f919671c"
  },
  "karnay": {
+  "notes": {
+   "A3": "A3.wav",
+   "F4": "F4.wav"
+  },
   "demo": {
    "f": "demo.mp3",
    "cap": "Haqiqiy karnay. Yozuv: Toshkent, 2019-yil sentabr (artemditkovsky, Freesound, CC0)."
   },
-  "v": "25c22fef"
+  "credit": "haqiqiy karnaylar — «Karnaychi», Dushanbe, 2010; JezW., Wikimedia Commons, CC BY-SA 3.0. Bu ikki nota fayli ham CC BY-SA 3.0 litsenziyasida.",
+  "v": "15d62b98"
  },
  "nay": {
   "notes": {
