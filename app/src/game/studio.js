@@ -236,7 +236,7 @@ function djBtn() {
 }
 function djPad(k) {
   const t = ac().currentTime + 0.01;
-  if (k === 'karnay') { const [lo, mid] = INST.karnay.keys; playNote('karnay', lo, 0.8, t); playNote('karnay', mid, 1.1, t + 0.55); }
+  if (k === 'karnay') { const [lo, mid] = INST.karnay.keys; playNote('karnay', lo, 0.9, t); playNote('karnay', mid, 1.6, t + 0.75); }
   else if (k === 'qongiroq') { bell(84, t); bell(88, t + 0.16); bell(91, t + 0.32); }
   else if (k === 'shuu') { osc(t, 'sawtooth', 180, 0.9, 0.3, 0.07, 1800); noise(t, 1.3, 'highpass', 2500, 0.7, 0.9, 0.35, 0.3); }
   else if (k === 'bum') { kick(t); playHit('doira', 'bum', t); noise(t, 1.2, 'highpass', 5000, 0.7, 0.002, 1, 0.35); }

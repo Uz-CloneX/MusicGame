@@ -73,6 +73,18 @@ export function scan(dir = DIR) {
         const miss = instKeys(id).filter(m => !have.some(h => Math.abs(h - m) <= 6));
         if (miss.length) warn.push(`${id}: ${miss.map(midiName).join(', ')} notalariga yaqin yozuv yoʻq (±6 yarim ton) — ular sintez bilan chalinadi`);
         entry.notes = notes;
+        // loops.txt: «A3 1.2» — nota fayli shu soniyadan oxirigacha choksiz takrorlanadi (uzun chalish uchun)
+        const lf = join(dir, id, 'loops.txt');
+        if (existsSync(lf)) {
+          const loops = {};
+          for (const ln of readFileSync(lf, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#'))) {
+            const [n, v] = ln.split(/\s+/), sec = Number(v);
+            if (!notes[n]) { warn.push(`${id}/loops.txt: «${n}» notasi fayli yoʻq — eʼtiborsiz`); continue; }
+            if (!(sec > 0 && sec < 30)) { warn.push(`${id}/loops.txt: «${ln}» — soniya notoʻgʻri`); continue; }
+            loops[n] = sec;
+          }
+          if (Object.keys(loops).length) { entry.loops = loops; hash.update(JSON.stringify(loops)); }
+        }
       }
     } else {
       const miss = hitNames.filter(h => !hits[h]);

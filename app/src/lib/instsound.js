@@ -88,7 +88,7 @@ export function loadInstrument(id) {
   loading[id] = (async () => {
     const b = { notes: [], hits: {} };
     await Promise.all([
-      ...Object.entries(m.notes || {}).map(async ([name, f]) => { try { b.notes.push([noteMidi(name), await get(f)]); } catch { /* bu fayl oʻqilmadi */ } }),
+      ...Object.entries(m.notes || {}).map(async ([name, f]) => { try { b.notes.push([noteMidi(name), await get(f), Number(m.loops?.[name]) || null]); } catch { /* bu fayl oʻqilmadi */ } }),
       ...Object.entries(m.hits || {}).map(async ([name, f]) => { try { b.hits[name] = await get(f); } catch { /* */ } })
     ]);
     b.notes.sort((x, y) => x[0] - y[0]);
@@ -128,11 +128,18 @@ export function stopDemo() {
   if (d) { try { d.s.stop(); } catch { /* */ } }
 }
 
-function playBuf(buf, t, rate = 1, p = 0.9, dur = null) {
+function playBuf(buf, t, rate = 1, p = 0.9, dur = null, loopStart = null) {
   const c = ac(), s = c.createBufferSource(), g = c.createGain();
   s.buffer = buf; s.playbackRate.value = rate; g.gain.value = p;
+  // uzun nota: yozuvning barqaror qismi choksiz takrorlanadi (fayl shunga moslab tayyorlangan)
+  if (dur != null && loopStart != null && loopStart < buf.duration - 0.1) { s.loop = true; s.loopStart = loopStart; s.loopEnd = buf.duration; }
   s.connect(g).connect(out()); s.start(t);
   if (dur != null) { g.gain.setValueAtTime(p, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25); s.stop(t + dur + 0.3); }
+  // toʻxtatish (masalan, karnayda yangi nota bosilganda oldingisi tez soʻnadi)
+  return () => {
+    const n = c.currentTime; if (n < t) { try { s.stop(); } catch { /* */ } return; }
+    try { g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0002), n); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.12); s.stop(n + 0.15); } catch { /* allaqachon toʻxtagan */ }
+  };
 }
 /** Eng yaqin yozib olingan nota (tezlik oʻzgarishi ±6 yarim tondan oshmasin) */
 export function nearest(notes, m) {
@@ -145,7 +152,7 @@ const SUSTAIN = new Set(['gijjak', 'nay', 'qoshnay', 'surnay', 'karnay']);
 /** Nota chalish: id — cholgʻu, m — MIDI, dur — soniya (puflama va kamonli cholgʻularda) */
 export function playNote(id, m, dur = 0.5, t = ac().currentTime + 0.01) {
   const b = BANK[id], n = b && nearest(b.notes, m);
-  if (n) return playBuf(n[1], t, 2 ** ((m - n[0]) / 12), 0.9, SUSTAIN.has(id) ? dur : null);
+  if (n) return playBuf(n[1], t, 2 ** ((m - n[0]) / 12), 0.9, SUSTAIN.has(id) ? dur : null, n[2]);
   SYNTH[id]?.note?.(m, t, dur);
 }
 /** Zarb (doira: bum / tak / shiq, nogʻora: dum / tak) */

@@ -10,7 +10,7 @@ const Q = { round: 0, score: 0, target: null, opts: [], ans: null };
 const ROUNDS = 5;
 
 const later = (f, ms) => { U.timers.push(setTimeout(f, ms)); };
-export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g = null; stopDemo(); demoBtn(); }
+export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g = null; stopDemo(); demoBtn(); if (U.kStop) { U.kStop(); U.kStop = null; } }
 const say = text => { if (X.voice.auto) X.voice.speak(text, 'aziza'); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -84,9 +84,19 @@ function srcLabel(id) {
 function flash(sel, cls = 'on', ms = 220) {
   document.querySelectorAll(sel).forEach(el => { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); });
 }
-function sound(v) {
+// karnay — uzun «puflash»: erkin chalishda 2,2 s, oʻyinda 1,1 s (notalar orasi ham uzunroq)
+const KARNAY_FREE = 2.2, KARNAY_GAME = 1.1;
+const stepMs = () => (U.id === 'karnay' ? 1350 : 650);
+function sound(v, game = false) {
   const id = U.id;
-  if (typeof v === 'number') { playNote(id, v, id === 'karnay' ? 0.9 : 0.5); flash(`.ukey[data-key="${v}"]`); }
+  if (typeof v === 'number') {
+    if (id === 'karnay') { // bitta karnaychi: yangi nota oldingisini almashtiradi (ustma-ust gʻovur boʻlmasin)
+      if (U.kStop) { U.kStop(); U.kStop = null; }
+      const st = playNote(id, v, game ? KARNAY_GAME : KARNAY_FREE);
+      if (typeof st === 'function') U.kStop = st;
+    } else playNote(id, v, 0.5);
+    flash(`.ukey[data-key="${v}"]`, 'on', id === 'karnay' && !game ? 600 : 220);
+  }
   else { playHit(id, v); flash(`.ukey[data-hitkey="${v}"]`); flash(`.uart svg`, 'thump', 160); }
 }
 
@@ -98,8 +108,8 @@ function gRound() {
   g.seq = Array.from({ length: g.lvl + 1 }, () => pool[Math.floor(Math.random() * pool.length)]);
   g.i = 0; g.busy = true;
   gStatus(`<p><b>${g.lvl}-bosqich.</b> Diqqat bilan tinglang…</p>${dots(g)}`);
-  g.seq.forEach((v, k) => later(() => sound(v), 300 + k * 650));
-  later(() => { if (U.g !== g) return; g.busy = false; gStatus(`<p><b>${g.lvl}-bosqich.</b> Endi siz takrorlang!</p>${dots(g)}<button class="btn ghost sm" data-act="uReplay">Yana tinglash</button>`); }, 300 + g.seq.length * 650);
+  g.seq.forEach((v, k) => later(() => sound(v, true), 300 + k * stepMs()));
+  later(() => { if (U.g !== g) return; g.busy = false; gStatus(`<p><b>${g.lvl}-bosqich.</b> Endi siz takrorlang!</p>${dots(g)}<button class="btn ghost sm" data-act="uReplay">Yana tinglash</button>`); }, 300 + g.seq.length * stepMs());
 }
 const dots = g => `<div class="udots">${g.seq.map((_, k) => `<i class="${k < g.i ? 'ok' : ''}"></i>`).join('')}</div>`;
 function gInput(v) {
@@ -127,8 +137,8 @@ function gReplay() {
   const g = U.g; if (!g) return;
   g.i = 0; g.busy = true;
   gStatus(`<p>Tinglang…</p>${dots(g)}`);
-  g.seq.forEach((v, k) => later(() => sound(v), 200 + k * 650));
-  later(() => { if (U.g !== g) return; g.busy = false; gStatus(`<p>Endi siz takrorlang!</p>${dots(g)}<button class="btn ghost sm" data-act="uReplay">Yana tinglash</button>`); }, 200 + g.seq.length * 650);
+  g.seq.forEach((v, k) => later(() => sound(v, true), 200 + k * stepMs()));
+  later(() => { if (U.g !== g) return; g.busy = false; gStatus(`<p>Endi siz takrorlang!</p>${dots(g)}<button class="btn ghost sm" data-act="uReplay">Yana tinglash</button>`); }, 200 + g.seq.length * stepMs());
 }
 function gStart(mel) {
   uskStop(); ac();
@@ -145,8 +155,9 @@ export function signature(id, t0 = ac().currentTime + 0.05) {
     pat.forEach((k, i) => playHit(id, k, t0 + i * 0.3));
     return;
   }
-  const ks = instKeys(id), seq = x.keys ? [0, 1, 2, 1] : [0, 2, 4, 7, 4];
-  seq.forEach((k, i) => playNote(id, ks[Math.min(k, ks.length - 1)], 0.42, t0 + i * 0.45));
+  const ks = instKeys(id), seq = x.keys ? [1, 2, 1] : [0, 2, 4, 7, 4];
+  const [d, step] = x.keys ? [0.75, 0.85] : [0.42, 0.45]; // karnay: kamroq, lekin uzunroq puflashlar
+  seq.forEach((k, i) => playNote(id, ks[Math.min(k, ks.length - 1)], d, t0 + i * step));
 }
 function qNew() {
   const all = INSTRUMENTS.map(x => x.id), target = all[Math.floor(Math.random() * all.length)];
@@ -214,7 +225,7 @@ function onDown(e) {
   }
   if (v == null) return;
   e.preventDefault();
-  sound(v);
+  sound(v, !!U.g);
   gInput(v);
 }
 function onKey(e) {
@@ -223,7 +234,7 @@ function onKey(e) {
   const x = INST[U.id]; if (!x) return;
   const v = isMelodic(U.id) ? instKeys(U.id)[k - 1] : x.hits[k - 1]?.[0];
   if (v == null) return;
-  sound(v); gInput(v);
+  sound(v, !!U.g); gInput(v);
 }
 export function initUsk(ctx) {
   X = ctx;

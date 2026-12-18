@@ -105,6 +105,22 @@ test('samples.mjs: fayllarni tekshirib roʻyxat tuzadi', () => {
   assert.ok(INST.dutor && !warn.some(w => w.startsWith('dutor:') && w.includes('C3,')));
 });
 
+test('samples.mjs: loops.txt — uzun nota uchun takrorlanish nuqtalari', () => {
+  const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVE'), Buffer.alloc(32)]);
+  const d = mkdtempSync(join(tmpdir(), 'smpl-'));
+  mkdirSync(join(d, 'karnay'));
+  writeFileSync(join(d, 'karnay', 'A3.wav'), wav);
+  writeFileSync(join(d, 'karnay', 'F4.wav'), wav);
+  writeFileSync(join(d, 'karnay', 'loops.txt'), '\uFEFF# izoh\nA3 1.2\r\nF4 abc\nC5 0.5\n\n');
+  const { man, warn } = scan(d);
+  assert.deepEqual(man.karnay.loops, { A3: 1.2 });
+  assert.ok(warn.some(w => w.includes('F4 abc')));
+  assert.ok(warn.some(w => w.includes('«C5»')));
+  const before = man.karnay.v;
+  writeFileSync(join(d, 'karnay', 'loops.txt'), 'A3 1.3\n');
+  assert.notEqual(scan(d).man.karnay.v, before); // nuqta oʻzgarsa — kesh yangilanadi
+});
+
 test('samples.mjs: haqiqiy ijrodan parcha (demo.mp3 + demo.txt)', () => {
   const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(64, 1)]);
   const d = mkdtempSync(join(tmpdir(), 'smpd-'));
