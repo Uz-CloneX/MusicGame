@@ -7,7 +7,9 @@ import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.j
 import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
 import { initTasks2, prepTask, autoSound, answerOf, vInstQ, vEcho, vNoteQ, T2ACT } from './tasks2.js';
 import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, setHeroImages, heroFrames, mosaic, LOGO, IKAT } from '../lib/art.js';
-import { ac, stopAll, play, playPattern, bell, osc, pluck, flute, brass, bum, tak, clap, stomp, PLAY } from '../lib/audio.js';
+import { ac, stopAll, play, playPattern, bell, osc, pluck, clap, stomp, PLAY } from '../lib/audio.js';
+import { playNote, playHit, loadSampleList, loadInstrument } from '../lib/instsound.js';
+import { INST, instArt } from '../lib/instruments.js';
 import { voice } from '../lib/voice.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
 import { vUsk, vInst, vQuiz as vUskQuiz, uskStop, UACT, initUsk } from './uskunalar.js';
@@ -205,16 +207,26 @@ function coachCard() {
 
 /* ---------- bekat ---------- */
 let R = null;
-// Xotira va ketma-ketlik oʻyinlari uchun qisqa cholgʻu tovushlari
-const SHORT = {
-  dutor: t => [62, 66, 69].forEach((m, i) => pluck(m, t + i * 0.04, 0.5, 0.45)),
-  rubob: t => { for (let i = 0; i < 5; i++) pluck(69, t + i * 0.08, 0.9, 0.35); },
-  doira: t => { bum(t); tak(t + 0.25); tak(t + 0.4); },
-  nay: t => flute(74, t, 0.8),
-  karnay: t => brass(46, t, 1),
-  qongiroq: t => bell(84, t)
+// Haqiqiy ovoz yozuvlarini oldindan yuklash (yuklanmagan boʻlsa playNote / playHit sintezga oʻtadi)
+const warm = ids => loadSampleList(import.meta.env.BASE_URL).then(() => Promise.all(ids.map(loadInstrument))).catch(() => {});
+// Cholgʻu jumlasi: t — boshlanish, L — uzunroq variant (ustaxona sahnasi). Xotira va ketma-ketlik oʻyinlarida qisqasi (≤1,1 s).
+const strum = (id, ms, t, gap = 0.035) => ms.forEach((m, i) => playNote(id, m, 0.5, t + i * gap));
+const PH = {
+  dutor: (t, L) => { strum('dutor', [50, 57, 62], t); if (L) { strum('dutor', [50, 57], t + 0.3); strum('dutor', [50, 57, 62], t + 0.45); } },
+  rubob: (t, L) => { for (let i = 0; i < (L ? 8 : 5); i++) pluck(69, t + i * 0.08, 0.9, 0.35); },
+  tanbur: t => [[55, 0], [57, 0.3], [62, 0.6]].forEach(([m, d]) => playNote('tanbur', m, 0.5, t + d)),
+  gijjak: (t, L) => { playNote('gijjak', 62, L ? 0.7 : 0.9, t); if (L) playNote('gijjak', 65, 0.9, t + 0.75); },
+  chang: t => strum('chang', [60, 64, 67, 72], t, 0.13),
+  nay: (t, L) => { if (L) { playNote('nay', 74, 0.6, t); playNote('nay', 79, 1, t + 0.65); } else playNote('nay', 74, 0.8, t); },
+  surnay: t => [[67, 0, 0.32], [69, 0.38, 0.32], [71, 0.76, 0.8]].forEach(([m, d, l]) => playNote('surnay', m, l, t + d)),
+  karnay: (t, L) => { const [lo, mid] = INST.karnay.keys; if (L) { playNote('karnay', lo, 0.9, t); playNote('karnay', mid, 1.6, t + 0.75); } else playNote('karnay', lo, 1, t); },
+  doira: (t, L) => { playHit('doira', 'bum', t); playHit('doira', 'tak', t + 0.25); playHit('doira', 'tak', t + 0.4); if (L) playHit('doira', 'shiq', t + 0.6); },
+  nogora: t => { playHit('nogora', 'dum', t); playHit('nogora', 'tak', t + 0.2); playHit('nogora', 'tak', t + 0.35); playHit('nogora', 'dum', t + 0.5); },
+  qongiroq: t => bell(84, t),
+  tarvuz: t => PLAY.raqs(t)
 };
-const short = (k, t = ac().currentTime + 0.02) => (SHORT[k] || (() => {}))(t);
+const SHORT_IDS = ['dutor', 'doira', 'nay', 'karnay']; // stansiya oʻyinlaridagi yozib olingan cholgʻular
+const short = (k, t = ac().currentTime + 0.02) => { if (k !== 'tarvuz') PH[k]?.(t, false); };
 const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const markTime = () => { if (R && R.ms[R.step] == null) R.ms[R.step] = Date.now() - R.t0; };
 function startStation(id) {
@@ -223,6 +235,7 @@ function startStation(id) {
   if (!st) { location.hash = 'xarita'; return; }
   if (isLocked(i, L)) { location.hash = mapHash(mapOf(st)); setTimeout(() => toast('Bu bekat hali yopiq. Avval oldingi bekatlarni oʻting.'), 50); return; }
   R = { st, step: -1, sc: [], ms: [], sel: new Set(), seq: [], ans: null, revealed: false };
+  if ((st.tasks || []).some(t => t.type === 'match' || t.type === 'seq')) warm(SHORT_IDS);
   vStation();
 }
 function scene(st, mini, lines, sp) {
@@ -381,7 +394,15 @@ function vFinal(m = 'asosiy') {
 /* ---------- ustaxona ---------- */
 const WR = [{ m: 71, c: '#e94f8a', n: 'Si' }, { m: 69, c: '#f2b21c', n: 'Lya' }, { m: 66, c: '#3a9d4a', n: 'Fa#' }, { m: 64, c: '#0f8b8d', n: 'Mi' }, { m: 62, c: '#2f5fb3', n: 'Re' }, { d: 'tak', c: '#8a4b20', n: 'Tak' }, { d: 'bum', c: '#d7263d', n: 'Bum' }];
 const W = { grid: WR.map(() => Array(12).fill(0)), on: false, step: 0, timer: null, bpm: 110, inst: 'dutor' };
-function wNote(i, t) { const r = WR[i]; if (r.d) (r.d === 'bum' ? bum : tak)(t); else if (W.inst === 'nay') flute(r.m, t, 0.28, 0.22); else pluck(r.m, t, W.inst === 'rubob' ? 0.9 : 0.5, 0.5); }
+// Kuy yasash cholgʻulari; sh — oktava siljishi (yozib olingan notalar diapazoniga tushishi uchun)
+const WINST = [['dutor', 'Dutor', -12], ['rubob', 'Rubob', 0], ['tanbur', 'Tanbur', -12], ['gijjak', 'Gʻijjak', 0], ['chang', 'Chang', 0], ['nay', 'Nay', 12], ['surnay', 'Surnay', 0]];
+const WSH = Object.fromEntries(WINST.map(([k, , s]) => [k, s]));
+function wNote(i, t) {
+  const r = WR[i];
+  if (r.d) return playHit('doira', r.d, t);
+  if (W.inst === 'rubob') return pluck(r.m, t, 0.9, 0.5); // rubob yozuvi hali yoʻq — sintez
+  playNote(W.inst, r.m + (WSH[W.inst] || 0), Math.min(0.9, 60 / W.bpm / 2 * 0.95), t);
+}
 function wTick() {
   const t = ac().currentTime + 0.02;
   W.grid.forEach((r, i) => { if (r[W.step]) wNote(i, t); });
@@ -391,20 +412,22 @@ function wTick() {
 }
 function wStop() { W.on = false; clearInterval(W.timer); W.timer = null; }
 function wStart() { wStop(); ac(); W.on = true; W.timer = setInterval(wTick, 60000 / W.bpm / 2); }
-const PADS = [['dutor', 'Dutor', '#c97b3a'], ['rubob', 'Rubob', '#a0522d'], ['doira', 'Doira', '#d7263d'], ['nay', 'Nay', '#3a9d4a'], ['karnay', 'Karnay', '#e0a419'], ['qongiroq', 'Qoʻngʻiroqcha', '#2f5fb3'], ['tarvuz', 'Raqs kuyi', '#0f8b8d']];
-function pad(k) {
-  const t = ac().currentTime + 0.02; stopAll();
-  ({ dutor: () => [62, 66, 69].forEach((m, i) => pluck(m, t + i * 0.04, 0.5, 0.45)), rubob: () => { for (let i = 0; i < 5; i++) pluck(69, t + i * 0.08, 0.9, 0.35); }, doira: () => { bum(t); tak(t + 0.25); tak(t + 0.4); }, nay: () => flute(74, t, 0.8), karnay: () => brass(46, t, 1), qongiroq: () => bell(84, t), tarvuz: () => PLAY.raqs(t) }[k] || (() => {}))();
-}
+const PADS = [['dutor', 'Dutor', '#c97b3a'], ['rubob', 'Rubob', '#a0522d'], ['tanbur', 'Tanbur', '#8a4b20'], ['gijjak', 'Gʻijjak', '#6d4c41'], ['chang', 'Chang', '#a8561a'],
+  ['nay', 'Nay', '#3a9d4a'], ['surnay', 'Surnay', '#7a4a1f'], ['karnay', 'Karnay', '#e0a419'], ['doira', 'Doira', '#d7263d'], ['nogora', 'Nogʻora', '#6f5148'],
+  ['qongiroq', 'Qoʻngʻiroqcha', '#2f5fb3'], ['tarvuz', 'Raqs kuyi', '#0f8b8d']];
+const PAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'q', 'w'];
+const WORK_IDS = [...new Set([...WINST.map(x => x[0]), ...PADS.map(x => x[0])])].filter(k => INST[k]);
+function pad(k) { stopAll(); PH[k]?.(ac().currentTime + 0.02, true); }
 function vWork() {
   app.innerHTML = `<div class="wrap ws"><div><h1>Musiqa ustaxonasi</h1><p class="mut">Erkin ijod burchagi: kataklarni bosib oʻz kuyingizni yarating yoki milliy cholgʻularni chalib koʻring.</p></div>
-  <section class="card"><div class="row" style="justify-content:space-between"><h2>Kuy yasash</h2><div class="row"><select id="winst" aria-label="Cholgʻu"><option value="dutor">Dutor</option><option value="rubob">Rubob</option><option value="nay">Nay</option></select>
+  <section class="card"><div class="row" style="justify-content:space-between"><h2>Kuy yasash</h2><div class="row"><select id="winst" aria-label="Cholgʻu">${WINST.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
   <label class="ck">Surʼat <input type="range" style="width:140px" id="wbpm" min="70" max="160" value="${W.bpm}"></label></div></div>
   <div class="row" style="margin:12px 0"><button class="btn tq" data-act="wPlay">${W.on ? 'Toʻxtatish' : 'Chalish'}</button><button class="btn ghost sm" data-act="wPre" data-p="usul">Doira usuli</button><button class="btn ghost sm" data-act="wPre" data-p="kuy">Namuna kuy</button><button class="btn ghost sm" data-act="wPre" data-p="clr">Tozalash</button></div>
   <div class="sg">${W.grid.map((r, i) => r.map((v, j) => `<button class="${v ? 'on' : ''}" style="--rc:${WR[i].c}" data-act="cell" data-r="${i}" data-c="${j}" aria-label="${WR[i].n} ${j + 1}" aria-pressed="${!!v}"></button>`).join('')).join('')}</div>
   <p class="mut small">Yuqoridagi 5 qator — kuy pardalari (Re, Mi, Fa#, Lya, Si), pastki 2 qator — doiraning «tak» va «bum» zarbalari.</p></section>
-  <section><h2>Cholgʻular sahnasi</h2><p class="mut">Bosing yoki klaviaturadagi 1–7 raqamlarini bosing.</p><div class="pads">${PADS.map(([k, n, c], i) => `<button class="pad" style="--c:${c}" data-act="pad" data-k="${k}">${icon(k, '')}<span>${n}</span><kbd>${i + 1}</kbd></button>`).join('')}</div></section></div>`;
+  <section><h2>Cholgʻular sahnasi</h2><p class="mut">Bosing yoki klaviaturadagi 1–9, 0, Q, W tugmalarini bosing.</p><div class="pads">${PADS.map(([k, n, c], i) => `<button class="pad" style="--c:${c}" data-act="pad" data-k="${k}"><span class="part">${INST[k] ? instArt(k) : icon(k, '')}</span><span>${n}</span><kbd>${PAD_KEYS[i].toUpperCase()}</kbd></button>`).join('')}</div></section></div>`;
   $('#winst').value = W.inst;
+  warm(WORK_IDS);
 }
 
 /* ---------- kim oʻynayapti ---------- */
@@ -698,9 +721,12 @@ document.addEventListener('submit', e => {
 document.addEventListener('input', e => { if (e.target.id === 'wbpm') { W.bpm = +e.target.value; if (W.on) wStart(); } if (e.target.classList.contains('codein')) e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
 document.addEventListener('change', e => { if (e.target.id === 'winst') W.inst = e.target.value; });
 document.addEventListener('keydown', e => {
-  if (location.hash === '#ustaxona' && /^[1-7]$/.test(e.key) && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) {
-    const p = PADS[+e.key - 1]; pad(p[0]);
-    document.querySelectorAll('.pad')[+e.key - 1]?.classList.add('hit');
+  if (location.hash !== '#ustaxona' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  // e.code — klaviatura tili (lotin / kirill) qanday boʻlmasin bir xil ishlaydi
+  const i = PAD_KEYS.findIndex(k => e.code === (/\d/.test(k) ? 'Digit' : 'Key') + k.toUpperCase());
+  if (i >= 0) {
+    pad(PADS[i][0]);
+    document.querySelectorAll('.pad')[i]?.classList.add('hit');
     setTimeout(() => document.querySelectorAll('.pad.hit').forEach(x => x.classList.remove('hit')), 150);
   }
 });
