@@ -47,6 +47,7 @@ mono 64 kbit/s MP3.
 |---|---|---|---|
 | `karnay/demo.mp3` | [Karnay](https://freesound.org/people/artemditkovsky/sounds/494998/) — Toshkent, 2019 (2–17 s) | artemditkovsky | CC0 1.0 |
 | `dutor/demo.mp3` | [Uzbekistan Traditional Popular Music with Dutor #001](https://freesound.org/people/bassimat/sounds/850283/) (29–44 s) | bassimat | CC0 1.0 |
+| `gijjak/demo.mp3` | [UighurTraditional Music 3](https://freesound.org/people/RTB45/sounds/232408/) (0–16 s; Turfon, uygʻur gʻijagi — tizzaga tirab, kamonga nisbatan aylantirib chalinadigan cholgʻu — va doumbek, ovoz) | RTB45 | CC BY 4.0 |
 
 ### Qoʻngʻiroqcha (oʻzbek cholgʻusi emas — umumiy signal ovozi)
 

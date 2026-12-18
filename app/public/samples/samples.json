@@ -44,8 +44,12 @@
    "F4": 0.35,
    "C5": 0.27
   },
+  "demo": {
+   "f": "demo.mp3",
+   "cap": "Uygʻur xalq qoʻshigʻi: chol kuylab, gʻijjakka oʻxshash kamonli cholgʻuda (uygʻurcha «gʻijak») chaladi, oʻgʻli — doumbekda. Turfon (RTB45, Freesound, CC BY 4.0)."
+  },
   "credit": "fors kamanchasi (mrsjones), Freesound, CC0 — gʻijjakning yaqin qarindoshi (oyoqchali kamonli cholgʻu).",
-  "v": "a24b4516"
+  "v": "4f1b2b7b"
  },
  "karnay": {
   "notes": {
