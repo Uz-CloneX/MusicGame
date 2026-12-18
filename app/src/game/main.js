@@ -208,7 +208,8 @@ function coachCard() {
 /* ---------- bekat ---------- */
 let R = null;
 // Haqiqiy ovoz yozuvlarini oldindan yuklash (yuklanmagan boʻlsa playNote / playHit sintezga oʻtadi)
-const warm = ids => loadSampleList(import.meta.env.BASE_URL).then(() => Promise.all(ids.map(loadInstrument))).catch(() => {});
+// navbat bilan: roʻyxatdagi birinchi cholgʻular tezroq tayyor boʻladi (hammasi bir vaqtda yuklansa, sekin tarmoqda hammasi kechikadi)
+const warm = ids => loadSampleList(import.meta.env.BASE_URL).then(() => ids.reduce((p, id) => p.then(() => loadInstrument(id)).catch(() => {}), Promise.resolve())).catch(() => {});
 // Cholgʻu jumlasi: t — boshlanish, L — uzunroq variant (ustaxona sahnasi). Xotira va ketma-ketlik oʻyinlarida qisqasi (≤1,1 s).
 const strum = (id, ms, t, gap = 0.035) => ms.forEach((m, i) => playNote(id, m, 0.5, t + i * gap));
 const PH = {
@@ -419,7 +420,7 @@ const PADS = [['dutor', 'Dutor', '#c97b3a'], ['rubob', 'Rubob', '#a0522d'], ['ta
   ['qongiroq', 'Qoʻngʻiroqcha', '#2f5fb3'], ['tarvuz', 'Raqs kuyi', '#0f8b8d']];
 const PAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'q', 'w'];
 const WORK_IDS = [...new Set([...WINST.map(x => x[0]), ...PADS.map(x => x[0])])].filter(k => INST[k] || k === BELL_ID);
-function pad(k) { stopAll(); PH[k]?.(ac().currentTime + 0.02, true); }
+function pad(k) { stopAll(); PH[k]?.(ac().currentTime + 0.02, true); if (INST[k]) loadInstrument(k); } // hali yuklanmagan boʻlsa — navbatsiz
 function vWork() {
   app.innerHTML = `<div class="wrap ws"><div><h1>Musiqa ustaxonasi</h1><p class="mut">Erkin ijod burchagi: kataklarni bosib oʻz kuyingizni yarating yoki milliy cholgʻularni chalib koʻring.</p></div>
   <section class="card"><div class="row" style="justify-content:space-between"><h2>Kuy yasash</h2><div class="row"><select id="winst" aria-label="Cholgʻu">${WINST.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
@@ -429,7 +430,7 @@ function vWork() {
   <p class="mut small">Yuqoridagi 5 qator — kuy pardalari (Re, Mi, Fa#, Lya, Si), pastki 2 qator — doiraning «tak» va «bum» zarbalari.</p></section>
   <section><h2>Cholgʻular sahnasi</h2><p class="mut">Bosing yoki klaviaturadagi 1–9, 0, Q, W tugmalarini bosing.</p><div class="pads">${PADS.map(([k, n, c], i) => `<button class="pad" style="--c:${c}" data-act="pad" data-k="${k}"><span class="part">${INST[k] ? instArt(k) : icon(k, '')}</span><span>${n}</span><kbd>${PAD_KEYS[i].toUpperCase()}</kbd></button>`).join('')}</div></section></div>`;
   $('#winst').value = W.inst;
-  warm(WORK_IDS);
+  warm([...new Set([W.inst, 'doira', ...WORK_IDS])]);
 }
 
 /* ---------- kim oʻynayapti ---------- */
@@ -721,7 +722,7 @@ document.addEventListener('submit', e => {
   if (code.length === 6 && !W2.busy) lookupCode(code);
 });
 document.addEventListener('input', e => { if (e.target.id === 'wbpm') { W.bpm = +e.target.value; if (W.on) wStart(); } if (e.target.classList.contains('codein')) e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
-document.addEventListener('change', e => { if (e.target.id === 'winst') W.inst = e.target.value; });
+document.addEventListener('change', e => { if (e.target.id === 'winst') { W.inst = e.target.value; warm([W.inst]); } });
 document.addEventListener('keydown', e => {
   if (location.hash !== '#ustaxona' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   // e.code — klaviatura tili (lotin / kirill) qanday boʻlmasin bir xil ishlaydi
