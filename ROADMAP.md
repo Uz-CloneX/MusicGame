@@ -66,6 +66,8 @@ Yangilangan: 2026-12-21
 
 ### Pilot va dissertatsiya bilan bogʻliq (doimiy)
 
+**Holat (2026-12-21):** pilot rejasi bulutga saqlangan — **04.01.2027 – 28.02.2027** (8 hafta): aniqlovchi diagnostika 04.01, oraliq 01.02, nazorat 26.02; tajriba guruhida haftasiga kamida 2 kun oʻyin. Sanalarni administrator paneli → Tadqiqot → «Pilot rejasi» → «Sanalarni oʻzgartirish» orqali oʻzgartirish mumkin. Hali qilinmagan: tadqiqotchi ismi va telefoni, tajriba va nazorat guruhlari (hozir bitta «Dutor» guruhi, 2 bola, guruh turi belgilanmagan), pedagoglarni roʻyxatdan oʻtkazish, rozilik xatlari.
+
 - Pilot sanalarini kiritish, guruhlarni tajriba va nazorat guruhiga ajratish, rozilik xatlari, aniqlovchi diagnostika (tadqiqotchi va pedagoglar).
 - Dissertatsiyadagi diagnostika mezonlari va baholash shkalasini bayonnomaga kiritish (mezonlar kelgach).
 - Pilot davomida chiqqan xatolarni tuzatish va pedagoglar taklifi boʻyicha yaxshilashlar.
