@@ -1,7 +1,7 @@
 // «Ijodxona»: Bastakor (nota yoʻlida kuy yaratish + «Notani top» oʻyini) va DJ pulti (looplar, effektlar).
 // Ikkalasi ham Uskunalar boʻlimida: #uskunalar-bastakor, #uskunalar-dj.
 import { INST } from '../lib/instruments.js';
-import { playNote, playHit, degreeMidi, degreeName, degreeColor } from '../lib/instsound.js';
+import { playNote, playHit, degreeMidi, degreeName, degreeColor, loadSampleList, loadInstrument } from '../lib/instsound.js';
 import { ac, fx, stopAll, kick, hat, clap, lead, bell, noise, osc } from '../lib/audio.js';
 import { STEPS as ST, BAR as BR, staffY, yToDeg, staffSvg, noteSvg, clef, staffLines, validSong, songEvents } from '../lib/staff.js';
 
@@ -19,7 +19,7 @@ export function studioStop() {
 
 /* ================= Bastakor ================= */
 export const STEPS = ST, BAR = BR;
-export const COMPOSER_INST = ['dutor', 'rubob', 'tanbur', 'gijjak', 'chang', 'nay', 'qoshnay', 'surnay'];
+export const COMPOSER_INST = ['dutor', 'rubob', 'tanbur', 'gijjak', 'chang', 'nay', 'qoshnay', 'surnay', 'fortepiano', 'skripka', 'arfa', 'fleyta', 'saksofon', 'truba'];
 const LS = 'mq-songs';
 // notes[i]: null — pauza, 0..7 — nota (Do..Do²), -1 — oldingi notaning davomi (yarim nota)
 const C = { notes: Array(STEPS).fill(null), cur: 0, len: 1, inst: 'dutor', bpm: 96, drum: true, playing: false, pl: -1 };
@@ -76,8 +76,11 @@ function songsHtml() {
     : '<p class="mut small">Hali saqlangan kuy yoʻq. Kuy yarating va «Saqlash» ni bosing.</p>';
 }
 
+// tanlangan cholgʻuning haqiqiy ovoz yozuvlari (yuklanguncha sintez chalinadi)
+const warmInst = id => loadSampleList(import.meta.env?.BASE_URL || '/').then(() => loadInstrument(id)).catch(() => {});
 export function vComposer() {
   studioStop();
+  warmInst(C.inst);
   const intro = 'Rangli tugmalarni bosib, nota yoʻliga notalar qoʻying. Keyin «Chalish» ni bosing — kuyingizni tanlangan cholgʻu chaladi!';
   X.app.innerHTML = `<div class="wrap usk studio"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar">← Uskunalar</button><h2>Bastakor</h2><span class="mut small">Notalar bilan kuy yarating</span></div>
   <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
@@ -316,7 +319,7 @@ function onInput(e) {
 }
 function onChange(e) {
   const id = e.target.id;
-  if (id === 'cinst') { C.inst = e.target.value; cPlayNote(4); }
+  if (id === 'cinst') { C.inst = e.target.value; warmInst(C.inst).then(() => { if (C.inst === e.target.value) cPlayNote(4); }); }
   else if (id === 'cdrum') C.drum = e.target.checked;
   else if (id === 'cdemo' && e.target.value !== '') { C.notes = DEMOS[+e.target.value][1].slice(); C.cur = 0; cDraw(); cPlay(); }
   else if (id === 'djecho') { D.echo = e.target.checked; djFx(); }

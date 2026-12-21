@@ -58,6 +58,34 @@ Glockenspiel (metall plastinkali qoʻngʻiroqcha) — ilovada oʻz nomi bilan, h
 |---|---|---|---|
 | `qongiroq/G5.wav`, `C6.wav`, `G6.wav`, `C7.wav` | [VSCO 2 CE — Percussion/Glock](https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion/Glock) (`glock_medium_G4…C6.wav`; glockenspiel yozilgandan 2 oktava baland jaranglaydi, fayllar haqiqiy balandligi bilan nomlangan, 12–16 sentga sozlandi) | Sam Gossner, Simon Dalzell (Versilian Studios) | CC0 1.0 |
 
+### Chang'ovuz (milliy)
+
+| Fayl | Asl yozuv | Muallif | Litsenziya |
+|---|---|---|---|
+| `changovuz/ding.wav`, `vau.wav`, `tez.wav` | [jaw_harp13](https://freesound.org/people/3bagbrew/sounds/95593/), [jaw_harp1](https://freesound.org/people/3bagbrew/sounds/95589/), [jaw_harp24](https://freesound.org/people/3bagbrew/sounds/95605/) (0–2,6 s) — temir chang'ovuz (jaw harp) | 3bagbrew | CC0 1.0 |
+
+## Zamonaviy cholgʻular
+
+Hamma fayllar haqiqiy cholgʻuning oʻz yozuvi. Balandligi YIN bilan oʻlchanib, ±2 sentgacha sozlangan;
+choʻziladigan cholgʻularda (skripka, fleyta, klarnet, truba, saksofon, akkordeon) barqaror qism takrorlanadi (`loops.txt`).
+Sintezator — elektron cholgʻu, uning ovozi ilovaning oʻzida sintez qilinadi (yozuv kerak emas).
+
+| Papka | Notalar | Manba | Muallif | Litsenziya |
+|---|---|---|---|---|
+| `fortepiano` | Cs4, F4, A4, Cs5, F5 | [VSCO 2 CE — Upright Piano](https://freesound.org/people/sgossner/packs/21055/) | Sam Gossner, Simon Dalzell (Versilian Studios) | CC0 1.0 |
+| `arfa` | D4, F4, A4, C5, E5 | [VSCO 2 CE — Harp](https://freesound.org/people/sgossner/packs/21029/) | Versilian Studios | CC0 1.0 |
+| `ksilofon` | G5, C6, G6, C7 | [VSCO 2 CE — Xylophone](https://freesound.org/people/sgossner/packs/21065/) (ksilofon yozilgandan 1 oktava baland jaranglaydi, fayllar haqiqiy balandligi bilan nomlangan) | Versilian Studios | CC0 1.0 |
+| `skripka` | C4, E4, G4, C5, E5 | [VSCO 2 CE — Solo Violin, vibrato sustain](https://freesound.org/people/sgossner/packs/21038/) | Versilian Studios | CC0 1.0 |
+| `fleyta` | C5, E5, A5, C6 | [VSCO 2 CE — Flute, vibrato sustain](https://freesound.org/people/sgossner/packs/21024/) | Versilian Studios | CC0 1.0 |
+| `klarnet` | D4, F4, As4, D5 | [VSCO 2 CE — Clarinet, long sustain](https://freesound.org/people/sgossner/packs/21013/) | Versilian Studios | CC0 1.0 |
+| `truba` | C4, Ds4, G4, As4, D5 | [VSCO 2 CE — Trumpet, sustain](https://freesound.org/people/sgossner/packs/21050/) | Versilian Studios | CC0 1.0 |
+| `gitara` | C3, Ds3, Fs3, A3, C4 | [Nylon string guitar notes](https://freesound.org/people/j_e_f_f_g/packs/20356/) | j_e_f_f_g | CC0 1.0 |
+| `elektrogitara` | C3, E3, G3, C4 | [Electric guitar notes](https://freesound.org/people/ntnvsl/packs/34051/) | ntnvsl | CC0 1.0 |
+| `saksofon` | C4, E4, Gs4, C5 | [Alto Sax notes](https://freesound.org/people/totalaj/packs/32888/) | totalaj | CC0 1.0 |
+| `akkordeon` | C4, E4, G4, C5 | [Accordion](https://freesound.org/people/Miles_Thompson/packs/31477/) | Miles_Thompson | CC0 1.0 |
+| `baraban` | kick, snare, hat, tom | [KBD-07](https://freesound.org/people/AKUSTIKA/sounds/511232/), [SD-16](https://freesound.org/people/AKUSTIKA/sounds/511244/), [KHC-02](https://freesound.org/people/AKUSTIKA/sounds/511237/), [TM-01B](https://freesound.org/people/AKUSTIKA/sounds/511241/) | AKUSTIKA | CC0 1.0 |
+| `baraban` | crash | [crash Zildjian 16 inches](https://freesound.org/people/Logicogonist/sounds/807993/) | Logicogonist | CC0 1.0 |
+
 ## Muhim eslatma (dissertatsiya uchun)
 
 Haqiqiy cholgʻuning oʻz yozuvlari — karnay (notalar va parcha) hamda dutor parchasi.

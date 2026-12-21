@@ -12,7 +12,7 @@ import { playNote, playHit, loadSampleList, loadInstrument, BELL_ID } from '../l
 import { INST, instArt } from '../lib/instruments.js';
 import { voice } from '../lib/voice.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
-import { vUsk, vInst, vQuiz as vUskQuiz, uskStop, UACT, initUsk } from './uskunalar.js';
+import { vUsk, vInst, vQuiz as vUskQuiz, vFarq, uskStop, UACT, initUsk } from './uskunalar.js';
 import { vComposer, vDj, studioStop, SACT, initStudio } from './studio.js';
 import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './learn.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
@@ -757,7 +757,11 @@ function route(force) {
   else if (h.startsWith('uskuna')) {
     R = null;
     // xuddi shu sahifa qayta chizilsa (masalan, qahramon rasmlari yuklanganda), boshlangan oʻyin uzilmasin
-    if (lastRoute !== h || !document.querySelector('.usk')) { stopAll(); if (h === 'uskunalar-oyin') vUskQuiz(true); else if (h === 'uskunalar-bastakor') vComposer(); else if (h === 'uskunalar-dj') vDj(); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(); }
+    if (lastRoute !== h || !document.querySelector('.usk')) {
+      stopAll();
+      if (h === 'uskunalar-oyin') vUskQuiz(true, 'milliy'); else if (h === 'uskunalar-oyin-z') vUskQuiz(true, 'zamonaviy'); else if (h === 'uskunalar-farq') vFarq(true);
+      else if (h === 'uskunalar-bastakor') vComposer(); else if (h === 'uskunalar-dj') vDj(); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(h.slice(10));
+    }
   }
   else { R = null; stopAll(); if (h === 'ustaxona') vWork(); else if (h.startsWith('mukofot')) vFinal(curMap(h)); else vMap(curMap(h)); }
   if (lastRoute !== h && !force) scrollTo(0, 0);

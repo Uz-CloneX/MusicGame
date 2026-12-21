@@ -1,4 +1,4 @@
-// Milliy cholgʻular ovozi.
+// Cholgʻular ovozi (milliy va zamonaviy).
 // Agar public/samples/<cholgʻu>/ papkasida yozib olingan ovoz boʻlsa (roʻyxati samples.json, scripts/samples.mjs yaratadi),
 // oʻsha ishlatiladi: eng yaqin nota olinib, tezligi oʻzgartiriladi. Yoʻq boʻlsa — Web Audio sintezi.
 import { ac, out, noise, osc, pluck, flute, brass, bum, tak, mf, setBells } from './audio.js';
@@ -122,6 +122,39 @@ function shiq(t, p = 0.35) { // doira halqachalari
   noise(t, 0.3, 'highpass', 6500, 0.8, 0.002, 0.22, p);
   [5200, 6900, 8300].forEach((f, i) => osc(t + i * 0.008, 'sine', f, 0.001, 0.18, p * 0.12));
 }
+// ---------- zamonaviy cholgʻular (yozuv yuklanguncha yoki yuklanmasa) ----------
+function pianoS(m, t, p = 0.32) { // bolgʻacha torga uriladi: tez soʻnadigan garmonikalar
+  const f = mf(m);
+  [[1, 1], [2, 0.35], [3, 0.12]].forEach(([k, a]) => osc(t, k === 1 ? 'triangle' : 'sine', f * k, 0.004, 1.4 / k, p * a));
+  noise(t, 0.04, 'bandpass', 2500, 1, 0.001, 0.03, p * 0.25);
+}
+// Sintezator — elektron cholgʻu: uning «haqiqiy» ovozi aynan sintez (ikki arra toʻlqin + filtr bilan ochiladigan tembr)
+function synthS(m, t, dur, p = 0.13) {
+  const c = ac(), f = mf(m), g = c.createGain(), fl = c.createBiquadFilter(), end = t + dur;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p, t + 0.02); g.gain.exponentialRampToValueAtTime(p * 0.7, t + 0.25);
+  g.gain.setValueAtTime(p * 0.7, Math.max(t + 0.26, end - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.25);
+  fl.type = 'lowpass'; fl.Q.value = 6; fl.frequency.setValueAtTime(600, t); fl.frequency.exponentialRampToValueAtTime(4200, t + 0.08); fl.frequency.exponentialRampToValueAtTime(1500, t + 0.6);
+  fl.connect(g).connect(out());
+  [[-7, 'sawtooth'], [7, 'sawtooth'], [-1200, 'square']].forEach(([cents, type], i) => { const o = c.createOscillator(), og = c.createGain(); o.type = type; o.frequency.value = f; o.detune.value = cents; og.gain.value = i < 2 ? 0.5 : 0.3; o.connect(og).connect(fl); o.start(t); o.stop(end + 0.3); });
+}
+function xylo(m, t, p = 0.45) { // yogʻoch plastinka: asosiy ton + 3-garmonika (plastinka shunday sozlanadi), qisqa
+  const f = mf(m);
+  osc(t, 'sine', f, 0.002, 0.45, p); osc(t, 'sine', f * 3, 0.001, 0.12, p * 0.3);
+  noise(t, 0.03, 'bandpass', f * 2, 2, 0.001, 0.02, p * 0.4);
+}
+const kitKick = t => { osc(t, 'sine', 120, 0.003, 0.4, 0.95, 40); noise(t, 0.02, 'lowpass', 2000, 1, 0.001, 0.015, 0.3); };
+const kitSnare = t => { noise(t, 0.25, 'bandpass', 2200, 0.8, 0.001, 0.18, 0.6); osc(t, 'triangle', 190, 0.002, 0.1, 0.4, 160); };
+const kitHat = t => noise(t, 0.08, 'highpass', 8000, 0.7, 0.001, 0.05, 0.35);
+const kitTom = t => osc(t, 'sine', 140, 0.003, 0.45, 0.8, 85);
+const kitCrash = t => { noise(t, 1.6, 'highpass', 5000, 0.6, 0.002, 1.4, 0.35); noise(t, 0.6, 'bandpass', 3200, 1, 0.002, 0.5, 0.15); };
+function jaw(t, sweep = 0.8, p = 0.3) { // changʻovuz: past arra toʻlqin, ogʻiz-rezonator (polosali filtr) siljiydi
+  const c = ac(), o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.value = 98; fl.type = 'bandpass'; fl.Q.value = 9;
+  fl.frequency.setValueAtTime(700, t); fl.frequency.linearRampToValueAtTime(1800, t + sweep * 0.5); fl.frequency.linearRampToValueAtTime(800, t + sweep);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + sweep + 0.3);
+  o.connect(fl).connect(g).connect(out()); o.start(t); o.stop(t + sweep + 0.35);
+}
+const stoneClick = (t, p = 0.6) => { noise(t, 0.03, 'bandpass', 2600, 3, 0.0005, 0.02, p); osc(t, 'sine', 1900, 0.0005, 0.03, p * 0.3); };
 const dum = (t, p = 0.9) => { osc(t, 'sine', 95, 0.004, 0.55, p, 55); noise(t, 0.12, 'lowpass', 300, 1, 0.002, 0.1, p * 0.5); }; // katta nogʻora
 const taka = (t, p = 0.6) => { osc(t, 'sine', 210, 0.002, 0.18, p, 150); noise(t, 0.08, 'bandpass', 1800, 1, 0.001, 0.06, p * 0.6); }; // kichik nogʻora
 
@@ -137,7 +170,23 @@ export const SYNTH = {
   surnay: { note: (m, t, d) => reed(m, t, d, 0.22, 1700, 3) },
   karnay: { note: (m, t, d) => brass(m, t, d, 0.3) },
   doira: { hit: { bum: t => bum(t, 0.9), tak: t => tak(t, 0.55), shiq: t => shiq(t) } },
-  nogora: { hit: { dum: t => dum(t), tak: t => taka(t) } }
+  nogora: { hit: { dum: t => dum(t), tak: t => taka(t) } },
+  sato: { note: (m, t, d) => bowed(m, t, d, 0.24) },
+  changovuz: { hit: { ding: t => jaw(t, 0.5), vau: t => jaw(t, 1.1, 0.26), tez: t => { for (let i = 0; i < 8; i++) jaw(t + i * 0.16, 0.14, 0.22); } } },
+  qayroq: { hit: { tak: t => { stoneClick(t); stoneClick(t + 0.012, 0.3); }, tir: t => { for (let i = 0; i < 9; i++) stoneClick(t + i * 0.045, 0.45 - i * 0.03); } } },
+  fortepiano: { note: (m, t) => pianoS(m, t) },
+  sintezator: { note: (m, t, d) => synthS(m, t, d) },
+  akkordeon: { note: (m, t, d) => reed(m, t, d, 0.16, 1800, 3) },
+  gitara: { note: (m, t) => pluck(m, t, 0.55, 0.5) },
+  elektrogitara: { note: (m, t) => { pluck(m, t, 0.8, 0.42); pluck(m + 12, t + 0.002, 0.8, 0.1); } },
+  arfa: { note: (m, t) => pluck(m, t, 0.35, 0.5) },
+  skripka: { note: (m, t, d) => bowed(m, t, d, 0.2) },
+  fleyta: { note: (m, t, d) => flute(m, t, d, 0.28) },
+  klarnet: { note: (m, t, d) => reed(m, t, d, 0.2, 1100, 2) },
+  saksofon: { note: (m, t, d) => reed(m, t, d, 0.22, 1500, 2) },
+  truba: { note: (m, t, d) => brass(m, t, d, 0.28) },
+  ksilofon: { note: (m, t) => xylo(m, t) },
+  baraban: { hit: { kick: kitKick, snare: kitSnare, hat: kitHat, tom: kitTom, crash: kitCrash } }
 };
 
 // ---------- yozib olingan ovozlar ----------
@@ -220,7 +269,8 @@ export function nearest(notes, m) {
   for (const n of notes) if (!best || Math.abs(n[0] - m) < Math.abs(best[0] - m)) best = n;
   return best && Math.abs(best[0] - m) <= 6 ? best : null;
 }
-const SUSTAIN = new Set(['gijjak', 'nay', 'qoshnay', 'surnay', 'karnay']);
+// yozuvning barqaror qismi takrorlanadigan (nota choʻziladigan) cholgʻular
+const SUSTAIN = new Set(['gijjak', 'nay', 'qoshnay', 'surnay', 'karnay', 'skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'akkordeon']);
 
 /** Nota chalish: id — cholgʻu, m — MIDI, dur — soniya (puflama va kamonli cholgʻularda) */
 export function playNote(id, m, dur = 0.5, t = ac().currentTime + 0.01) {

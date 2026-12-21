@@ -365,6 +365,21 @@ table.pr-rub{table-layout:fixed;font-size:12px}.pr-rub th:first-child{width:18%}
 .ucard{display:grid;gap:6px;justify-items:center;padding:12px 10px 14px;border-radius:20px;background:var(--card);box-shadow:0 0 0 2px var(--line) inset,0 4px 0 var(--line);color:var(--ink);text-decoration:none;font-size:18px;transition:transform .12s}
 .ucard:hover,.ucard:focus-visible{transform:translateY(-3px);box-shadow:0 0 0 3px var(--c) inset,0 6px 0 var(--c)}
 .uthumb{display:block;width:100%;pointer-events:none}.uthumb svg{display:block;width:100%;height:auto}
+/* cholgʻularning haqiqiy fotosuratlari: oq «vitrina» ichida, rasm toʻliq koʻrinadi (kesilmaydi) */
+.uimg{display:grid;place-items:center;width:100%;aspect-ratio:4/3;border-radius:14px;background:#fff;overflow:hidden;pointer-events:none}
+.uimg img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.ufig{margin:0;display:grid;gap:6px;justify-items:center}.ufig .uimg,.ufig>img{aspect-ratio:auto}
+.uphoto.big{display:block;max-width:100%;max-height:320px;width:auto;height:auto;border-radius:12px;background:#fff}
+.ufig figcaption a{color:var(--tq-ink);display:inline-block;padding:4px 0}
+.usecs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:16px 0}
+.usec{display:grid;gap:6px;padding:14px;border-radius:22px;background:var(--card);box-shadow:0 0 0 3px var(--c) inset,0 6px 0 color-mix(in srgb,var(--c) 55%,#000);color:var(--ink);text-decoration:none;transition:transform .12s}
+.usec:hover,.usec:focus-visible{transform:translateY(-3px)}
+.usec b{font-size:22px}.usec .ucount{justify-self:start;background:var(--c);color:#fff;border-radius:999px;padding:2px 12px;font-weight:800;font-size:14px}
+.ucols{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;pointer-events:none}
+.ucols img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:10px}
+.ufarq .uopt{box-shadow:0 0 0 3px var(--c) inset}.ufarq .uopt.ok{box-shadow:0 0 0 5px var(--grn) inset}.ufarq .uopt.no{box-shadow:0 0 0 5px var(--pom) inset}
+.ufarq-ans{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.ufarq-ans .uimg{width:140px;flex:none}.ufarq-ans p{flex:1 1 220px;margin:0}
+.inst .pkey.wk.on{fill:#ffe082}.inst .pkey.bk.on{fill:#6d4c41}.inst .xbar.on{filter:brightness(1.35)}
 .usk-stage{margin:14px 0;border-top:6px solid var(--c);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .uart svg{display:block;width:100%;max-height:52vh;height:auto;margin:auto}
 .uart .thump{animation:uthump .16s}

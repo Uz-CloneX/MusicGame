@@ -1,13 +1,16 @@
 // «Uskunalar»: nota hisoblari, cholgʻu rasmlari, sensor zonalari, ovoz yozuvlari roʻyxati
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { INSTRUMENTS, INST, FAMILIES, isMelodic, instKeys, instArt } from '../src/lib/instruments.js';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { INSTRUMENTS, INST, FAMILIES, SECTIONS, isMelodic, isSustained, instKeys, instArt } from '../src/lib/instruments.js';
+import { PHOTO } from '../src/lib/instphoto.js';
 import { degreeMidi, degreeName, noteMidi, nearest, SYNTH } from '../src/lib/instsound.js';
 import { fretAt, drumZone } from '../src/game/uskunalar.js';
 import { scan, audioKind, midiName } from '../scripts/samples.mjs';
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('Do-major pogʻonalari va nota nomlari', () => {
   assert.deepEqual(Array.from({ length: 8 }, (_, i) => degreeMidi(i)), [60, 62, 64, 65, 67, 69, 71, 72]);
@@ -34,8 +37,68 @@ test('eng yaqin yozuv ±6 yarim tondan uzoq boʻlmaydi', () => {
   assert.equal(nearest([], 60), null);
 });
 
+test('ikki boʻlim: milliy va zamonaviy cholgʻular', () => {
+  assert.deepEqual(SECTIONS.map(s => s[0]), ['milliy', 'zamonaviy']);
+  const by = s => INSTRUMENTS.filter(x => x.sec === s).map(x => x.id);
+  assert.deepEqual(by('milliy'), ['dutor', 'rubob', 'tanbur', 'gijjak', 'chang', 'nay', 'qoshnay', 'surnay', 'karnay', 'doira', 'nogora', 'sato', 'changovuz', 'qayroq']);
+  assert.deepEqual(by('zamonaviy'), ['fortepiano', 'sintezator', 'akkordeon', 'gitara', 'elektrogitara', 'arfa', 'skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'ksilofon', 'baraban']);
+  assert.ok(INSTRUMENTS.every(x => x.sec === 'milliy' || x.sec === 'zamonaviy'));
+  // har boʻlimda «Qaysi cholgʻu?» oʻyini uchun kamida 3 xil oila boʻlsin (variantlar turli oiladan olinadi)
+  for (const s of ['milliy', 'zamonaviy']) assert.ok(new Set(INSTRUMENTS.filter(x => x.sec === s).map(x => x.fam)).size >= 3, s);
+  assert.ok(isSustained('skripka') && isSustained('akkordeon') && isSustained('karnay') && !isSustained('fortepiano') && !isSustained('baraban'));
+});
+
+test('har cholgʻuning haqiqiy fotosurati va muallifi bor', () => {
+  for (const x of INSTRUMENTS) {
+    const p = PHOTO[x.id];
+    assert.ok(p, x.id + ' fotosurati');
+    assert.ok(p.w > 50 && p.h > 50 && Math.max(p.w, p.h) <= 480, x.id + ' oʻlchami');
+    assert.ok(p.by && p.lic && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.src), x.id + ' muallif/litsenziya');
+    assert.match(p.lic, /^(CC0|Public domain|CC BY(-SA)? [\d.]+( de)?)$/, x.id + ' litsenziya');
+    const f = join(ROOT, 'public', 'img', 'inst', x.id + '.jpg');
+    assert.ok(existsSync(f), f);
+    const b = readFileSync(f);
+    assert.ok(b[0] === 0xff && b[1] === 0xd8, x.id + ' JPEG');
+    assert.ok(b.length < 100 * 1024, x.id + ' hajmi');
+  }
+  assert.deepEqual(Object.keys(PHOTO).sort(), INSTRUMENTS.map(x => x.id).sort());
+});
+
+test('zamonaviy cholgʻular: klaviatura, torlar, plastinkalar, baraban qurilmasi', () => {
+  const midis = id => [...instArt(id).matchAll(/data-midi="(\d+)"/g)].map(m => +m[1]);
+  assert.deepEqual(midis('fortepiano').slice(0, 3), [60, 62, 64]); // oq klavishlar avval, keyin qora
+  assert.equal(midis('fortepiano').length, 20); // C4…G5 — 12 oq + 8 qora
+  assert.ok(midis('fortepiano').includes(61) && midis('fortepiano').includes(78));
+  assert.equal(midis('akkordeon').length, 13); // C4…C5
+  assert.deepEqual(midis('ksilofon'), instKeys('ksilofon')); // 8 plastinka = 8 tugma
+  assert.deepEqual(midis('arfa').slice(0, 8), instKeys('arfa'));
+  assert.match(instArt('arfa'), /#d32f2f/); // qizil «Do» tori
+  assert.match(instArt('gitara'), /data-open="-8,-3,2,7,11,16"/); // E2 A2 D3 G3 B3 E4 (base C3)
+  assert.match(instArt('skripka'), /data-open="-5,2,9,16"/); // G3 D4 A4 E5
+  for (const h of ['kick', 'snare', 'hat', 'tom', 'crash']) assert.match(instArt('baraban'), new RegExp(`data-hit="${h}"`));
+  for (const h of ['ding', 'vau']) assert.match(instArt('changovuz'), new RegExp(`data-hit="${h}"`));
+  assert.match(instArt('truba'), /data-deg="4"/);
+  // har bir chizmaning gradient id lari boshqa cholgʻunikiga toʻqnashmaydi (bir sahifada bir nechta rasm)
+  const ids = new Map();
+  for (const x of INSTRUMENTS) for (const [, id] of instArt(x.id).matchAll(/id="([^"]+)"/g)) { if (id === 'ish') continue; assert.ok(!ids.has(id) || ids.get(id) === x.id, `${id}: ${x.id} va ${ids.get(id)}`); ids.set(id, x.id); }
+});
+
+test('yozib olingan ovozlar hamma tugmalarni qamraydi (±6 yarim ton)', () => {
+  const { man, warn, err } = scan();
+  assert.deepEqual(err, []);
+  assert.deepEqual(warn, []);
+  for (const id of ['fortepiano', 'akkordeon', 'gitara', 'elektrogitara', 'arfa', 'skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'ksilofon']) {
+    const have = Object.keys(man[id].notes).map(noteMidi);
+    for (const m of instKeys(id)) assert.ok(have.some(h => Math.abs(h - m) <= 6), `${id} ${midiName(m)}`);
+  }
+  for (const id of ['skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'akkordeon']) assert.ok(Object.keys(man[id].loops).length === Object.keys(man[id].notes).length, id + ' loops');
+  assert.deepEqual(Object.keys(man.baraban.hits).sort(), ['crash', 'hat', 'kick', 'snare', 'tom']);
+  assert.deepEqual(Object.keys(man.changovuz.hits).sort(), ['ding', 'tez', 'vau']);
+  for (const id of ['fortepiano', 'baraban', 'changovuz', 'gitara']) assert.ok(man[id].credit, id + ' credit');
+});
+
 test('har cholgʻuda ovoz, rasm va tugmalar bor', () => {
-  assert.equal(INSTRUMENTS.length, 11);
+  assert.equal(INSTRUMENTS.length, 27);
   const fams = new Set(FAMILIES.map(f => f[0]));
   for (const x of INSTRUMENTS) {
     assert.ok(fams.has(x.fam), x.id + ' oilasi');
@@ -84,14 +147,14 @@ test('samples.mjs: fayllarni tekshirib roʻyxat tuzadi', () => {
   assert.equal(audioKind(Buffer.from('hello world, not audio')), null);
 
   const d = mkdtempSync(join(tmpdir(), 'smp-'));
-  mkdirSync(join(d, 'dutor')); mkdirSync(join(d, 'doira')); mkdirSync(join(d, 'gitara')); mkdirSync(join(d, 'nay'));
+  mkdirSync(join(d, 'dutor')); mkdirSync(join(d, 'doira')); mkdirSync(join(d, 'banjo')); mkdirSync(join(d, 'nay'));
   writeFileSync(join(d, 'dutor', 'C3.mp3'), mp3);
   writeFileSync(join(d, 'dutor', 'G3.wav'), wav);
   writeFileSync(join(d, 'dutor', 'salom.mp3'), mp3); // nota emas
   writeFileSync(join(d, 'dutor', 'izoh.txt'), 'x'); // ovoz emas — eʼtiborsiz
   writeFileSync(join(d, 'doira', 'bum.mp3'), mp3);
   writeFileSync(join(d, 'doira', 'tak.mp3'), Buffer.from('buzilgan fayl'));
-  writeFileSync(join(d, 'gitara', 'C4.mp3'), mp3);
+  writeFileSync(join(d, 'banjo', 'C4.mp3'), mp3); // bunday cholgʻu yoʻq
   const { man, warn, err } = scan(d);
   assert.deepEqual(Object.keys(man).sort(), ['doira', 'dutor']);
   assert.deepEqual(man.dutor.notes, { C3: 'C3.mp3', G3: 'G3.wav' });
@@ -99,7 +162,7 @@ test('samples.mjs: fayllarni tekshirib roʻyxat tuzadi', () => {
   assert.match(man.dutor.v, /^[0-9a-f]{8}$/);
   assert.ok(err.some(e => e.includes('salom.mp3')));
   assert.ok(err.some(e => e.includes('doira/tak.mp3')));
-  assert.ok(warn.some(w => w.includes('gitara')));
+  assert.ok(warn.some(w => w.includes('banjo')));
   assert.ok(warn.some(w => w.startsWith('nay:')));
   assert.ok(warn.some(w => w.startsWith('doira:') && w.includes('shiq')));
   assert.ok(INST.dutor && !warn.some(w => w.startsWith('dutor:') && w.includes('C3,')));

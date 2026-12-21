@@ -1,8 +1,10 @@
 // Yozib olingan cholgʻu ovozlarini tekshirib, public/samples/samples.json roʻyxatini yaratadi.
 //   npm run samples
-// Papka tuzilishi (nomi — instruments.js dagi id: dutor, rubob, tanbur, gijjak, chang, nay, qoshnay, surnay, karnay, doira, nogora):
+// Papka tuzilishi (nomi — instruments.js dagi id: milliy — dutor, rubob, tanbur, gijjak, sato, chang, nay, qoshnay, surnay,
+//   karnay, doira, nogora, qayroq, changovuz; zamonaviy — fortepiano, sintezator, akkordeon, gitara, elektrogitara, arfa,
+//   skripka, fleyta, klarnet, saksofon, truba, ksilofon, baraban):
 //   public/samples/dutor/C3.mp3    — nota nomi bilan (C, D, E, F, G, A, B + oktava; diyez «s» bilan: Fs4.mp3, bemol «b»: Bb3.mp3)
-//   public/samples/doira/bum.mp3   — zarbli cholgʻularda zarb nomi bilan (doira: bum, tak, shiq; nogʻora: dum, tak)
+//   public/samples/doira/bum.mp3   — zarbli cholgʻularda zarb nomi bilan (doira: bum, tak, shiq; nogʻora: dum, tak; baraban: kick, snare, hat, tom, crash; changʻovuz: ding, vau, tez)
 //   public/samples/karnay/demo.mp3 — ixtiyoriy: haqiqiy ijrodan 10–20 soniyalik parcha («🎧 Haqiqiy ijroni tinglang»),
 //   yonida demo.txt — bir qator izoh (qayerda yozilgan, muallif, litsenziya).
 //   credit.txt — ixtiyoriy: nota/zarb yozuvlari muallifi (CC BY litsenziyasida shart) — cholgʻu sahifasida koʻrsatiladi.

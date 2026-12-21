@@ -31,7 +31,7 @@ function guideHtml(admin) {
     step(4, 'Oʻyinda nimalar bor', ul([
       `<b>Sayohat</b> — asosiy xarita («Musiqiy ertaklar olami»): bekatlar, qahramonlar, topshiriqlar, yulduzlar va mozaika. Tadqiqot natijalari aynan shu xaritadan olinadi.`,
       '<b>Qoʻshimcha sayohatlar</b> — Maqomlar saroyi, Xalq qoʻshiqlari qishlogʻi, Cholgʻular vodiysi, Bayram kuylari, Raqs va ritm oroli. Ularni administrator yopib qoʻyishi mumkin.',
-      '<b>Uskunalar</b> — 11 ta milliy cholgʻuni chalish, «Qaysi cholgʻu?» oʻyini, «Bastakor» (nota yoʻlida kuy tuzish) va «DJ pulti».',
+      '<b>Uskunalar</b> — ikki boʻlim: <b>milliy cholgʻular</b> (14 ta) va <b>zamonaviy cholgʻular</b> (13 ta). Har bir cholgʻuning haqiqiy surati, chizmasi va oʻz ovozi bor; bola uni ekranda chaladi. Oʻyinlar: «Qaysi milliy cholgʻu?», «Qaysi zamonaviy cholgʻu?», «Milliymi yoki zamonaviymi?», shuningdek «Bastakor» (nota yoʻlida kuy tuzish) va «DJ pulti».',
       '<b>Oʻrganish</b> — 7 ta boʻlim (Tinglaymiz, Kuylaymiz, Ritm va harakat, Cholgʻular olami, Musiqa savodi, Ijod qilamiz, Musiqa va madaniyat) va ulardagi tayyor mavzular, shuningdek siz tuzgan mavzular.',
       '<b>Suhbat</b> — guruh kodi bilan kirgan bola ertak qahramoni bilan gaplashadi (mikrofon yoki tugmalar). Suhbatlar sizga koʻrinadi.'
     ])),
