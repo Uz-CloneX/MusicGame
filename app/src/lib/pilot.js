@@ -26,6 +26,21 @@ export function normPilot(p) {
   const w = Math.round(Number(o.minWeekly));
   return { start: d('start'), end: d('end'), pre: d('pre'), mid: d('mid'), post: d('post'), minWeekly: w >= 1 && w <= 7 ? w : 2 };
 }
+/** Tadqiqotchi bilan bogʻlanish (research_contact jadvali): ism ≤ 80, telefon ≤ 30 belgi */
+export function normContact(c) {
+  const o = c && typeof c === 'object' ? c : {}, txt = (k, max) => String(o[k] ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  return { researcher: txt('researcher', 80), phone: txt('phone', 30).replace(/[^\d+()\-\s]/g, '').trim() };
+}
+
+const iso = t => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+/** Taklif etilgan reja: kamida 7 kundan keyingi dushanba (rozilik xatlarini yigʻishga vaqt), 8 hafta;
+ *  aniqlovchi — 1-hafta boshida, oraliq — 5-hafta boshida, nazorat — oxirgi haftaning juma kuni. */
+export function suggestPilot(now = Date.now(), weeks = 8) {
+  const d = new Date(dayStart(now) + 7 * DAY);
+  d.setDate(d.getDate() + ((8 - d.getDay()) % 7)); // dushanba
+  const s = d.getTime(), at = n => iso(new Date(s).setDate(new Date(s).getDate() + n));
+  return { start: at(0), end: at(weeks * 7 - 1), pre: at(0), mid: at(Math.floor(weeks / 2) * 7), post: at(weeks * 7 - 3), minWeekly: 2 };
+}
 
 /** Kiritilgan rejani tekshirish: xato matni yoki '' */
 export function validatePilot(p) {

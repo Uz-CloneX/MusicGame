@@ -40,6 +40,79 @@ function reed(m, t, dur, p = 0.2, bright = 1400, q = 4) { // surnay / qoʻshnay:
   o.connect(fl); o2.connect(fl); fl.connect(g).connect(out());
   [o, o2, l].forEach(x => { x.start(t); x.stop(t + dur + 0.12); });
 }
+// Rubob: tor modeli (Karplus–Strong, kasr kechikish bilan aniq sozlangan). Mediator koʻprikka yaqin uradi —
+// shuning uchun qoʻzgʻatish tarogʻsimon filtrdan oʻtadi; qoʻsh torlar biroz farqli sozlangan; teri qopqoq burunli rezonans beradi.
+const RB = new Map();
+function ksString(sr, f, len, t60, pick, seed) {
+  // halqa kechikishi: N − 0,5 (oʻrtacha olish) + fr (allpass) = sr / f
+  const P = sr / f + 0.5, N = Math.max(2, Math.floor(P)), fr = P - N, C = (1 - fr) / (1 + fr);
+  const loss = 10 ** (-3 / (t60 * f)), buf = new Float32Array(N), d = new Float32Array(len);
+  let r = seed;
+  const rnd = () => { r = (r * 16807) % 2147483647; return r / 1073741823.5 - 1; };
+  const ex = Array.from({ length: N }, rnd), k = Math.max(1, Math.round(N * pick));
+  for (let i = 0; i < N; i++) buf[i] = ex[i] - 0.9 * ex[(i + N - k) % N];
+  let j = 0, ax = 0, ay = 0;
+  for (let i = 0; i < len; i++) {
+    const a = buf[j], b = buf[(j + 1) % N], x = 0.5 * (a + b) * loss;
+    const y = C * x + ax - C * ay; ax = x; ay = y; // birinchi tartibli allpass: kasr kechikish
+    d[i] = a; buf[j] = y; j = (j + 1) % N;
+  }
+  return d;
+}
+function rubobBuf(m) {
+  if (RB.has(m)) return RB.get(m);
+  const c = ac(), sr = c.sampleRate, f = mf(m), len = Math.round(sr * 2.4), t60 = Math.max(0.9, 2.6 - (m - 52) * 0.06);
+  const a = ksString(sr, f, len, t60, 0.12, 12345 + m), b = ksString(sr, f * 2 ** (4 / 1200), len, t60 * 0.9, 0.14, 777 + m);
+  const buf = c.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  let pk = 0;
+  for (let i = 0; i < len; i++) { d[i] = a[i] + 0.7 * b[i]; pk = Math.max(pk, Math.abs(d[i])); }
+  for (let i = 0; i < len; i++) d[i] /= pk || 1;
+  RB.set(m, buf);
+  return buf;
+}
+function rubob(m, t, p = 0.5) {
+  const c = ac(), s = c.createBufferSource(), hp = c.createBiquadFilter(), body = c.createBiquadFilter(), nas = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = rubobBuf(m);
+  hp.type = 'highpass'; hp.frequency.value = 110;
+  body.type = 'peaking'; body.frequency.value = 240; body.Q.value = 1.4; body.gain.value = 4; // yogʻoch kosa
+  nas.type = 'peaking'; nas.frequency.value = 1250; nas.Q.value = 1.8; nas.gain.value = 6; // teri qopqoq
+  g.gain.value = p;
+  s.connect(hp).connect(body).connect(nas).connect(g).connect(out());
+  s.start(t);
+  noise(t, 0.03, 'highpass', 3500, 0.7, 0.001, 0.02, p * 0.35); // mediator chertishi
+}
+// Qoʻshnay: ikki naycha bir vaqtda chalinadi (qamishli, silindrsimon — toq garmonikalar kuchli).
+// Naychalar biroz farqli sozlangani uchun ovoz «tebranadi»; boshida qamish balandlikka sirgʻanib chiqadi.
+let QW = null;
+const qWave = c => {
+  if (QW?.c !== c) {
+    const n = 28, re = new Float32Array(n), im = new Float32Array(n);
+    for (let h = 1; h < n; h++) im[h] = h % 2 ? 1 / h ** 0.75 : 0.22 / h;
+    QW = { c, w: c.createPeriodicWave(re, im) };
+  }
+  return QW.w;
+};
+function qoshnay(m, t, dur, p = 0.13) {
+  const c = ac(), f = mf(m), end = t + dur, g = c.createGain(), hp = c.createBiquadFilter(), nas = c.createBiquadFilter(), lp = c.createBiquadFilter();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(p * 1.25, t + 0.035); g.gain.exponentialRampToValueAtTime(p, t + 0.12);
+  g.gain.setValueAtTime(p, Math.max(t + 0.13, end - 0.07)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.09);
+  hp.type = 'highpass'; hp.frequency.value = 180;
+  nas.type = 'peaking'; nas.frequency.value = 1600; nas.Q.value = 1.6; nas.gain.value = 7;
+  lp.type = 'lowpass'; lp.frequency.value = 4200; lp.Q.value = 0.7;
+  hp.connect(nas).connect(lp).connect(g).connect(out());
+  const vib = c.createOscillator(), vg = c.createGain();
+  vib.frequency.value = 5.3; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * 0.005, t + 0.35);
+  vib.connect(vg);
+  [0, 6].forEach((cents, i) => {
+    const o = c.createOscillator(), og = c.createGain();
+    o.setPeriodicWave(qWave(c)); o.detune.value = cents;
+    o.frequency.setValueAtTime(f * 0.96, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+    vg.connect(o.frequency); og.gain.value = i ? 0.8 : 1;
+    o.connect(og).connect(hp); o.start(t); o.stop(end + 0.12);
+  });
+  vib.start(t); vib.stop(end + 0.12);
+  noise(t, dur + 0.05, 'bandpass', 2600, 1.2, 0.03, dur, p * 0.18); // nafas
+}
 function hammer(m, t, p = 0.4) { // chang: tor ustiga choʻpcha bilan uriladi
   pluck(m, t, 0.97, p);
   osc(t, 'triangle', mf(m) * 2, 0.002, 0.25, p * 0.25);
@@ -55,12 +128,12 @@ const taka = (t, p = 0.6) => { osc(t, 'sine', 210, 0.002, 0.18, p, 150); noise(t
 // Har bir cholgʻuning sintez ovozi: note(midi, t, dur) yoki hit(zarb, t)
 export const SYNTH = {
   dutor: { note: (m, t) => pluck(m, t, 0.45, 0.55) },
-  rubob: { note: (m, t) => { pluck(m, t, 0.9, 0.42); pluck(m, t + 0.06, 0.9, 0.2); } },
+  rubob: { note: (m, t) => rubob(m, t) },
   tanbur: { note: (m, t) => { pluck(m, t, 0.75, 0.42); pluck(m + 12, t + 0.004, 0.75, 0.08); } },
   gijjak: { note: (m, t, d) => bowed(m, t, d) },
   chang: { note: (m, t) => hammer(m, t) },
   nay: { note: (m, t, d) => flute(m, t, d, 0.3) },
-  qoshnay: { note: (m, t, d) => reed(m, t, d, 0.16, 1100, 6) },
+  qoshnay: { note: (m, t, d) => qoshnay(m, t, d) },
   surnay: { note: (m, t, d) => reed(m, t, d, 0.22, 1700, 3) },
   karnay: { note: (m, t, d) => brass(m, t, d, 0.3) },
   doira: { hit: { bum: t => bum(t, 0.9), tak: t => tak(t, 0.55), shiq: t => shiq(t) } },

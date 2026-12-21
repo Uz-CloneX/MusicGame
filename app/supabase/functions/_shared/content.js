@@ -29,6 +29,42 @@ export const CRIT = [
   ['c5', 'Musiqiy atamalarni biladi']
 ];
 export const LV = { 1: 'Boshlangʻich', 2: 'Oʻrta', 3: 'Yuqori' };
+// Har bir mezon boʻyicha 1–3 ball tavsifi (kuzatish bayonnomasi uchun). Tadqiqotchi oʻz dissertatsiyasidagi
+// shkalaga moslab oʻzgartirishi mumkin: matn faqat shu yerda.
+export const CRIT_HOW = {
+  c1: '5 ta milliy cholgʻu (dutor, doira, nay, karnay, chang) ovozi rasmsiz eshittiriladi, bola nomini aytadi yoki rasmini koʻrsatadi.',
+  c2: '4 ta qisqa parcha (2 ta xalq kuyi, 2 ta zamonaviy qoʻshiq) eshittiriladi; bola «xalq kuyi»mi yoki «zamonaviy»mi ekanini aytadi.',
+  c3: '3 ta kuy (quvnoq, gʻamgin, tantanali yoki osoyishta) eshittiriladi; bola kayfiyatni soʻz, yuz ifodasi yoki harakat bilan koʻrsatadi.',
+  c4: 'Pedagog doirada 3 ta ritm chaladi (4, 6 va 8 zarb); bola qarsak yoki doira bilan takrorlaydi.',
+  c5: 'Suhbat: «Bu qanday chalindi — tez yoki sekin? baland yoki past?», «Bu cholgʻu qanday chalinadi?», «Kuy nima?» kabi savollar.'
+};
+export const CRIT_DESC = {
+  c1: {
+    3: '4–5 ta cholgʻuni ovozidan mustaqil taniydi va nomini toʻgʻri aytadi.',
+    2: '2–3 ta cholgʻuni taniydi yoki faqat rasm koʻrsatilganda topadi.',
+    1: 'Koʻpi bilan 1 ta cholgʻuni taniydi, javoblari tasodifiy.'
+  },
+  c2: {
+    3: '4 ta parchaning hammasini toʻgʻri ajratadi va sababini aytadi (cholgʻu, ohang, til).',
+    2: '3 ta parchani toʻgʻri ajratadi yoki sababini tushuntira olmaydi.',
+    1: 'Koʻpi bilan 2 ta parchani ajratadi (tasodif darajasida).'
+  },
+  c3: {
+    3: 'Har uchala kuy kayfiyatini aniqlaydi va soʻz yoki harakat bilan ifodalaydi.',
+    2: 'Faqat qarama-qarshi kayfiyatlarni (quvnoq — gʻamgin) ajratadi.',
+    1: 'Kayfiyatni aniqlay olmaydi yoki har doim bir xil javob beradi.'
+  },
+  c4: {
+    3: '8 zarbli ritmni xatosiz, tempni saqlab takrorlaydi.',
+    2: '4–6 zarbli ritmni takrorlaydi yoki uzunrogʻida 1–2 xato qiladi.',
+    1: '4 zarbli ritmni ham takrorlay olmaydi, zarblar tartibsiz.'
+  },
+  c5: {
+    3: '5 va undan ortiq atamani (kuy, ritm, tez/sekin, baland/past, cholgʻu nomlari) oʻzi toʻgʻri ishlatadi.',
+    2: 'Atamalarni eshitganda tushunadi, lekin oʻzi 2–4 tasini ishlatadi.',
+    1: 'Atamalarni bilmaydi yoki koʻpi bilan bittasini ishlatadi.'
+  }
+};
 
 export const WELCOME = 'Salom, bolajonlar! Men Azizaman. Bugun ertaklar olami boʻylab musiqiy sayohatga chiqamiz!';
 export const PRAISE = ['Barakalla!', 'Ofarin!', 'Juda zoʻr!', 'Qoyil!'];

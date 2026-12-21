@@ -1,7 +1,25 @@
 // Pilot taqvimi va tajriba sifati hisoblari.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDay, normPilot, validatePilot, pilotStatus, fidelity, DAY } from '../src/lib/pilot.js';
+import { parseDay, normPilot, validatePilot, pilotStatus, fidelity, suggestPilot, normContact, DAY } from '../src/lib/pilot.js';
+
+test('taklif etilgan reja: ≥ 7 kundan keyingi dushanba, 8 hafta, tekshiruvdan oʻtadi', () => {
+  for (const day of ['2026-12-21', '2026-12-24', '2026-12-27', '2027-03-27']) { // dushanba, payshanba, yakshanba, yozgi vaqt oldidan
+    const now = at(day), p = suggestPilot(now), s = parseDay(p.start);
+    assert.equal(new Date(s).getDay(), 1, day);
+    const gap = Math.round((s - parseDay(day)) / DAY);
+    assert.ok(gap >= 7 && gap < 14, `${day}: ${gap}`);
+    assert.equal(Math.round((parseDay(p.end) - s) / DAY), 55);
+    assert.equal(validatePilot(p), '');
+    assert.equal(new Date(parseDay(p.post)).getDay(), 5);
+  }
+});
+
+test('tadqiqotchi maʼlumotlari tozalanadi', () => {
+  assert.deepEqual(normContact(null), { researcher: '', phone: '' });
+  assert.deepEqual(normContact({ researcher: '  Ali   Valiyev ', phone: '+998 (90) 123-45-67 <b>' }), { researcher: 'Ali Valiyev', phone: '+998 (90) 123-45-67' });
+  assert.equal(normContact({ researcher: 'x'.repeat(200) }).researcher.length, 80);
+});
 
 const at = (s, h = 10) => parseDay(s) + h * 3600000;
 const P = { start: '2027-01-11', end: '2027-03-07', pre: '2027-01-11', mid: '2027-02-08', post: '2027-03-07', minWeekly: 2 };

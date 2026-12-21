@@ -338,6 +338,21 @@ test('pilot taqvimi: pedagog oʻqiydi, faqat admin yozadi; shakl cheklangan', as
   await as('t1', async () => assert.equal((await one('select pilot from public.settings')).pilot.start, '2027-01-11'));
 });
 
+test('tadqiqotchi telefoni: faqat pedagog/admin oʻqiydi, faqat admin yozadi; bola va mehmon koʻrmaydi', async () => {
+  await as('admin', async () => {
+    assert.equal((await q(`update public.research_contact set researcher = 'Tadqiqotchi', phone = '+998 90 000 00 00'`)).affectedRows, 1);
+    await assert.rejects(q(`update public.research_contact set phone = repeat('1', 31)`), /check constraint/);
+    await assert.rejects(q(`insert into public.research_contact (id) values (2)`), /permission denied/);
+  });
+  await as('t1', async () => {
+    assert.equal((await one('select phone from public.research_contact')).phone, '+998 90 000 00 00');
+    assert.equal((await q(`update public.research_contact set phone = '1'`)).affectedRows, 0);
+  });
+  await as('child1', async () => assert.equal((await rows('select * from public.research_contact')).length, 0));
+  await as('p1', async () => assert.equal((await rows('select * from public.research_contact')).length, 0));
+  await asUser(null, false, async () => await assert.rejects(q('select * from public.research_contact'), /permission denied/));
+});
+
 test('AI limiti: bola 40, pedagog 200 soʻrov/kun; bloklangan foydalanuvchi ruxsatsiz', async () => {
   await as('child1', async () => {
     const r = (await one('select public.ai_consume() r')).r;

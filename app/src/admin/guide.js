@@ -49,7 +49,7 @@ function guideHtml(admin) {
       `${b('Tadqiqot')} boʻlimida har bir guruhni <b>tajriba</b> yoki <b>nazorat</b> guruhi deb belgilang. Tajriba guruhi oʻyin bilan shugʻullanadi, nazorat guruhi odatdagi mashgʻulotlarda qoladi.`,
       `${b('Rozilik xatlari')} — har bir bola uchun ota-ona roziligi varagʻi. Pilotdan <b>oldin</b> tarqatib, imzolatib oling.`,
       `Diagnostika uch bosqichda: <b>aniqlovchi</b> (boshida), <b>oraliq</b> va <b>nazorat</b> (oxirida). ${b('Tez baholash')} bilan butun guruhni bitta jadvalda baholash qulay.`,
-      `Kuzatuv bayonnomasini ${b('Boʻsh blank (chop etish)')} bilan qogʻozda toʻldirib, keyin panelga kiriting.`,
+      `Kuzatuv bayonnomasini ${b('Boʻsh blank (chop etish)')} bilan qogʻozda toʻldirib, keyin panelga kiriting. Bayonnoma oxirida «Baholash mezonlari va shkalasi» sahifasi bor: har bir mezon qanday tekshirilishi va 1, 2, 3 ball qachon qoʻyilishi yozilgan. «Tez baholash» jadvalida M1–M5 ustiga sichqonchani olib borsangiz ham shu tavsif chiqadi.`,
       '«Pilot rejasi» kartochkasi joriy haftani, keyingi diagnostika kunini va tajriba guruhi bolalari haftasiga yetarlicha oʻynayotganini koʻrsatadi.',
       '<b>Muhim:</b> pilot davomida oʻyin sharoitini oʻzgartirmang (bekatlarni qoʻshmang yoki oʻchirmang). Nazorat guruhi bolalari oʻyinni oʻynamasligi kerak.'
     ])),
@@ -65,7 +65,7 @@ function guideHtml(admin) {
     `${b('Foydalanuvchilar')} — yangi pedagoglarni tasdiqlash, bloklash, rolini oʻzgartirish.`,
     `${b('Bekatlar')} — bekatlarni sayohatlar boʻyicha tahrirlash, yangi bekat va topshiriqlar (AI yordamida ham).`,
     `${b('Sozlamalar')} — bekatlarni tartib bilan ochish, qoʻshimcha sayohatlarni yopish, Azizaning salomi, namunaviy bekatlarni tiklash va <b>zaxira nusxa</b> (pilot davomida haftasiga bir marta oling).`,
-    `${b('Tadqiqot')} → «Pilot rejasi» — pilot va diagnostika sanalarini kiritish. Natijalar Excel faylga dissertatsiya jadvallari koʻrinishida yuklanadi.`
+    `${b('Tadqiqot')} → «Pilot rejasi» — pilot va diagnostika sanalarini, tadqiqotchi ismi va telefonini kiritish (rozilik xatida chiqadi; telefonni faqat pedagoglar koʻradi). Birinchi marta ochilganda sanalar taklif sifatida toʻldirilgan boʻladi. Natijalar Excel faylga dissertatsiya jadvallari koʻrinishida yuklanadi.`
   ])));
   parts.push(`<section class="gd-step gd-faq"><h3>Tez-tez soʻraladigan savollar</h3>${ul([
     '<b>Bola rasmli parolni unutdi.</b> «Guruhlar va bolalar» → bolaning qatoridagi «Parol» — yangisini qoʻying yoki olib tashlang.',

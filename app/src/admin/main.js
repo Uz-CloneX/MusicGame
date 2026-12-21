@@ -5,7 +5,7 @@
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
 import { $, esc, modal, close, ask, toast, page, errText, fdt, fdShort, p2, downloadCsv } from '../lib/util.js';
-import { SND, HER, CRIT, LV, DEF, DEF_MAPS, MAPS, MAP, mapOf, INST_NAME, ECHO_INST, NOTE_NAME, WELCOME, starsOf, AVATARS, AV_NAME, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit } from '../lib/content.js';
+import { SND, HER, CRIT, CRIT_DESC, CRIT_HOW, LV, DEF, DEF_MAPS, MAPS, MAP, mapOf, INST_NAME, ECHO_INST, NOTE_NAME, WELCOME, starsOf, AVATARS, AV_NAME, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit } from '../lib/content.js';
 import { IC, icon, STAR, LOGO } from '../lib/art.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
@@ -16,7 +16,7 @@ import { chartPanels, chartLegend, chartSvg, downloadPng } from '../lib/rxchart.
 import { downloadXlsx } from '../lib/xlsx.js';
 import { parseNames, freeAvatars } from '../lib/roster.js';
 import { selectAll } from '../lib/paged.js';
-import { normPilot, validatePilot, pilotStatus, fidelity, PILOT_PHASES } from '../lib/pilot.js';
+import { normPilot, validatePilot, pilotStatus, fidelity, suggestPilot, normContact, PILOT_PHASES } from '../lib/pilot.js';
 import { initLearn, aLearn, LACT, learnLeave } from './learn.js';
 import { aGuide, guidePrintHtml } from './guide.js';
 import { installErrorLog } from '../lib/errlog.js';
@@ -26,7 +26,7 @@ const root = document.getElementById('root');
 const MODE = document.body.dataset.mode === 'admin' ? 'admin' : 'teacher';
 const HOME_TAB = MODE === 'admin' ? 'foydalanuvchilar' : 'stat';
 const S = {
-  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {}, act: [], chats: [], asm: [], rxNames: false, rxQuick: null, rxEdit: {}, pilot: normPilot(null), pilotEdit: false,
+  user: null, prof: null, stations: [], groups: [], students: [], results: [], parents: [], users: [], set: {}, act: [], chats: [], asm: [], rxNames: false, rxQuick: null, rxEdit: {}, pilot: normPilot(null), contact: normContact(null), pilotEdit: false,
   tab: 'stat', gf: '', ai: { g: '', gKey: null, gBusy: false }, loadedAt: 0
 };
 let E = null, GEN = [];
@@ -46,10 +46,11 @@ async function load() {
     selectAll(o => sb.from('activity').select('student_id, station_id, task_idx, task_type, score, ms, at', o).order('id')),
     sb.from('chat_log').select('student_id, hero, kid_text, hero_text, at').order('at', { ascending: false }).limit(300),
     selectAll(o => sb.from('assessments').select('student_id, phase, scores, note, at', o).order('student_id').order('phase')),
-    sb.from('settings').select('pilot').eq('id', 1).maybeSingle()
+    sb.from('settings').select('pilot').eq('id', 1).maybeSingle(),
+    sb.from('research_contact').select('researcher, phone').eq('id', 1).maybeSingle()
   ]);
   if (isAdmin()) q.push(loadSettings(), sb.rpc('admin_list_users'));
-  const [[st, g, s, r, sp, set, users], [act, chats, asm, pil]] = await Promise.all([Promise.all(q), extra]);
+  const [[st, g, s, r, sp, set, users], [act, chats, asm, pil, rc]] = await Promise.all([Promise.all(q), extra]);
   for (const x of [g, s, r, sp, users]) if (x?.error) throw x.error;
   S.stations = st; S.groups = g.data || []; S.students = s.data || []; S.results = (r.data || []).map(mapResult);
   S.parents = sp.data || [];
@@ -57,6 +58,7 @@ async function load() {
   S.chats = chats.data || [];
   S.asm = asm.data || [];
   if (!pil?.error) S.pilot = normPilot(pil?.data?.pilot);
+  if (!rc?.error) S.contact = normContact(rc?.data);
   if (isAdmin()) { S.set = set || {}; S.users = users.data || []; }
   S.loadedAt = Date.now();
 }
@@ -239,6 +241,7 @@ function openSheet(hint, html) {
 
 // Diagnostika bayonnomasi: boʻsh blank (kuzatishda qoʻlda toʻldiriladi) yoki saqlangan baholar bilan
 const LV_DESC = { 3: 'topshiriqni mustaqil va toʻgʻri bajaradi', 2: 'qisman toʻgʻri yoki kattalar yordamida bajaradi', 1: 'bajara olmaydi yoki javobi tasodifiy' };
+const rubTitle = (k, n) => [n, ...[3, 2, 1].map(v => `${v} — ${CRIT_DESC[k]?.[v] || LV_DESC[v]}`)].join('\n');
 function showProtocol(phase, fill) {
   const K = kids(), gs = S.groups.filter(g => K.some(s => s.group_id === g.id));
   const sec = (g, i) => {
@@ -250,11 +253,14 @@ function showProtocol(phase, fill) {
     return `<section class="pr-sec"${i ? ' style="break-before:page"' : ''}><h1>Diagnostika bayonnomasi: ${esc(PHASE_NAME[phase].toLowerCase())}</h1>
     <p>Guruh: <b>${esc(g.name)}</b>${g.cohort ? ` (${esc(COHORT_NAME[g.cohort].toLowerCase())})` : ''} · Bolalar: ${list.length} · Sana: ____________ · Pedagog: ______________________</p>
     <table class="pr"><thead><tr><th>№</th><th>Bolaning ismi</th>${CRIT.map((_, j) => `<th>M${j + 1}</th>`).join('')}<th>Oʻrtacha</th><th>Daraja</th><th>Izoh</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="pr-legend"><p><b>Mezonlar:</b> ${CRIT.map(([, n], j) => `M${j + 1} — ${esc(n)}`).join('; ')}.</p>
-    <p><b>Ball:</b> ${[3, 2, 1].map(v => `${v} — ${LV[v].toLowerCase()} (${LV_DESC[v]})`).join('; ')}.</p>
+    <div class="pr-legend"><p><b>Ball:</b> ${[3, 2, 1].map(v => `${v} — ${LV[v].toLowerCase()} (${LV_DESC[v]})`).join('; ')}.</p>
     <p><b>Umumiy daraja</b> (mezonlar oʻrtachasi): 1,00–1,66 — boshlangʻich; 1,67–2,33 — oʻrta; 2,34–3,00 — yuqori.</p></div></section>`;
   };
-  openSheet(fill ? 'Saqlangan baholar bilan bayonnoma (dissertatsiya ilovasi uchun).' : 'Boʻsh blank: kuzatish paytida qoʻlda toʻldiring, keyin «Tez baholash» jadvaliga kiriting.', gs.map(sec).join('') || '<p>Bolalar yoʻq.</p>');
+  const rubric = `<section class="pr-sec" style="break-before:page"><h1>Baholash mezonlari va shkalasi</h1>
+  <p class="small">Har bir mezon kuzatish yoki qisqa oʻyin-topshiriq orqali baholanadi. Bola charchagan yoki xohlamasa, baholash boshqa kunga qoldiriladi.</p>
+  <table class="pr pr-rub"><thead><tr><th>Mezon</th><th>Qanday tekshiriladi</th>${[3, 2, 1].map(v => `<th>${v} — ${esc(LV[v].toLowerCase())}</th>`).join('')}</tr></thead>
+  <tbody>${CRIT.map(([k, n], j) => `<tr><td><b>M${j + 1}.</b> ${esc(n)}</td><td>${esc(CRIT_HOW[k] || '')}</td>${[3, 2, 1].map(v => `<td>${esc(CRIT_DESC[k]?.[v] || LV_DESC[v])}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
+  openSheet(fill ? 'Saqlangan baholar bilan bayonnoma (dissertatsiya ilovasi uchun).' : 'Boʻsh blank: kuzatish paytida qoʻlda toʻldiring, keyin «Tez baholash» jadvaliga kiriting.', (gs.map(sec).join('') || '<p>Bolalar yoʻq.</p>') + rubric);
 }
 
 // Guruh uchun chop etiladigan kartochkalar: bola rasmi, guruh kodi, ota-ona kodi
@@ -281,7 +287,7 @@ function assessModal(id) {
   const s = S.students.find(x => x.id === id); if (!s) return;
   const a = s.assess || {}, av = avgOf(id), sug = av >= 80 ? 3 : av >= 50 ? 2 : av > 0 ? 1 : 0;
   modal(`<h2>${esc(s.name)}</h2><p class="mut">Oʻyin natijasi: <b>${av}%</b>${sug ? ` — tavsiya etilgan daraja: <b>${LV[sug]}</b>` : ''}</p>
-  ${CRIT.map(([k, n]) => { const sk = coachOf(id).skills[k]; return `<label class="f">${n}${sk.v != null ? ` <span class="mut small">(oʻyinda ${sk.v}% — tavsiya: ${LV[autoLevel(sk.v)]})</span>` : ''}<select data-c="${k}"><option value="">— tanlang —</option>${[1, 2, 3].map(v => `<option value="${v}" ${+a[k] === v ? 'selected' : ''}>${LV[v]}</option>`).join('')}</select></label>`; }).join('')}
+  ${CRIT.map(([k, n]) => { const sk = coachOf(id).skills[k]; return `<label class="f">${n}${sk.v != null ? ` <span class="mut small">(oʻyinda ${sk.v}% — tavsiya: ${LV[autoLevel(sk.v)]})</span>` : ''}<select data-c="${k}"><option value="">— tanlang —</option>${[1, 2, 3].map(v => `<option value="${v}" ${+a[k] === v ? 'selected' : ''} title="${esc(CRIT_DESC[k]?.[v] || '')}">${LV[v]}</option>`).join('')}</select></label>`; }).join('')}
   ${aiEnabled ? `<div class="ai"><div class="row"><button class="btn ai-b sm" data-act="aiKid" data-id="${esc(id)}">✨ AI tahlili</button><span class="mut small">AI ga natijalar va baholar yuboriladi, bolaning ismi emas.</span></div><div class="aibox" id="aiOut" hidden></div><div><button class="btn ghost sm" id="aiUse" data-act="aiUse" hidden>Izohga qoʻshish</button></div></div>` : ''}
   <label class="f">Izoh (ota-onaga ham koʻrinadi)<textarea id="anote" maxlength="4000">${esc(s.note || '')}</textarea></label>${s.assessed_at ? `<p class="mut small">Oxirgi baholash: ${fdt(s.assessed_at)}</p>` : ''}<div class="row"><button class="btn tq" data-act="assessSave" data-id="${esc(id)}">Saqlash</button><button class="btn ghost" data-act="close">Yopish</button></div>`);
 }
@@ -308,9 +314,13 @@ function rxData() {
 /* ---------- pilot rejasi: taqvim va tajriba sifati ---------- */
 const dmy = s => (s ? s.split('-').reverse().join('.') : '—');
 function pilotForm() {
-  const p = S.pilot, inp = (k, l) => `<label class="f">${l}<input type="date" name="${k}" value="${esc(p[k])}"></label>`;
-  return `<form id="pilotF" class="aform pgrid">${inp('start', 'Pilot boshlanishi')}${inp('end', 'Pilot tugashi')}${PHASES.map(([k, n]) => inp(k, `${n}: diagnostika kuni`)).join('')}
+  const fresh = !pilotStatus(S.pilot).set;
+  const p = fresh ? { ...S.pilot, ...suggestPilot(), } : S.pilot, c = { ...S.contact, researcher: S.contact.researcher || (isAdmin() && S.prof?.full_name) || '' };
+  const inp = (k, l) => `<label class="f">${l}<input type="date" name="${k}" value="${esc(p[k])}"></label>`;
+  return `${fresh ? '<p class="note small">Sanalar taklif sifatida toʻldirildi: 8 hafta, birinchi dushanbagacha rozilik xatlarini yigʻishga kamida bir hafta. Kerak boʻlsa oʻzgartiring va «Saqlash»ni bosing.</p>' : ''}<form id="pilotF" class="aform pgrid">${inp('start', 'Pilot boshlanishi')}${inp('end', 'Pilot tugashi')}${PHASES.map(([k, n]) => inp(k, `${n}: diagnostika kuni`)).join('')}
   <label class="f">Tajriba guruhidagi bola haftasiga kamida necha kun oʻynashi kerak<input type="number" name="minWeekly" min="1" max="7" required value="${p.minWeekly}"></label>
+  <label class="f">Tadqiqotchi (rozilik xatida)<input name="researcher" maxlength="80" autocomplete="name" value="${esc(c.researcher)}"></label>
+  <label class="f">Tadqiqotchi telefoni<input name="phone" type="tel" maxlength="30" autocomplete="tel" placeholder="+998 __ ___ __ __" value="${esc(c.phone)}"></label>
   <div class="row" style="align-self:end"><button class="btn tq">Saqlash</button>${pilotStatus(p).set ? '<button class="btn ghost" type="button" data-act="pilotEdit">Bekor qilish</button>' : ''}</div></form>`;
 }
 const kidList = rows => rows.map(r => `${esc(r.name)} <span class="mut small">(${esc(gname(r.group))})</span>`).join(', ');
@@ -340,7 +350,7 @@ function pilotCard() {
   }
   return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h3>Pilot rejasi</h3>${isAdmin() ? '<button class="btn ghost sm" data-act="pilotEdit">Sanalarni oʻzgartirish</button>' : ''}</div>
   <p style="margin:6px 0"><b>${head}</b></p><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(st.progress * 100)}" aria-label="Pilot jarayoni"><i style="width:${st.progress * 100}%"></i></div>
-  ${ms ? `<ul class="plist">${ms}</ul>` : '<p class="mut small">Diagnostika sanalari belgilanmagan.</p>'}${fid}</div>`;
+  ${ms ? `<ul class="plist">${ms}</ul>` : '<p class="mut small">Diagnostika sanalari belgilanmagan.</p>'}${S.contact.researcher || S.contact.phone ? `<p class="mut small">Tadqiqotchi: ${esc(S.contact.researcher || '—')}${S.contact.phone ? `, tel. ${esc(S.contact.phone)}` : ''}</p>` : ''}${fid}</div>`;
 }
 
 // Ota-ona (qonuniy vakil) roziligi xati: har bir bola uchun alohida sahifa
@@ -363,7 +373,7 @@ function showConsent(g) {
     <li><b>Qanday ishlatiladi:</b> faqat ilmiy maqsadda. Dissertatsiya va maqolalarda natijalar umumlashtirilgan holda, bolaning ismi koʻrsatilmasdan beriladi.</li>
     <li><b>Ishtirok ixtiyoriy.</b> Rozilikni istalgan vaqtda qaytarib olishingiz mumkin — bu farzandingizning bogʻchadagi tarbiyasiga hech qanday taʼsir qilmaydi. Soʻrovingiz bilan uning maʼlumotlari oʻchiriladi.</li>
   </ul>
-  <p>Savollar boʻlsa: pedagog <b>${ped ? esc(ped) : '______________________'}</b>; tadqiqotchi ______________________, tel. ____________________.</p>
+  <p>Savollar boʻlsa: pedagog <b>${ped ? esc(ped) : '______________________'}</b>; tadqiqotchi ${S.contact.researcher ? `<b>${esc(S.contact.researcher)}</b>` : '______________________'}, tel. ${S.contact.phone ? `<b>${esc(S.contact.phone)}</b>` : '____________________'}.</p>
   <div class="cns-sign"><p>Men, ________________________________________ (ota-ona yoki qonuniy vakilning F.I.Sh.),</p>
   <p>farzandim <b>${esc(s.name)}</b>ning ushbu tadqiqotda ishtirok etishiga:</p>
   <p class="cns-box"><span>☐ roziman</span><span>☐ rozi emasman</span></p>
@@ -465,7 +475,7 @@ function quickGrid(K, p) {
     }).join('')}<td data-l="Daraja" id="ql-${esc(s.id)}">${qLevel(s.id, p)}</td></tr>`;
   }).join('');
   return `<p class="mut small"><b>${PHASE_NAME[p]}</b> bosqichi. Har bir mezon uchun ballni bosing: <b>1</b> — boshlangʻich, <b>2</b> — oʻrta, <b>3</b> — yuqori. «oʻyin: N» — oʻyin natijasidan chiqqan tavsiya (faqat yoʻl-yoʻriq). Tugatgach, «Saqlash»ni bosing. Izoh yozish uchun oddiy koʻrinishdagi katakchadan foydalaning.</p>
-  <div class="scroll"><table class="stack qgrid"><thead><tr><th>Bola</th>${CRIT.map(([, n], i) => `<th title="${esc(n)}">M${i + 1}<div class="mut small qth">${esc(n)}</div></th>`).join('')}<th>Daraja</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="scroll"><table class="stack qgrid"><thead><tr><th>Bola</th>${CRIT.map(([k, n], i) => `<th title="${esc(rubTitle(k, n))}">M${i + 1}<div class="mut small qth">${esc(n)}</div></th>`).join('')}<th>Daraja</th></tr></thead><tbody>${rows}</tbody></table></div>
   <div class="row qbar">${qSaveBtn(p)}<span class="mut small qwarn">Saqlanmagan baholar sahifa yopilsa yoʻqoladi.</span></div>
   <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="protocol" data-p="${p}">Boʻsh blank (chop etish)</button><button class="btn ghost sm" data-act="protocol" data-p="${p}" data-fill="1">Toʻldirilgan bayonnoma</button></div>`;
 }
@@ -480,7 +490,7 @@ function diagModal(id, phase) {
   const s = S.students.find(x => x.id === id); if (!s) return;
   const rec = asmOf(id, phase), sc = rec?.scores || {}, c = coachOf(id);
   modal(`<h2>${esc(s.name)}: ${PHASE_NAME[phase].toLowerCase()}</h2><p class="mut">Bolani kuzatish, suhbat yoki topshiriq asosida har bir mezonni baholang.</p>
-  ${CRIT.map(([k, n], i) => { const sk = c.skills[k]; return `<label class="f">M${i + 1}. ${n}${sk.v != null ? ` <span class="mut small">(oʻyinda ${sk.v}% — tavsiya: ${LV[autoLevel(sk.v)]})</span>` : ''}<select data-c="${k}"><option value="">— baholanmagan —</option>${[1, 2, 3].map(v => `<option value="${v}" ${+sc[k] === v ? 'selected' : ''}>${v} — ${LV[v]}</option>`).join('')}</select></label>`; }).join('')}
+  ${CRIT.map(([k, n], i) => { const sk = c.skills[k]; return `<label class="f">M${i + 1}. ${n}${sk.v != null ? ` <span class="mut small">(oʻyinda ${sk.v}% — tavsiya: ${LV[autoLevel(sk.v)]})</span>` : ''}<select data-c="${k}"><option value="">— baholanmagan —</option>${[1, 2, 3].map(v => `<option value="${v}" ${+sc[k] === v ? 'selected' : ''} title="${esc(CRIT_DESC[k]?.[v] || '')}">${v} — ${LV[v]}${CRIT_DESC[k] ? `: ${esc(CRIT_DESC[k][v])}` : ''}</option>`).join('')}</select></label>`; }).join('')}
   <label class="f">Izoh (faqat pedagog va administratorga koʻrinadi)<textarea id="dnote" maxlength="2000">${esc(rec?.note || '')}</textarea></label>${rec ? `<p class="mut small">Saqlangan: ${fdt(rec.at)}</p>` : ''}
   <div class="row"><button class="btn tq" data-act="diagSave" data-id="${esc(id)}" data-p="${phase}">Saqlash</button>${rec ? `<button class="btn pom" data-act="diagDel" data-id="${esc(id)}" data-p="${phase}">Oʻchirish</button>` : ''}<button class="btn ghost" data-act="close">Yopish</button></div>`);
 }
@@ -796,7 +806,7 @@ const ACT = {
       ['Yuklangan sana', new Date().toLocaleString('uz-UZ')],
       ['Bolalar soni', K.length],
       [],
-      ['Mezonlar'], ...CRIT.map(([, n], i) => [`M${i + 1}`, n]),
+      ['Mezonlar', '', 'Qanday tekshiriladi', '3 ball', '2 ball', '1 ball'], ...CRIT.map(([k, n], i) => [`M${i + 1}`, n, CRIT_HOW[k] || '', ...[3, 2, 1].map(v => CRIT_DESC[k]?.[v] || LV_DESC[v])]),
       [],
       ['Baholash shkalasi', '1 — boshlangʻich, 2 — oʻrta, 3 — yuqori daraja'],
       ['Umumiy daraja', 'Mezonlar oʻrtachasi: 1,00–1,66 — boshlangʻich; 1,67–2,33 — oʻrta; 2,34–3,00 — yuqori'],
@@ -980,11 +990,14 @@ document.addEventListener('submit', async e => {
       const raw = Object.fromEntries(['start', 'end', ...PILOT_PHASES].map(k => [k, String(fd.get(k) || '')]));
       raw.minWeekly = Number(fd.get('minWeekly'));
       const bad = validatePilot(raw); if (bad) return toast(bad);
-      const pilot = normPilot(raw);
-      const { data, error } = await sb.from('settings').update({ pilot, updated_at: new Date().toISOString() }).eq('id', 1).select('pilot');
+      const pilot = normPilot(raw), contact = normContact({ researcher: fd.get('researcher'), phone: fd.get('phone') }), now = new Date().toISOString();
+      const { data, error } = await sb.from('settings').update({ pilot, updated_at: now }).eq('id', 1).select('pilot');
       if (error) return toast(errText(error));
       if (!data?.length) return toast('Saqlanmadi: pilot sanalarini faqat administrator oʻzgartira oladi.');
-      S.pilot = normPilot(data[0].pilot); S.pilotEdit = false; render(); toast('Pilot rejasi saqlandi.');
+      S.pilot = normPilot(data[0].pilot); S.pilotEdit = false;
+      const rc = await sb.from('research_contact').update({ ...contact, updated_at: now }).eq('id', 1).select('researcher, phone');
+      if (!rc.error && rc.data?.length) S.contact = normContact(rc.data[0]);
+      render(); toast(rc.error || !rc.data?.length ? 'Pilot rejasi saqlandi, lekin tadqiqotchi maʼlumotlari saqlanmadi.' : 'Pilot rejasi saqlandi.');
     },
     profF: async () => { const { error } = await sb.from('profiles').update({ full_name: fd.get('full_name').trim(), organization: fd.get('organization').trim() || null }).eq('id', S.user.id); if (error) return toast(errText(error)); S.prof = await getProfile(S.user.id); toast('Saqlandi.'); render(); },
     pwF: async () => { const { error } = await sb.auth.updateUser({ password: fd.get('password') }); if (error) return toast(errText(error)); f.reset(); toast('Parol almashtirildi.'); }

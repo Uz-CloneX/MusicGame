@@ -1,6 +1,6 @@
 # Loyiha rejasi — «Musiqiy ertaklar olamiga sayohat»
 
-Yangilangan: 2026-12-16
+Yangilangan: 2026-12-21
 
 ## Bajarilgan
 
@@ -17,6 +17,7 @@ Yangilangan: 2026-12-16
 | 7 | «Uskunalar»: 11 ta milliy cholgʻu (chalish), «Qaysi cholgʻu?», ritm va aks-sado oʻyinlari; «Bastakor» (nota yoʻlida kuy yaratish, «Notani top»); «DJ pulti» (looplar, effektlar, bolaning oʻz kuyi) | ✅ — haqiqiy ovoz yozuvlari kutilmoqda (`public/samples/README.md`) |
 | 8 | «Oʻrganish»: pedagog mavzular tuzadi; rasm, audio, video, PDF yuklaydi (20 MB gacha); notalarni soʻz bilan yozadi (nota yoʻlida koʻrinadi, chalinadi, «Bastakor»da ochiladi); AI qiziqarli maʼlumotlar va AI izohlar (pedagog tekshirib saqlaydi); bola mavzuni qahramon bilan muhokama qiladi | ✅ |
 | 9 | 5 ta yangi sayohat (25 bekat) va 3 ta yangi oʻyin turi: «Qaysi cholgʻu?», «Kuyni takrorla», «Notani top» | ✅ |
+| 10 | Pilotga oxirgi tayyorgarlik: M1–M5 boʻyicha 1/2/3 ball tavsiflari va tekshirish usuli (bayonnoma, «Tez baholash», Excel); taklif etilgan pilot sanalari; tadqiqotchi ismi va telefoni rozilik xatida (telefon alohida jadvalda, faqat pedagoglar oʻqiydi); rubob va qoʻshnay uchun fizik modelli sintez | ✅ — mezon tavsiflari taklif: dissertatsiyadagi shkala bilan solishtirib, kerak boʻlsa `supabase/functions/_shared/content.js` (`CRIT_DESC`, `CRIT_HOW`) da oʻzgartiriladi |
 
 ## Keyingi bosqichlar (kelishilgan tartibda)
 
