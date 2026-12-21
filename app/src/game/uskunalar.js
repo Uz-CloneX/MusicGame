@@ -5,6 +5,7 @@ import { INSTRUMENTS, INST, FAMILIES, SECTIONS, isMelodic, isSustained, instKeys
 import { PHOTO } from '../lib/instphoto.js';
 import { playNote, playHit, degreeName, degreeColor, degreeMidi, loadSampleList, loadInstrument, hasSamples, demoInfo, playDemo, stopDemo, demoPlaying, sampleCredit } from '../lib/instsound.js';
 import { ac } from '../lib/audio.js';
+import { tunesFor, tuneSec } from '../lib/tunes.js';
 
 let X = null; // { app, esc, hero, voice, spk, praise }
 const U = { id: null, g: null, timers: [], real: {} };
@@ -22,7 +23,45 @@ export function instPhoto(id, cls = 'uphoto') {
 const photoCredit = id => { const p = PHOTO[id]; return p ? `Rasm: ${X.esc(p.by)}, ${X.esc(p.lic)} — <a href="${X.esc(p.src)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : ''; };
 
 const later = (f, ms) => { U.timers.push(setTimeout(f, ms)); };
-export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g = null; stopDemo(); demoBtn(); if (U.kStop) { U.kStop(); U.kStop = null; } }
+export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g = null; stopDemo(); demoBtn(); tuneStop(); if (U.kStop) { U.kStop(); U.kStop = null; } }
+
+/* ---------- namuna kuylar: oldindan rejalashtiruvchi (lookahead) — toʻxtatilganda kelajakdagi notalar chalinmaydi ---------- */
+let TP = null; // { id, tune, i, t, iv, stops }
+function tuneStop() {
+  if (!TP) return;
+  clearInterval(TP.iv); TP.stops.forEach(f => { try { f(); } catch { /* */ } }); TP = null;
+  document.querySelectorAll('[data-act="uTune"]').forEach(b => { b.setAttribute('aria-pressed', 'false'); b.classList.remove('on'); });
+}
+function tuneEvent(id, ev, t, dur) {
+  const x = INST[id], v = ev[0], c = ac(), ms = Math.max(0, (t - c.currentTime) * 1000);
+  if (v == null) return;
+  if (TP.tune.kind === 'key') { const m = instKeys(id)[v]; const st = playNote(id, m, dur * 0.95, t); if (typeof st === 'function') TP.stops.push(st); later(() => flash(`.ukey[data-key="${m}"], .uart [data-k="${v}"]`, 'on', Math.min(600, dur * 900)), ms); return; }
+  if (TP.tune.kind === 'hit') {
+    [].concat(v).forEach(h => { const k = typeof h === 'number' ? x.hits[h % x.hits.length][0] : h; playHit(id, k, t); later(() => flash(`.ukey[data-hitkey="${k}"]`), ms); });
+    return;
+  }
+  const m = degreeMidi(v, x.base), st = playNote(id, m, dur * 0.92, t);
+  if (typeof st === 'function' && isSus(id)) TP.stops.push(st);
+  later(() => { flash(`.ukey[data-key="${m}"]`, 'on', Math.min(500, dur * 900)); flash(`.uart .pkey[data-midi="${m}"], .uart .xbar[data-midi="${m}"], .uart [data-deg="${v}"]`, 'on', 220); }, ms);
+}
+async function tunePlay(id, tid, btn) {
+  const same = TP && TP.id === id && TP.tune.id === tid;
+  uskStop(); if (same) return;
+  const tune = tunesFor(id).find(t => t.id === tid); if (!tune) return;
+  btn?.setAttribute('aria-pressed', 'true'); btn?.classList.add('on');
+  await warmUp(id);
+  if (U.id !== id || btn?.getAttribute('aria-pressed') !== 'true') return;
+  const c = ac(), spb = 60 / tune.bpm, list = tune.notes || tune.steps;
+  TP = { id, tune, i: 0, t: c.currentTime + 0.12, stops: [], iv: 0 };
+  const me = TP;
+  const pump = () => {
+    if (TP !== me) return;
+    while (me.i < list.length && me.t < c.currentTime + 0.25) { const ev = list[me.i++], d = ev[1] * spb; tuneEvent(id, ev, me.t, d); me.t += d; }
+    if (me.i >= list.length && c.currentTime > me.t + 0.3) tuneStop();
+    if (me.stops.length > 16) me.stops.splice(0, me.stops.length - 16);
+  };
+  me.iv = setInterval(pump, 50); pump();
+}
 const say = text => { if (X.voice.auto) X.voice.speak(text, 'aziza'); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -32,22 +71,25 @@ const ICON_VS = `<svg viewBox="0 0 200 90" aria-hidden="true"><circle cx="56" cy
 const ICON_DJ = `<svg viewBox="0 0 200 90" aria-hidden="true"><rect x="6" y="8" width="188" height="76" rx="14" fill="#2d2440"/><circle cx="52" cy="46" r="30" fill="#151020"/><circle cx="52" cy="46" r="20" fill="none" stroke="#3b3152" stroke-width="2"/><circle cx="52" cy="46" r="7" fill="#e53935"/><circle cx="148" cy="46" r="30" fill="#151020"/><circle cx="148" cy="46" r="20" fill="none" stroke="#3b3152" stroke-width="2"/><circle cx="148" cy="46" r="7" fill="#1e88e5"/><rect x="92" y="20" width="16" height="52" rx="4" fill="#3b3152"/><rect x="90" y="38" width="20" height="10" rx="3" fill="#fdd835"/></svg>`;
 
 /* ---------- roʻyxat: bosh sahifa (ikki boʻlim) va boʻlim sahifasi ---------- */
+const DJ_COL = ['djpult', 'vinil', 'sempler', 'launchpad'];
 const card = x => `<a class="ucard" href="#uskuna-${x.id}" style="--c:${x.color}"><span class="uimg">${instPhoto(x.id)}</span><b>${x.n}</b></a>`;
 export function vUsk(sec = '') {
   uskStop();
   if (SEC[sec]) return vSection(sec);
-  const intro = 'Cholgʻular ikki boʻlimda: oʻzbek milliy cholgʻulari va zamonaviy cholgʻular. Boʻlimni tanlang!';
+  const intro = 'Bu yerda oʻzbek milliy cholgʻulari, zamonaviy cholgʻular hamda DJ va elektron uskunalar bor. Boʻlimni tanlang!';
   const collage = s => ofSec(s).slice(0, 4).map(x => instPhoto(x.id, 'ucol')).join('');
   X.app.innerHTML = `<div class="wrap usk"><div class="hero"><div><h1>Uskunalar</h1><p class="mut">Cholgʻularni bosib, chalib koʻring: har birining haqiqiy ovozi va fotosurati bor.</p></div></div>
   <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
-  <div class="usecs">${SECTIONS.map(([s, n, d, c]) => `<a class="usec" href="#uskunalar-${s}" style="--c:${c}"><span class="ucols">${collage(s)}</span><b>${n}</b><small class="mut">${d}</small><span class="ucount">${ofSec(s).length} ta cholgʻu</span></a>`).join('')}</div>
+  <div class="usecs">${SECTIONS.map(([s, n, d, c]) => `<a class="usec" href="#uskunalar-${s}" style="--c:${c}"><span class="ucols">${collage(s)}</span><b>${n}</b><small class="mut">${d}</small><span class="ucount">${ofSec(s).length} ta cholgʻu</span></a>`).join('')}
+    <a class="usec" href="#uskunalar-dj" style="--c:#6a1b9a"><span class="ucols">${DJ_COL.map(id => `<img class="ucol" src="${import.meta.env?.BASE_URL || '/'}img/inst/${id}.jpg" width="${PHOTO[id]?.w || 4}" height="${PHOTO[id]?.h || 3}" alt="" loading="lazy" decoding="async">`).join('')}</span><b>DJ va elektron uskunalar</b><small class="mut">DJ pulti, vinil pleyer, mikser, sempler, drum-mashina va launchpad — haqiqiysidek ishlaydi</small><span class="ucount">6 ta uskuna</span></a></div>
   <section><h2>Oʻyinlar</h2><div class="ucards">
     <a class="ucard scard" href="#uskunalar-oyin" style="--c:#a35d27"><span class="uthumb">${ICON_EAR}</span><b>Qaysi milliy cholgʻu?</b><small class="mut">Ovozidan tanish</small></a>
     <a class="ucard scard" href="#uskunalar-oyin-z" style="--c:#1e88e5"><span class="uthumb">${ICON_EAR}</span><b>Qaysi zamonaviy cholgʻu?</b><small class="mut">Ovozidan tanish</small></a>
     <a class="ucard scard" href="#uskunalar-farq" style="--c:#2e7d32"><span class="uthumb">${ICON_VS}</span><b>Milliymi yoki zamonaviymi?</b><small class="mut">Ovozga qarab boʻlimni toping</small></a></div></section>
   <section><h2>Ijodxona</h2><p class="mut small">Oʻz kuyingizni notalar bilan yozing yoki DJ boʻlib, ritm va kuylarni aralashtiring.</p><div class="ucards">
     <a class="ucard scard" href="#uskunalar-bastakor" style="--c:#1e88e5"><span class="uthumb">${ICON_STAFF}</span><b>Bastakor</b><small class="mut">Notalar bilan kuy yaratish</small></a>
-    <a class="ucard scard" href="#uskunalar-dj" style="--c:#6a1b9a"><span class="uthumb">${ICON_DJ}</span><b>DJ pulti</b><small class="mut">Ritm, bas va kuyni aralashtirish</small></a></div></section></div>`;
+    <a class="ucard scard" href="#uskunalar-dj-djpult" style="--c:#6a1b9a"><span class="uthumb">${ICON_DJ}</span><b>DJ pulti</b><small class="mut">Ikki trekni aralashtirish</small></a>
+    <a class="ucard scard" href="#uskunalar-loop" style="--c:#8e24aa"><span class="uthumb">${ICON_DJ}</span><b>Loop studiyasi</b><small class="mut">Ritm, bas va kuyni tugmalar bilan yoqish</small></a></div></section></div>`;
 }
 function vSection(sec) {
   const [, n, d] = SEC[sec], other = SECTIONS.find(s => s[0] !== sec);
@@ -71,7 +113,22 @@ const HOW = {
   truba: 'Klapanlarni bosing yoki pastdagi tugmalardan notani tanlang.',
   changovuz: 'Tilchani chering — «ding», ramkani bosing — «vau». Pastdagi tugmalar ham chaladi.',
   qayroq: 'Chap juft toshlarni bosing — «tak», oʻng juftni — «tirr».',
-  sato: 'Torni bosing — kamon tortiladi. Dastaning qayerini bossangiz, oʻsha parda chalinadi.'
+  sato: 'Torni bosing — kamon tortiladi. Dastaning qayerini bossangiz, oʻsha parda chalinadi.',
+  organ: 'Klavishlarni bosing: organ quvurlariga havo kiradi va ular kuylaydi. Klavishni qancha ushlab tursangiz, nota shuncha choʻziladi.',
+  marimba: 'Plastinkalarga uring: ostidagi quvurlar ovozni kuchaytiradi. Uzun plastinka — past, kalta — baland.',
+  glokenshpil: 'Metall plastinkalarga uring — qoʻngʻiroqchadek jaranglaydi.',
+  qongiroqlar: 'Quvurlarga uring: uzun quvur past, kalta quvur baland ovoz beradi.',
+  timpani: 'Litavralarga uring: katta qozon past, kichigi baland nota chaladi. Ustidagi yozuv — notasi.',
+  trombon: 'Kulisa holatini tanlang: 1 — eng qisqa (baland), 7 — eng uzun (past). Pastdagi tugmalar ham chaladi.',
+  valtorna: 'Klapanlarni bosing yoki pastdagi tugmalardan notani tanlang.',
+  tuba: 'Klapanlarni bosing yoki pastdagi tugmalardan notani tanlang.',
+  garmonika: 'Teshiklarga «puflang» — bosing: chapdagi teshiklar past, oʻngdagilar baland.',
+  uchburchak: 'Uchburchakka uring — «ding». Tepadagi ushlagichni bossangiz — ovoz qisqa «jim» boʻladi. Ichini bossangiz — tez-tez «trel».',
+  tamburin: 'Oʻrtasiga uring — «chak», jarangdoqlarini bosing — «shiq».',
+  konga: 'Kongalarga kaft bilan uring: kattasi past, kichigi baland.',
+  marakas: 'Marakaslarni bosing — ular shiqillaydi.',
+  kastanyet: 'Qobiqchalarni bosing — «chak-chik»!',
+  gong: 'Gongning oʻrtasiga uring — kuchli «gong», chetiga — yengil ovoz.'
 };
 export function vInst(id) {
   uskStop();
@@ -90,6 +147,8 @@ export function vInst(id) {
   <div id="udemo" class="udemo" hidden></div><p id="ucred" class="mut small ucred" hidden></p>
   <div class="grid2"><section class="card"><h3>Haqiqiy koʻrinishi</h3><figure class="ufig">${instPhoto(id, 'uphoto big')}<figcaption class="mut small">${photoCredit(id)}</figcaption></figure></section>
   <section class="card"><h3>Bilasizmi?</h3><div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(x.fact, 'aziza')}${X.esc(x.fact)}</div></div></section></div>
+  <section class="card"><h3>Namuna ${mel ? 'kuylar' : 'ritmlar'}</h3><p class="mut small">${x.n} oʻz ovozi bilan chaladi — kuy chalinayotganda ${mel ? 'notalar' : 'zarblar'} yorishadi. Qayta bossangiz, toʻxtaydi.</p>
+  <div class="utunes">${tunesFor(id).map(t => `<button class="utune" data-act="uTune" data-t="${t.id}" aria-pressed="false"><b>▶ ${X.esc(t.n)}</b><small class="mut">${X.esc(t.d)} · ${Math.round(tuneSec(t))} s</small></button>`).join('')}</div></section>
   <section class="card"><h3>${game[1]}</h3><p class="mut small">${game[2]}</p><div id="ugame" aria-live="polite"><button class="btn tq" data-act="${game[0]}">Boshlash</button></div></section></div>`;
   srcLabel(id);
   loadSampleList(import.meta.env.BASE_URL).then(() => { if (U.id === id) demoBox(id); return hasSamples(id) ? loadInstrument(id) : false; }).then(ok => { U.real[id] = !!ok; if (U.id === id) srcLabel(id); });
@@ -266,6 +325,7 @@ export const UACT = {
   uRhythm: () => gStart(false),
   uReplay: () => gReplay(),
   uDemo: () => toggleDemo(),
+  uTune: b => tunePlay(U.id, b.dataset.t, b),
   uQuizPlay: () => signature(Q.target),
   uQuizAns: b => { if (Q.ans != null) return; Q.ans = b.dataset.i; if (Q.ans === Q.target) Q.score++; say(Q.ans === Q.target ? 'Toʻgʻri!' : `Bu ${INST[Q.target].n} edi.`); vQuiz(false); },
   uQuizNext: () => { Q.round++; if (Q.round < ROUNDS) qNew(); vQuiz(false); },

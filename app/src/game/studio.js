@@ -1,5 +1,5 @@
 // «Ijodxona»: Bastakor (nota yoʻlida kuy yaratish + «Notani top» oʻyini) va DJ pulti (looplar, effektlar).
-// Ikkalasi ham Uskunalar boʻlimida: #uskunalar-bastakor, #uskunalar-dj.
+// Ikkalasi ham Uskunalar boʻlimida: #uskunalar-bastakor, #uskunalar-loop (DJ boʻlimidagi «Loop studiyasi»).
 import { INST } from '../lib/instruments.js';
 import { playNote, playHit, degreeMidi, degreeName, degreeColor, loadSampleList, loadInstrument } from '../lib/instsound.js';
 import { ac, fx, stopAll, kick, hat, clap, lead, bell, noise, osc } from '../lib/audio.js';
@@ -105,7 +105,7 @@ export function vComposer() {
   </div>
   <div class="grid2">
     <section class="card"><h3>Mening kuylarim</h3><form id="csaveF" class="row"><input name="n" maxlength="30" placeholder="Kuy nomi" aria-label="Kuy nomi"><button class="btn pom sm">Saqlash</button></form><div id="csongs">${songsHtml()}</div>
-      <p class="mut small">Saqlangan kuyni DJ pultida «Mening kuyim» treki sifatida ham chalish mumkin.</p></section>
+      <p class="mut small">Saqlangan kuyni <a href="#uskunalar-loop">Loop studiyasi</a>da «Mening kuyim» treki sifatida ham chalish mumkin.</p></section>
     <section class="card"><h3>Notani top</h3><p class="mut small">Nota yoʻlida qaysi nota turibdi? Toʻgʻri rangli tugmani bosing.</p><div id="ngame" aria-live="polite"><button class="btn tq" data-act="ngStart">Boshlash</button></div></section>
   </div>
   <section class="card clesson"><h3>Nota yoʻli nima?</h3>
@@ -258,7 +258,7 @@ export function vDj() {
   if (!m) delete D.on.kuyim;
   const intro = 'Siz — DJ! Treklarni yoqing: avval ritm, keyin bas va kuy. Hammasi bir tempda chalinadi. Effekt tugmalarini ham bosib koʻring!';
   const groups = ['Ritm', 'Bas', 'Kuy'];
-  X.app.innerHTML = `<div class="wrap usk studio"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar">← Uskunalar</button><h2>DJ pulti</h2><span class="mut small" id="djbar">4 taktli halqa</span></div>
+  X.app.innerHTML = `<div class="wrap usk studio"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar-dj">← DJ uskunalari</button><h2>Loop studiyasi</h2><span class="mut small" id="djbar">4 taktli halqa</span></div>
   <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
   <div class="card djbox">
     <div class="djtop"><button class="btn tq" id="djplay" data-act="djStart">▶ Boshlash</button><div class="djsteps" aria-hidden="true">${'<i></i>'.repeat(16)}</div></div>

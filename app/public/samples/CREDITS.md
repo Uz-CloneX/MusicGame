@@ -86,6 +86,40 @@ Sintezator — elektron cholgʻu, uning ovozi ilovaning oʻzida sintez qilinadi 
 | `baraban` | kick, snare, hat, tom | [KBD-07](https://freesound.org/people/AKUSTIKA/sounds/511232/), [SD-16](https://freesound.org/people/AKUSTIKA/sounds/511244/), [KHC-02](https://freesound.org/people/AKUSTIKA/sounds/511237/), [TM-01B](https://freesound.org/people/AKUSTIKA/sounds/511241/) | AKUSTIKA | CC0 1.0 |
 | `baraban` | crash | [crash Zildjian 16 inches](https://freesound.org/people/Logicogonist/sounds/807993/) | Logicogonist | CC0 1.0 |
 
+### Qoʻshimcha zamonaviy cholgʻular (2026-12-22)
+
+Balandligi oʻlchanib sozlangan; choʻziladigan cholgʻularda (alt, violonchel, kontrabas, organ, pikkolo, goboy, fagot, garmonika,
+valtorna, trombon, tuba) barqaror qism takrorlanadi (`loops.txt`). Organ yozuvlari arxivda bir oktava baland nomlangan — fayllar oʻlchangan haqiqiy balandligi bilan nomlandi.
+Uchburchakning «trel»i — «jim» yozuvini tez-tez takrorlash (alohida fayl yoʻq).
+
+| Papka | Notalar / zarblar | Manba | Muallif | Litsenziya |
+|---|---|---|---|---|
+| `alt` | C3, G3, D4, A4, C5 | [VSCO 2 CE — Viola](https://github.com/sgossner/VSCO-2-CE/tree/master/Strings) | Sam Gossner, Simon Dalzell (Versilian Studios) | CC0 1.0 |
+| `violonchel` | C2, G2, D3, A3, E4 | [VSCO 2 CE — Cello](https://github.com/sgossner/VSCO-2-CE/tree/master/Strings) | Versilian Studios | CC0 1.0 |
+| `kontrabas` | C2, E2, Gs2, Cs3, Gs3 | [VSCO 2 CE — Double bass](https://github.com/sgossner/VSCO-2-CE/tree/master/Strings) | Versilian Studios | CC0 1.0 |
+| `organ` | A3, C4, Ds4, A4, C5 | [VSCO 2 CE — Organ](https://github.com/sgossner/VSCO-2-CE/tree/master/Keys) | Versilian Studios | CC0 1.0 |
+| `pikkolo` | G5, C6, G6, C7 | [VSCO 2 CE — Piccolo](https://github.com/sgossner/VSCO-2-CE/tree/master/Woodwinds) | Versilian Studios | CC0 1.0 |
+| `goboy` | D4, F4, As4, D5, F5 | [VSCO 2 CE — Oboe](https://github.com/sgossner/VSCO-2-CE/tree/master/Woodwinds) | Versilian Studios | CC0 1.0 |
+| `fagot` | A2, C3, G3, C4, E4 | [VSCO 2 CE — Bassoon](https://github.com/sgossner/VSCO-2-CE/tree/master/Woodwinds) | Versilian Studios | CC0 1.0 |
+| `valtorna` | As2, D3, F3, A3, C4 | [VSCO 2 CE — French horn](https://github.com/sgossner/VSCO-2-CE/tree/master/Brass) | Versilian Studios | CC0 1.0 |
+| `trombon` | As2, Ds3, Gs3, C4, Ds4 | [VSCO 2 CE — Tenor trombone](https://github.com/sgossner/VSCO-2-CE/tree/master/Brass) | Versilian Studios | CC0 1.0 |
+| `tuba` | As1, F2, D3, F3, As3 | [VSCO 2 CE — Tuba](https://github.com/sgossner/VSCO-2-CE/tree/master/Brass) | Versilian Studios | CC0 1.0 |
+| `marimba` | C3, G3, F4, C5, G5, F6 | [VSCO 2 CE — Marimba](https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion) | Versilian Studios | CC0 1.0 |
+| `glokenshpil` | G5, C6, G6, C7 | [VSCO 2 CE — Glockenspiel](https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion/Glock) (`qongiroq` bilan bir xil) | Versilian Studios | CC0 1.0 |
+| `qongiroqlar` | C4, G4, C5, F5 | [VSCO 2 CE — Tubular bells](https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion) | Versilian Studios | CC0 1.0 |
+| `timpani` | F2, As2, Cs3, E3, F3 | [VSCO 2 CE — Timpani](https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion) | Versilian Studios | CC0 1.0 |
+| `uchburchak`, `tamburin`, `konga`, `gong` | ding, jim · chak, shiq, trel · past, orta, baland, tap · gong, yengil | [VSCO 2 CE — Percussion](https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion) | Versilian Studios | CC0 1.0 |
+| `basgitara` | G1, B1, D2, G2, A2, D3 | [Freesound — mat_the_glad](https://freesound.org/people/mat_the_glad/) | mat_the_glad | CC0 1.0 |
+| `ukulele` | D4, F4, G4, A4, Cs5, Gs5 | [Freesound — Sadiquecat](https://freesound.org/people/Sadiquecat/) | Sadiquecat | CC0 1.0 |
+| `garmonika` | C4, E4, G4, C5, E5, G5, B5 | [Freesound — Sadiquecat](https://freesound.org/people/Sadiquecat/), [sukondi](https://freesound.org/people/sukondi/) | Sadiquecat, sukondi | CC0 1.0 |
+| `marakas` | shiq, chiq, tez | [Freesound — hollandm](https://freesound.org/people/hollandm/) | hollandm | CC0 1.0 |
+| `kastanyet` | chak, chik, trel | [Freesound — LudwigMueller](https://freesound.org/people/LudwigMueller/), [joshysqaushy](https://freesound.org/people/joshysqaushy/) | LudwigMueller, joshysqaushy | CC0 1.0 |
+
+## DJ va elektron uskunalar
+
+DJ treklari, launchpad kliplari va sempler ovozlari ilovaning oʻzida (brauzerda) yuqoridagi yozuvlar va sintezdan yasaladi —
+alohida audio fayl yuklanmaydi. Drum-mashina ovozlari TR-808 kabi analog sintez bilan yasaladi. Barcha kuylar — ilova uchun yozilgan original kuylar.
+
 ## Muhim eslatma (dissertatsiya uchun)
 
 Haqiqiy cholgʻuning oʻz yozuvlari — karnay (notalar va parcha) hamda dutor parchasi.

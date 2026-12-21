@@ -186,7 +186,31 @@ export const SYNTH = {
   saksofon: { note: (m, t, d) => reed(m, t, d, 0.22, 1500, 2) },
   truba: { note: (m, t, d) => brass(m, t, d, 0.28) },
   ksilofon: { note: (m, t) => xylo(m, t) },
-  baraban: { hit: { kick: kitKick, snare: kitSnare, hat: kitHat, tom: kitTom, crash: kitCrash } }
+  baraban: { hit: { kick: kitKick, snare: kitSnare, hat: kitHat, tom: kitTom, crash: kitCrash } },
+  // yangi zamonaviy cholgʻular (yozuv yuklanguncha)
+  alt: { note: (m, t, d) => bowed(m, t, d, 0.2) },
+  violonchel: { note: (m, t, d) => bowed(m, t, d, 0.24) },
+  kontrabas: { note: (m, t, d) => bowed(m, t, d, 0.28) },
+  basgitara: { note: (m, t) => pluck(m, t, 0.3, 0.6) },
+  ukulele: { note: (m, t) => pluck(m, t, 0.6, 0.45) },
+  organ: { note: (m, t, d) => { synthS(m, t, d, 0.08); synthS(m + 12, t, d, 0.04); } },
+  pikkolo: { note: (m, t, d) => flute(m, t, d, 0.22) },
+  goboy: { note: (m, t, d) => reed(m, t, d, 0.2, 1900, 4) },
+  fagot: { note: (m, t, d) => reed(m, t, d, 0.24, 700, 2) },
+  garmonika: { note: (m, t, d) => reed(m, t, d, 0.16, 2400, 2) },
+  valtorna: { note: (m, t, d) => brass(m, t, d, 0.24) },
+  trombon: { note: (m, t, d) => brass(m, t, d, 0.28) },
+  tuba: { note: (m, t, d) => brass(m, t, d, 0.32) },
+  marimba: { note: (m, t) => { osc(t, 'sine', mf(m), 0.003, 0.9, 0.45); osc(t, 'sine', mf(m) * 4, 0.002, 0.15, 0.1); } },
+  glokenshpil: { note: (m, t) => [1, 2.76, 5.4].forEach((k, i) => osc(t, 'sine', mf(m) * k, 0.002, 1.4 / (i + 1), 0.3 / (i + 1))) },
+  qongiroqlar: { note: (m, t) => [1, 2, 2.76, 4.1].forEach((k, i) => osc(t, 'sine', mf(m) * k, 0.003, 3 / (i + 1), 0.25 / (i + 1))) },
+  timpani: { note: (m, t) => { osc(t, 'sine', mf(m), 0.005, 1.6, 0.8, mf(m) * 0.97); noise(t, 0.1, 'lowpass', 500, 1, 0.002, 0.08, 0.4); } },
+  uchburchak: { hit: { ding: t => [1, 2.7, 4.5].forEach((k, i) => osc(t, 'sine', 1900 * k, 0.001, 1.4, 0.18 / (i + 1))), jim: t => osc(t, 'sine', 1900, 0.001, 0.12, 0.25), trel: t => { for (let i = 0; i < 10; i++) osc(t + i * 0.07, 'sine', 1900, 0.001, 0.25, 0.12); } } },
+  tamburin: { hit: { chak: t => { taka(t, 0.4); shiq(t, 0.3); }, shiq: t => shiq(t), trel: t => { for (let i = 0; i < 8; i++) shiq(t + i * 0.09, 0.25); } } },
+  konga: { hit: { past: t => osc(t, 'sine', 180, 0.002, 0.35, 0.8, 160), orta: t => osc(t, 'sine', 240, 0.002, 0.3, 0.7, 220), baland: t => osc(t, 'sine', 320, 0.002, 0.25, 0.7, 300), tap: t => noise(t, 0.05, 'bandpass', 1500, 1, 0.001, 0.04, 0.5) } },
+  marakas: { hit: { shiq: t => noise(t, 0.12, 'highpass', 5000, 0.7, 0.01, 0.08, 0.4), chiq: t => noise(t, 0.06, 'highpass', 6000, 0.7, 0.001, 0.04, 0.5), tez: t => { for (let i = 0; i < 6; i++) noise(t + i * 0.1, 0.08, 'highpass', 5000, 0.7, 0.005, 0.05, 0.3); } } },
+  kastanyet: { hit: { chak: t => stoneClick(t, 0.6), chik: t => stoneClick(t, 0.45), trel: t => { for (let i = 0; i < 10; i++) stoneClick(t + i * 0.06, 0.4); } } },
+  gong: { hit: { gong: t => [1, 1.48, 2.1, 2.9].forEach((k, i) => osc(t, 'sine', 98 * k, 0.02, 5 / (i + 1), 0.35 / (i + 1))), yengil: t => [1, 1.48, 2.1].forEach((k, i) => osc(t, 'sine', 98 * k, 0.02, 2.5 / (i + 1), 0.18 / (i + 1))) } }
 };
 
 // ---------- yozib olingan ovozlar ----------
@@ -219,6 +243,8 @@ export function loadInstrument(id) {
   })();
   return loading[id];
 }
+/** Yuklangan yozuvlar (DJ treklari va sekvenserlar uchun): { notes: [[midi, AudioBuffer, loopStart]], hits } yoki null */
+export const sampleBank = id => BANK[id] || null;
 /* ---------- haqiqiy ijrodan parcha (demo.mp3) ---------- */
 // <audio> emas, Web Audio: service worker orqali Range soʻrovlarisiz ishlaydi (Safari uchun muhim).
 const DEMO_BUF = {};
@@ -270,7 +296,8 @@ export function nearest(notes, m) {
   return best && Math.abs(best[0] - m) <= 6 ? best : null;
 }
 // yozuvning barqaror qismi takrorlanadigan (nota choʻziladigan) cholgʻular
-const SUSTAIN = new Set(['gijjak', 'nay', 'qoshnay', 'surnay', 'karnay', 'skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'akkordeon']);
+const SUSTAIN = new Set(['gijjak', 'nay', 'qoshnay', 'surnay', 'karnay', 'skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'akkordeon',
+  'alt', 'violonchel', 'kontrabas', 'organ', 'pikkolo', 'goboy', 'fagot', 'garmonika', 'valtorna', 'trombon', 'tuba']);
 
 /** Nota chalish: id — cholgʻu, m — MIDI, dur — soniya (puflama va kamonli cholgʻularda) */
 export function playNote(id, m, dur = 0.5, t = ac().currentTime + 0.01) {
@@ -290,8 +317,12 @@ setBells((m, t, p) => {
   return true;
 });
 /** Zarb (doira: bum / tak / shiq, nogʻora: dum / tak) */
+// alohida yozuvi yoʻq tez-tez zarb: bitta zarb yozuvi ketma-ket chalinadi (uchburchak «trel» — burchak ichida tez urish)
+const ROLL = { uchburchak: { trel: ['jim', 12, 0.065] } };
 export function playHit(id, k, t = ac().currentTime + 0.01) {
   const buf = BANK[id]?.hits?.[k];
   if (buf) return playBuf(buf, t);
+  const r = ROLL[id]?.[k], rb = r && BANK[id]?.hits?.[r[0]];
+  if (rb) { for (let i = 0; i < r[1]; i++) playBuf(rb, t + i * r[2], 1, 0.75 * (1 - i / (r[1] + 4))); return; }
   SYNTH[id]?.hit?.[k]?.(t);
 }

@@ -388,6 +388,12 @@ table.pr-rub{table-layout:fixed;font-size:12px}.pr-rub th:first-child{width:18%}
 .udemo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0}
 .udemo small{flex:1 1 220px;line-height:1.35}
 .ucred{margin:4px 0 12px;font-size:.8rem}
+.utunes{display:grid;gap:8px}
+.utune{display:grid;gap:2px;text-align:left;padding:10px 14px;border:0;border-radius:14px;background:var(--card);box-shadow:0 0 0 2px var(--line) inset;color:var(--ink);font:800 16px/1.2 Nunito,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.utune small{font-weight:600;font-size:13px}
+.utune:hover{box-shadow:0 0 0 2px var(--tq-ink) inset}
+.utune.on{box-shadow:0 0 0 3px var(--grn) inset;background:color-mix(in srgb,var(--grn) 12%,var(--card))}
+.utune.on b::first-letter{color:var(--grn)}
 .ukeys{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
 .ukeys.hits{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 .ukey{position:relative;border:0;border-radius:16px;min-height:72px;padding:8px 4px 14px;background:var(--kc);color:#fff;font:800 18px/1.1 Nunito,system-ui,sans-serif;text-shadow:0 1px 2px #0006;box-shadow:0 5px 0 color-mix(in srgb,var(--kc) 60%,#000);cursor:pointer;touch-action:manipulation}

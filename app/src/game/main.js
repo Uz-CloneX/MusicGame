@@ -14,6 +14,7 @@ import { voice } from '../lib/voice.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
 import { vUsk, vInst, vQuiz as vUskQuiz, vFarq, uskStop, UACT, initUsk } from './uskunalar.js';
 import { vComposer, vDj, studioStop, SACT, initStudio } from './studio.js';
+import { vDjSection, vGear, djStop, initDj } from './dj.js';
 import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './learn.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
@@ -712,6 +713,7 @@ Object.assign(ACT, UACT, SACT, LGACT, T2ACT);
 initTasks2({ R: () => R, render: () => { if (R) vStation(); }, markTime, pr, fbHtml, nextRow, esc });
 initUsk({ app, esc, hero, voice, spk, praise: pr });
 initStudio({ app, esc, hero, voice, spk, praise: pr });
+initDj({ app, esc, hero, voice, spk });
 initLearnGame({ app, esc, hero, voice, spk, chatAllowed, heroName: h => HER[h]?.n || 'Aziza' });
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b, e); });
 document.addEventListener('submit', e => {
@@ -741,7 +743,7 @@ function route(force) {
   if (h !== lastRoute) voice.stop();
   if (!h.startsWith('ustaxona')) wStop();
   if (!h.startsWith('uskuna')) uskStop();
-  if (h !== lastRoute) { studioStop(); learnStop(); }
+  if (h !== lastRoute) { studioStop(); learnStop(); djStop(); }
   document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (h === 'organish' || h.startsWith('organish-') || h.startsWith('mavzu-')) {
     R = null;
@@ -760,7 +762,7 @@ function route(force) {
     if (lastRoute !== h || !document.querySelector('.usk')) {
       stopAll();
       if (h === 'uskunalar-oyin') vUskQuiz(true, 'milliy'); else if (h === 'uskunalar-oyin-z') vUskQuiz(true, 'zamonaviy'); else if (h === 'uskunalar-farq') vFarq(true);
-      else if (h === 'uskunalar-bastakor') vComposer(); else if (h === 'uskunalar-dj') vDj(); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(h.slice(10));
+      else if (h === 'uskunalar-bastakor') vComposer(); else if (h === 'uskunalar-loop') vDj(); else if (h === 'uskunalar-dj') vDjSection(); else if (h.startsWith('uskunalar-dj-')) vGear(h.slice(13)); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(h.slice(10));
     }
   }
   else { R = null; stopAll(); if (h === 'ustaxona') vWork(); else if (h.startsWith('mukofot')) vFinal(curMap(h)); else vMap(curMap(h)); }

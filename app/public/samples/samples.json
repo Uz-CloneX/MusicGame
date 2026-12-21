@@ -15,6 +15,24 @@
   "credit": "Freesound: Miles_Thompson (akkordeon klavishlari), CC0 1.0",
   "v": "facffbcc"
  },
+ "alt": {
+  "notes": {
+   "A4": "A4.wav",
+   "C3": "C3.wav",
+   "C5": "C5.wav",
+   "D4": "D4.wav",
+   "G3": "G3.wav"
+  },
+  "loops": {
+   "C3": 1,
+   "G3": 1,
+   "D4": 1,
+   "A4": 1,
+   "C5": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "bdecc7bb"
+ },
  "arfa": {
   "notes": {
    "A4": "A4.wav",
@@ -36,6 +54,18 @@
   },
   "credit": "Freesound: AKUSTIKA (baraban zarblari), Logicogonist (tarelka), CC0 1.0",
   "v": "da607fb8"
+ },
+ "basgitara": {
+  "notes": {
+   "A2": "A2.wav",
+   "B1": "B1.wav",
+   "D2": "D2.wav",
+   "D3": "D3.wav",
+   "G1": "G1.wav",
+   "G2": "G2.wav"
+  },
+  "credit": "Freesound: mat_the_glad (bas-gitara notalari), CC0 1.0",
+  "v": "e3af3a06"
  },
  "chang": {
   "notes": {
@@ -90,6 +120,24 @@
   "credit": "Freesound: ntnvsl (elektrogitara notalari), CC0 1.0",
   "v": "f9422e68"
  },
+ "fagot": {
+  "notes": {
+   "A2": "A2.wav",
+   "C3": "C3.wav",
+   "C4": "C4.wav",
+   "E4": "E4.wav",
+   "G3": "G3.wav"
+  },
+  "loops": {
+   "A2": 1,
+   "C3": 1,
+   "G3": 1,
+   "C4": 1,
+   "E4": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "43510e1b"
+ },
  "fleyta": {
   "notes": {
    "A5": "A5.wav",
@@ -116,6 +164,28 @@
   },
   "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
   "v": "9ef2d96b"
+ },
+ "garmonika": {
+  "notes": {
+   "B5": "B5.wav",
+   "C4": "C4.wav",
+   "C5": "C5.wav",
+   "E4": "E4.wav",
+   "E5": "E5.wav",
+   "G4": "G4.wav",
+   "G5": "G5.wav"
+  },
+  "loops": {
+   "C4": 0.6,
+   "E4": 0.6,
+   "G4": 0.6,
+   "C5": 0.6,
+   "E5": 0.6,
+   "G5": 0.6,
+   "B5": 0.6
+  },
+  "credit": "Freesound: Sadiquecat, sukondi (lab garmonikasi notalari), CC0 1.0",
+  "v": "e0f0190a"
  },
  "gijjak": {
   "notes": {
@@ -146,6 +216,42 @@
   "credit": "Freesound: j_e_f_f_g (neylon torli gitara notalari), CC0 1.0",
   "v": "574b7356"
  },
+ "glokenshpil": {
+  "notes": {
+   "C6": "C6.wav",
+   "C7": "C7.wav",
+   "G5": "G5.wav",
+   "G6": "G6.wav"
+  },
+  "credit": "Qoʻngʻiroqcha (glockenspiel): VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "c6b32932"
+ },
+ "goboy": {
+  "notes": {
+   "As4": "As4.wav",
+   "D4": "D4.wav",
+   "D5": "D5.wav",
+   "F4": "F4.wav",
+   "F5": "F5.wav"
+  },
+  "loops": {
+   "D4": 1,
+   "F4": 1,
+   "As4": 1,
+   "D5": 1,
+   "F5": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "85177a99"
+ },
+ "gong": {
+  "hits": {
+   "gong": "gong.wav",
+   "yengil": "yengil.wav"
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "47dff0ce"
+ },
  "karnay": {
   "notes": {
    "A3": "A3.wav",
@@ -161,6 +267,15 @@
   },
   "credit": "haqiqiy karnaylar — «Karnaychi», Dushanbe, 2010; JezW., Wikimedia Commons, CC BY-SA 3.0. Bu ikki nota fayli ham CC BY-SA 3.0 litsenziyasida.",
   "v": "7fb15ef7"
+ },
+ "kastanyet": {
+  "hits": {
+   "chak": "chak.wav",
+   "chik": "chik.wav",
+   "trel": "trel.wav"
+  },
+  "credit": "Freesound: LudwigMueller, joshysqaushy (kastanyet), CC0 1.0",
+  "v": "a961792d"
  },
  "klarnet": {
   "notes": {
@@ -178,6 +293,34 @@
   "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
   "v": "fede61a9"
  },
+ "konga": {
+  "hits": {
+   "baland": "baland.wav",
+   "orta": "orta.wav",
+   "past": "past.wav",
+   "tap": "tap.wav"
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "7303c6e5"
+ },
+ "kontrabas": {
+  "notes": {
+   "C2": "C2.wav",
+   "Cs3": "Cs3.wav",
+   "E2": "E2.wav",
+   "Gs2": "Gs2.wav",
+   "Gs3": "Gs3.wav"
+  },
+  "loops": {
+   "C2": 1,
+   "E2": 1,
+   "Gs2": 1,
+   "Cs3": 1,
+   "Gs3": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "9bb2e47d"
+ },
  "ksilofon": {
   "notes": {
    "C6": "C6.wav",
@@ -187,6 +330,27 @@
   },
   "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
   "v": "49df266e"
+ },
+ "marakas": {
+  "hits": {
+   "chiq": "chiq.wav",
+   "shiq": "shiq.wav",
+   "tez": "tez.wav"
+  },
+  "credit": "Freesound: hollandm (marakas), CC0 1.0",
+  "v": "06e374e8"
+ },
+ "marimba": {
+  "notes": {
+   "C3": "C3.wav",
+   "C5": "C5.wav",
+   "F4": "F4.wav",
+   "F6": "F6.wav",
+   "G3": "G3.wav",
+   "G5": "G5.wav"
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "6aafb410"
  },
  "nay": {
   "notes": {
@@ -208,6 +372,40 @@
   "credit": "doumbek (gregstullsoundlab), Freesound, CC0 — nogʻoraning yaqin qarindoshi.",
   "v": "9dd98feb"
  },
+ "organ": {
+  "notes": {
+   "A3": "A3.wav",
+   "A4": "A4.wav",
+   "C4": "C4.wav",
+   "C5": "C5.wav",
+   "Ds4": "Ds4.wav"
+  },
+  "loops": {
+   "A3": 1,
+   "C4": 1,
+   "Ds4": 1,
+   "A4": 1,
+   "C5": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "11b30054"
+ },
+ "pikkolo": {
+  "notes": {
+   "C6": "C6.wav",
+   "C7": "C7.wav",
+   "G5": "G5.wav",
+   "G6": "G6.wav"
+  },
+  "loops": {
+   "G5": 1,
+   "C6": 1,
+   "G6": 1,
+   "C7": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "44c2b3d7"
+ },
  "qongiroq": {
   "notes": {
    "C6": "C6.wav",
@@ -217,6 +415,16 @@
   },
   "credit": "Qoʻngʻiroqcha (glockenspiel): VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
   "v": "c6b32932"
+ },
+ "qongiroqlar": {
+  "notes": {
+   "C4": "C4.wav",
+   "C5": "C5.wav",
+   "F5": "F5.wav",
+   "G4": "G4.wav"
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "2ab4020e"
  },
  "saksofon": {
   "notes": {
@@ -264,6 +472,15 @@
   "credit": "turk zurnasi — cdrk, Freesound, CC BY 4.0 (freesound.org/s/18661). Surnayning turkiy nomi.",
   "v": "1ef9fec9"
  },
+ "tamburin": {
+  "hits": {
+   "chak": "chak.wav",
+   "shiq": "shiq.wav",
+   "trel": "trel.wav"
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "fa7735fe"
+ },
  "tanbur": {
   "notes": {
    "A3": "A3.wav",
@@ -272,6 +489,35 @@
   },
   "credit": "turk tanburi — xserra, Freesound, CC BY 4.0 (freesound.org/s/115400). Oʻzbek tanburining yaqin qarindoshi.",
   "v": "4861deeb"
+ },
+ "timpani": {
+  "notes": {
+   "As2": "As2.wav",
+   "Cs3": "Cs3.wav",
+   "E3": "E3.wav",
+   "F2": "F2.wav",
+   "F3": "F3.wav"
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "6e87d746"
+ },
+ "trombon": {
+  "notes": {
+   "As2": "As2.wav",
+   "C4": "C4.wav",
+   "Ds3": "Ds3.wav",
+   "Ds4": "Ds4.wav",
+   "Gs3": "Gs3.wav"
+  },
+  "loops": {
+   "As2": 1,
+   "Ds3": 1,
+   "Gs3": 1,
+   "C4": 1,
+   "Ds4": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "64a14284"
  },
  "truba": {
   "notes": {
@@ -290,5 +536,79 @@
   },
   "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
   "v": "21c16682"
+ },
+ "tuba": {
+  "notes": {
+   "As1": "As1.wav",
+   "As3": "As3.wav",
+   "D3": "D3.wav",
+   "F2": "F2.wav",
+   "F3": "F3.wav"
+  },
+  "loops": {
+   "As1": 1,
+   "F2": 1,
+   "D3": 1,
+   "F3": 1,
+   "As3": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "9c94bb33"
+ },
+ "uchburchak": {
+  "hits": {
+   "ding": "ding.wav",
+   "jim": "jim.wav"
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "fa149424"
+ },
+ "ukulele": {
+  "notes": {
+   "A4": "A4.wav",
+   "Cs5": "Cs5.wav",
+   "D4": "D4.wav",
+   "F4": "F4.wav",
+   "G4": "G4.wav",
+   "Gs5": "Gs5.wav"
+  },
+  "credit": "Freesound: Sadiquecat (ukulele notalari), CC0 1.0",
+  "v": "49cf01cd"
+ },
+ "valtorna": {
+  "notes": {
+   "A3": "A3.wav",
+   "As2": "As2.wav",
+   "C4": "C4.wav",
+   "D3": "D3.wav",
+   "F3": "F3.wav"
+  },
+  "loops": {
+   "As2": 1,
+   "D3": 1,
+   "F3": 1,
+   "A3": 1,
+   "C4": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "1866844b"
+ },
+ "violonchel": {
+  "notes": {
+   "A3": "A3.wav",
+   "C2": "C2.wav",
+   "D3": "D3.wav",
+   "E4": "E4.wav",
+   "G2": "G2.wav"
+  },
+  "loops": {
+   "C2": 1,
+   "G2": 1,
+   "D3": 1,
+   "A3": 1,
+   "E4": 1
+  },
+  "credit": "VSCO 2 Community Edition — Sam Gossner, Simon Dalzell (Versilian Studios), CC0 1.0",
+  "v": "9f9d50dc"
  }
 }

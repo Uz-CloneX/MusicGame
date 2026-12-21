@@ -81,7 +81,59 @@ export const INSTRUMENTS = [
     fact: 'Ksilofon — yogʻoch plastinkalardan yasalgan cholgʻu. Uzun plastinka past, kalta plastinka baland ovoz beradi. Uni ikkita choʻpcha bilan chalishadi.' },
   { id: 'baraban', sec: 'zamonaviy', n: 'Baraban qurilmasi', fam: 'zarbli', color: '#c62828',
     hits: [['kick', 'Katta baraban', 'pedalni bosing'], ['snare', 'Kichik baraban', 'oʻrtasiga uring'], ['hat', 'Xet', 'yopiq tarelkalar'], ['tom', 'Tom', 'past baraban'], ['crash', 'Tarelka', 'katta tarelka']],
-    fact: 'Baraban qurilmasida bir nechta baraban va tarelka bor. Barabanchi ularni ikki qoʻli va ikki oyogʻi bilan bir vaqtda chaladi!' }
+    fact: 'Baraban qurilmasida bir nechta baraban va tarelka bor. Barabanchi ularni ikki qoʻli va ikki oyogʻi bilan bir vaqtda chaladi!' },
+  // kamonli
+  { id: 'alt', sec: 'zamonaviy', n: 'Alt', fam: 'kamonli', base: 60, color: '#9c4a1a',
+    fact: 'Alt skripkadan biroz kattaroq, ovozi esa pastroq va mayinroq. Uning ham toʻrtta tori bor. Orkestrda alt skripka bilan violonchel oʻrtasida kuylaydi.' },
+  { id: 'violonchel', sec: 'zamonaviy', n: 'Violonchel', fam: 'kamonli', base: 48, color: '#7a3412',
+    fact: 'Violonchel katta boʻlgani uchun uni tik qoʻyib, oʻtirib chalishadi: pastidagi temir oyoqcha polga tiraladi. Uning ovozi odam ovoziga juda oʻxshaydi.' },
+  { id: 'kontrabas', sec: 'zamonaviy', n: 'Kontrabas', fam: 'kamonli', base: 36, color: '#5d2a0c',
+    fact: 'Kontrabas — kamonli cholgʻularning eng kattasi, u kattalardan ham baland! Ovozi eng past. Jazda uning torlarini barmoq bilan chertib ham chalishadi.' },
+  // chertma
+  { id: 'basgitara', sec: 'zamonaviy', n: 'Bas-gitara', fam: 'chertma', base: 36, color: '#b23c17',
+    fact: 'Bas-gitaraning toʻrtta yoʻgʻon tori bor. U guruhda eng past ovozlarni chaladi va baraban bilan birga musiqaning «yuragi» boʻladi.' },
+  { id: 'ukulele', sec: 'zamonaviy', n: 'Ukulele', fam: 'chertma', base: 60, color: '#e0a030',
+    fact: 'Ukulele — Gavayi orollaridan kelgan kichkina toʻrt torli gitara. Nomi «sakrayotgan burgacha» degani: barmoqlar torlar ustida tez-tez sakraydi!' },
+  // klavishli
+  { id: 'organ', sec: 'zamonaviy', n: 'Organ', fam: 'klavishli', base: 60, color: '#6d4c41', sus: true,
+    fact: 'Organ — eng katta cholgʻu! Unda yuzlab, hatto minglab quvurlar bor. Klavish bosilganda havo quvurga kiradi va u kuylaydi. Organning oyoq bilan chalinadigan klavishlari ham bor.' },
+  // puflama
+  { id: 'pikkolo', sec: 'zamonaviy', n: 'Pikkolo', fam: 'puflama', base: 84, color: '#90a4ae',
+    fact: 'Pikkolo — kichkina fleyta. U fleytadan ikki baravar kalta, ovozi esa bir oktava baland. Orkestrdagi eng baland ovozli cholgʻu — xuddi qush chugʻurlagandek.' },
+  { id: 'goboy', sec: 'zamonaviy', n: 'Goboy', fam: 'puflama', base: 60, color: '#3e2723',
+    fact: 'Goboy ogʻizchasida qoʻsh qamish tilcha bor. Konsertdan oldin butun orkestr goboy chalgan «Lya» notasiga qarab cholgʻularini sozlaydi.' },
+  { id: 'fagot', sec: 'zamonaviy', n: 'Fagot', fam: 'puflama', base: 48, color: '#5d4037',
+    fact: 'Fagotning quvuri ikki marta buklangan, aks holda uning uzunligi 2,5 metr boʻlardi! U yogʻoch puflama cholgʻular ichida eng past ovozli.' },
+  { id: 'garmonika', sec: 'zamonaviy', n: 'Lab garmonikasi', fam: 'puflama', base: 60, color: '#607d8b',
+    fact: 'Lab garmonikasi kaftga sigʻadi. Ichida kichkina metall tilchalar bor: teshikka puflasangiz bir nota, havoni ichga tortsangiz — boshqa nota chiqadi.' },
+  { id: 'valtorna', sec: 'zamonaviy', n: 'Valtorna', fam: 'puflama', base: 48, color: '#d4a017',
+    fact: 'Valtornaning quvuri dumaloq qilib oʻralgan — uni toʻgʻrilasangiz, 4 metrdan uzun boʻladi! Sozanda oʻng qoʻlini cholgʻuning keng ogʻziga tutib, ovozini yumshatadi.' },
+  { id: 'trombon', sec: 'zamonaviy', n: 'Trombon', fam: 'puflama', base: 48, color: '#e2b32b',
+    fact: 'Trombonda klapan oʻrniga sirgʻanuvchi quvur — kulisa bor. Kulisani oldinga sursangiz nota pasayadi, orqaga tortsangiz — koʻtariladi.' },
+  { id: 'tuba', sec: 'zamonaviy', n: 'Tuba', fam: 'puflama', base: 36, color: '#c9a227',
+    fact: 'Tuba — mis puflama cholgʻularning eng kattasi va eng past ovozlisi. Uning keng ogʻzi tepaga qarab turadi.' },
+  // zarbli: notali
+  { id: 'marimba', sec: 'zamonaviy', n: 'Marimba', fam: 'zarbli', base: 60, color: '#8d5a2b',
+    fact: 'Marimba ksilofonga oʻxshaydi, lekin kattaroq. Har bir yogʻoch plastinka ostida quvur — rezonator bor, shuning uchun ovozi mayin va chuqur.' },
+  { id: 'glokenshpil', sec: 'zamonaviy', n: 'Glokenshpil', fam: 'zarbli', base: 84, color: '#90a4ae',
+    fact: 'Glokenshpilning plastinkalari metalldan yasalgan. Uni kichkina bolgʻachalar bilan chalishadi, ovozi qoʻngʻiroqchadek jaranglaydi. Nemischa «qoʻngʻiroqlar oʻyini» degani.' },
+  { id: 'qongiroqlar', sec: 'zamonaviy', n: 'Orkestr qoʻngʻiroqlari', fam: 'zarbli', base: 60, color: '#a1887f',
+    fact: 'Orkestr qoʻngʻiroqlari — ramkaga osilgan uzun metall quvurlar. Ularga bolgʻacha bilan urishadi, ovozi katta minora qoʻngʻirogʻiga oʻxshaydi.' },
+  { id: 'timpani', sec: 'zamonaviy', n: 'Litavra', fam: 'zarbli', base: 48, color: '#a0522d', keys: [43, 48, 50, 52, 55], keyNames: ['Sol', 'Do', 'Re', 'Mi', 'Sol²'],
+    fact: 'Litavra — katta mis qozonga teri tortilgan baraban. Boshqa barabanlardan farqli, u aniq nota chaladi: pedalni bossangiz, teri tarang tortilib, ovoz balandlashadi.' },
+  // zarbli: zarblar
+  { id: 'uchburchak', sec: 'zamonaviy', n: 'Uchburchak', fam: 'zarbli', color: '#78909c', hits: [['ding', 'Ding', 'tayoqcha bilan uring'], ['jim', 'Jim', 'barmoq bilan ushlab uring'], ['trel', 'Trel', 'burchak ichida tez uring']],
+    fact: 'Uchburchak — egilgan metall tayoqcha. Uni ipga osib, temir tayoqcha bilan urishadi. Ovozi kichkina boʻlsa ham, butun orkestr ichidan eshitiladi!' },
+  { id: 'tamburin', sec: 'zamonaviy', n: 'Tamburin', fam: 'zarbli', color: '#b0793a', hits: [['chak', 'Chak', 'kaft bilan uring'], ['shiq', 'Shiq', 'silkiting'], ['trel', 'Trel', 'tez-tez silkiting']],
+    fact: 'Tamburin doiraga oʻxshaydi: gardishida metall jarangdoqlar bor. Uni kaft bilan urishadi yoki silkitishadi.' },
+  { id: 'konga', sec: 'zamonaviy', n: 'Konga', fam: 'zarbli', color: '#8e3b1f', hits: [['past', 'Past', 'katta konga'], ['orta', 'Oʻrta', 'oʻrtacha konga'], ['baland', 'Baland', 'kichik konga'], ['tap', 'Tap', 'barmoq uchi bilan']],
+    fact: 'Konga — Kubadan kelgan baland, ingichka barabanlar. Ularni kaft va barmoqlar bilan chalishadi. Odatda 2–3 tasi birga turadi: kattasi past, kichigi baland ovoz beradi.' },
+  { id: 'marakas', sec: 'zamonaviy', n: 'Marakas', fam: 'zarbli', color: '#d4892a', hits: [['shiq', 'Shiq', 'silkiting'], ['chiq', 'Chiq', 'keskin silkiting'], ['tez', 'Tez-tez', 'aylantirib silkiting']],
+    fact: 'Marakas — ichi donachalar bilan toʻla ikki dumaloq shaqildoq. Ularni silkitganda donachalar shiqillab, raqsga ritm beradi.' },
+  { id: 'kastanyet', sec: 'zamonaviy', n: 'Kastanyet', fam: 'zarbli', color: '#4e342e', hits: [['chak', 'Chak', 'chap qobiqcha'], ['chik', 'Chik', 'oʻng qobiqcha'], ['trel', 'Trel', 'tez-tez chertish']],
+    fact: 'Kastanyet — ikkita yogʻoch qobiqcha. Ispan raqqoslari ularni barmoqlariga kiyib, «chak-chak» chalib raqs tushishadi.' },
+  { id: 'gong', sec: 'zamonaviy', n: 'Gong', fam: 'zarbli', color: '#b8860b', hits: [['gong', 'Gong', 'oʻrtasiga kuchli uring'], ['yengil', 'Yengil', 'chetiga sekin uring']],
+    fact: 'Gong — osib qoʻyilgan katta metall disk. Unga yumshoq bolgʻacha bilan ursangiz, ovozi uzoq vaqt «guvillab» turadi. Gong Sharqiy Osiyodan kelgan.' }
 ];
 for (const x of INSTRUMENTS) x.sec ||= 'milliy';
 export const INST = Object.fromEntries(INSTRUMENTS.map(x => [x.id, x]));
@@ -288,5 +340,118 @@ const ART = {
       ${shell(272, 66, 34, 34, 'tom')}${shell(366, 66, 34, 34, 'tom')}${shell(470, 138, 46, 70, 'tom')}</g></svg>`;
   }
 };
+// ---------- zamonaviy: orkestr, guruh va zarbli cholgʻular ----------
+// skripka shaklidagi korpus (alt, violonchel, kontrabas): kattalashtirilgan, chap tomonda — oyoqcha
+const FIDDLE = 'M282 111C282 80 264 62 242 64C228 66 224 76 212 76C202 76 198 56 162 48C112 38 40 44 24 76C16 92 16 130 24 146C40 178 112 184 162 174C198 166 202 146 212 146C224 146 228 156 242 158C264 160 282 142 282 111Z';
+function fiddle({ id, s, vb, open, cols, pin = 0 }) {
+  const T = `translate(${282 * (1 - s)} ${111 * (1 - s)}) scale(${s})`, L = 282 - 266 * s;
+  return fretted({
+    id, nut: 500, bridge: 168, ys: [102, 108, 114, 120], open, frets: 0, neck: { x: 200, y: 98, h: 26 }, hitW: 8, vb,
+    defs: wood(id + 'N', '#0d0d0d', '#2e2e2e') + bowl(id + 'B', ...cols),
+    body: `${pin ? `<path d="M${L - pin} 111H${L + 6}" stroke="#9e9e9e" stroke-width="5" stroke-linecap="round"/>` : ''}<g transform="${T}"><path d="${FIDDLE}" fill="url(#${id}B)" stroke="#3a1404" stroke-width="2.5"/><path d="M176 82c-10 0-8 10-2 10M176 82c8-4 14 2 8 8M176 140c-10 0-8-10-2-10M176 140c8 4 14-2 8-8" stroke="#2b0f03" stroke-width="2.5" fill="none"/><path d="M60 98L104 104V118L60 124Z" fill="#1b1b1b"/></g>`,
+    head: `<rect x="496" y="100" width="60" height="22" rx="5" fill="${cols[2]}"/><circle cx="570" cy="111" r="17" fill="${cols[2]}"/><circle cx="570" cy="111" r="8" fill="none" stroke="#2b0f03" stroke-width="2.5"/>${[510, 532].map(x => `<rect x="${x}" y="86" width="6" height="14" rx="3" fill="#1b1b1b"/><rect x="${x + 8}" y="122" width="6" height="14" rx="3" fill="#1b1b1b"/>`).join('')}`,
+    extra: `<rect x="164" y="98" width="8" height="26" rx="2" fill="#f3e3c3" stroke="#3a1404"/><g class="bow"><path d="M90 ${40 - (s - 1) * 60}q220 -34 420 8" stroke="#3e2723" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M98 ${46 - (s - 1) * 60}q216 -28 404 6" stroke="#f5f0e1" stroke-width="2" fill="none"/></g>`
+  });
+}
+/** Plastinkali cholgʻu (marimba, glokenshpil): 8 ta plastinka, pastida — rezonator quvurlar (marimba) */
+function bars({ id, grad, frame, tubes = false, y0 = 116, w = 56, h0 = 170, dh = 10, vb = '0 0 640 232' }) {
+  const b = Array.from({ length: 8 }, (_, i) => {
+    const x = 56 + i * 68, h = h0 - i * dh, y = y0 - h / 2, m = degreeMidi(i, INST[id].base);
+    return `${tubes ? `<rect x="${x + 16}" y="${y + h - 6}" width="24" height="${44 + (8 - i) * 6}" rx="4" fill="url(#${id}T)" pointer-events="none"/>` : ''}<rect class="xbar" data-midi="${m}" x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="url(#${id}G)" stroke="${frame}" stroke-width="2" style="cursor:pointer"/><circle cx="${x + w / 2}" cy="${y + 12}" r="3" fill="#455a64" pointer-events="none"/><circle cx="${x + w / 2}" cy="${y + h - 12}" r="3" fill="#455a64" pointer-events="none"/><circle cx="${x + w / 2}" cy="${y0}" r="7" fill="${degreeColor(i)}" pointer-events="none"/>`;
+  }).join('');
+  return `<svg class="inst" viewBox="${vb}" data-inst="${id}" role="img" aria-label="${INST[id].n}"><defs>${SH}${grad}</defs><g filter="url(#ish)">${b}</g><g class="mallets"><path d="M540 218l70-30M556 226l66-26" stroke="#5d4037" stroke-width="4" stroke-linecap="round"/><circle cx="538" cy="219" r="8" fill="#5c6bc0"/><circle cx="554" cy="227" r="8" fill="#5c6bc0"/></g></svg>`;
+}
+const label = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="14" fill="#6d5a4b" pointer-events="none">${t}</text>`;
+Object.assign(ART, {
+  alt: () => fiddle({ id: 'alt', s: 1.07, vb: '-20 -4 660 228', open: [-12, -5, 2, 9], cols: ['#e08a4c', '#a8481a', '#5a1f06'] }),
+  violonchel: () => fiddle({ id: 'violonchel', s: 1.22, vb: '-70 -14 710 248', open: [-12, -5, 2, 9], cols: ['#d98048', '#9a3f14', '#4e1a04'], pin: 26 }),
+  kontrabas: () => fiddle({ id: 'kontrabas', s: 1.36, vb: '-112 -24 752 268', open: [4, 9, 14, 19], cols: ['#c97a44', '#86380f', '#3e1503'], pin: 30 }),
+  basgitara: () => fretted({
+    id: 'basgitara', nut: 610, bridge: 96, ys: [104, 111, 118, 125], open: [-8, -3, 2, 7], frets: 20, neck: { x: 272, y: 98, h: 33 }, fretStyle: 'metal', hitW: 7, marks: [3, 5, 7, 9, 12],
+    defs: wood('basgitaraN', '#c98f4e', '#ecc48a') + '<radialGradient id="bgB" cx=".45" cy=".5" r=".6"><stop offset="0" stop-color="#ffd54f"/><stop offset=".55" stop-color="#e65100"/><stop offset="1" stop-color="#3e1200"/></radialGradient>',
+    body: `<path d="M290 100C272 74 258 40 228 30C212 25 204 44 216 58C198 68 162 62 142 50C112 30 58 30 32 62C12 86 12 146 32 170C58 200 112 200 142 182C162 172 192 170 208 178C198 194 206 208 224 202C256 192 272 162 290 136Z" fill="url(#bgB)" stroke="#2b0d00" stroke-width="2.5"/><path d="M262 100L214 92C176 86 140 92 118 104C108 112 110 128 122 134C146 146 214 142 262 132Z" fill="#fafafa" opacity=".92"/><rect x="186" y="99" width="16" height="16" rx="4" fill="#212121"/><rect x="206" y="116" width="16" height="16" rx="4" fill="#212121"/><rect x="86" y="98" width="18" height="34" rx="3" fill="#cfd8dc" stroke="#78909c"/>${[[132, 156], [156, 162]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#e0e0e0" stroke="#9e9e9e"/>`).join('')}`,
+    head: `<path d="M606 98h22q12 0 12 8v18q0 8-12 8h-22z" fill="#d9a45e"/>${[0, 1, 2, 3].map(k => `<circle cx="${614 + k * 7}" cy="90" r="4" fill="#cfd8dc" stroke="#78909c"/>`).join('')}`
+  }),
+  ukulele: () => fretted({
+    id: 'ukulele', nut: 590, bridge: 175, ys: [104, 110, 116, 122], open: [7, 0, 4, 9], frets: 12, neck: { x: 300, y: 98, h: 30 }, fretStyle: 'metal', hitW: 7,
+    defs: wood('ukuleleN', '#5d3412', '#8a5527') + bowl('ukB', '#ffe08a', '#e8a93a', '#9a5f12'),
+    body: `<g transform="translate(85.2 23) scale(.8)"><path d="M276 115C276 72 244 52 214 60C190 66 178 48 146 36C104 20 28 32 20 115C28 198 104 210 146 194C178 182 190 164 214 170C244 178 276 158 276 115Z" fill="url(#ukB)" stroke="#7a4a10" stroke-width="3"/><circle cx="212" cy="115" r="24" fill="#3b2208"/><circle cx="212" cy="115" r="29" fill="none" stroke="#7a4a10" stroke-width="3"/></g><rect x="166" y="100" width="18" height="26" rx="3" fill="#5d3412"/>`,
+    head: `<path d="M586 96h40q10 0 12 10v14q-2 10-12 10h-40z" fill="#5d3412"/>${[600, 620].map(x => `<circle cx="${x}" cy="90" r="5" fill="#f5f5f5" stroke="#9e9e9e"/><circle cx="${x}" cy="136" r="5" fill="#f5f5f5" stroke="#9e9e9e"/>`).join('')}`
+  }),
+  organ: () => {
+    const pipes = Array.from({ length: 17 }, (_, k) => { const h = 50 + 40 * Math.cos(((k - 8) / 8) * Math.PI / 2), x = 36 + k * 34; return `<rect x="${x}" y="${108 - h}" width="22" height="${h}" rx="3" fill="url(#orP)" stroke="#78909c" stroke-width=".8"/><path d="M${x + 4} ${100 - Math.min(14, h * 0.15)}h14l-3 6h-8z" fill="#37474f"/>`; }).join('');
+    return `<svg class="inst" viewBox="0 0 640 240" data-inst="organ" role="img" aria-label="Organ"><defs>${SH}${metal('orP', '#ffffff', '#cfd8dc', '#78909c')}${wood('orW', '#4e2a12', '#8d5a2b')}</defs>
+    <g filter="url(#ish)"><rect x="14" y="4" width="612" height="232" rx="10" fill="url(#orW)"/><rect x="24" y="12" width="592" height="98" rx="6" fill="#2b1708"/>${pipes}<rect x="24" y="112" width="592" height="16" rx="3" fill="#1b1b1b"/>${Array.from({ length: 36 }, (_, k) => `<rect x="${30 + k * 16.3}" y="113" width="14" height="13" rx="1.5" fill="#fafaf0"/>`).join('')}
+    ${[40, 600].map(x => [0, 1].map(r => `<circle cx="${x}" cy="${150 + r * 30}" r="8" fill="#fafaf0" stroke="#5d4037" stroke-width="3"/>`).join('')).join('')}</g>
+    ${keyboard({ lo: 60, hi: 77, x: 60, y: 134, w: 520, h: 96 })}</svg>`;
+  },
+  pikkolo: () => `<svg class="inst" viewBox="0 0 640 200" data-inst="pikkolo" role="img" aria-label="Pikkolo"><defs>${SH}${metal('pcM')}</defs><g filter="url(#ish)"><rect x="110" y="91" width="420" height="20" rx="9" fill="url(#pcM)"/><rect x="250" y="89" width="9" height="24" rx="3" fill="#90a4ae"/><path d="M140 101h370" stroke="#78909c" stroke-width="1.2"/></g><ellipse cx="160" cy="101" rx="8" ry="5" fill="#263238"/>${label(160, 78, 'puflash')}
+    ${[280, 318, 356, 398, 436, 474, 508].map((x, i) => hole(x, 101, i, 9, '#eceff1', `<circle cx="${x}" cy="101" r="6.5" fill="url(#pcM)" stroke="#78909c"/>`)).join('')}${label(320, 160, 'kichkina fleyta — ovozi juda baland')}</svg>`,
+  goboy: () => `<svg class="inst" viewBox="0 0 640 200" data-inst="goboy" role="img" aria-label="Goboy"><defs>${SH}<linearGradient id="gbB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4a42"/><stop offset=".4" stop-color="#241812"/><stop offset="1" stop-color="#080503"/></linearGradient>${metal('gbM')}</defs>
+    <g filter="url(#ish)"><path d="M22 98L52 96V106L22 104Z" fill="#d7b98a"/><rect x="50" y="94" width="20" height="14" rx="3" fill="url(#gbM)"/><path d="M70 92L560 86V116L70 110Z" fill="url(#gbB)"/><path d="M556 86Q596 82 616 68V134Q596 120 556 116Z" fill="url(#gbB)"/><ellipse cx="616" cy="101" rx="5" ry="33" fill="#050302"/>${[200, 380, 556].map(x => `<rect x="${x - 4}" y="85" width="8" height="32" rx="2" fill="url(#gbM)"/>`).join('')}<path d="M110 97h420" stroke="#cfd8dc" stroke-width="1.5"/></g>
+    ${[230, 268, 306, 420, 458, 496, 532].map((x, i) => hole(x, 101, i, 9, '#000', `<circle cx="${x}" cy="101" r="7" fill="none" stroke="#e0e0e0" stroke-width="2"/>`)).join('')}${label(40, 76, 'qamish')}</svg>`,
+  fagot: () => `<svg class="inst" viewBox="0 0 640 210" data-inst="fagot" role="img" aria-label="Fagot"><defs>${SH}${wood('fgW', '#5a2d12', '#9a5a2e')}${metal('fgM')}</defs>
+    <g filter="url(#ish)"><path d="M150 86C110 60 80 50 52 46" stroke="url(#fgM)" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M40 40l14 8-4 6-14-8z" fill="#d7b98a"/><rect x="146" y="76" width="430" height="30" rx="8" fill="url(#fgW)"/><path d="M576 76h20q22 0 22 24v18q0 24-22 24h-20z" fill="url(#fgW)"/><path d="M576 112H40V146H576Z" fill="url(#fgW)"/><path d="M40 106L18 98V160L40 152Z" fill="#6d3a18"/><ellipse cx="18" cy="129" rx="5" ry="31" fill="#2b1407"/>${[200, 360, 520].map(x => `<rect x="${x}" y="72" width="10" height="78" rx="3" fill="url(#fgM)"/>`).join('')}</g>
+    ${[250, 290, 330, 400, 440, 480, 550].map((x, i) => hole(x, 91, i, 9, '#1b0f06', `<circle cx="${x}" cy="91" r="6.5" fill="none" stroke="#e0c08a" stroke-width="1.6"/>`)).join('')}${label(320, 192, 'quvur ikki marta buklangan')}</svg>`,
+  garmonika: () => `<svg class="inst" viewBox="0 0 640 200" data-inst="garmonika" role="img" aria-label="Lab garmonikasi"><defs>${SH}${metal('gmM', '#ffffff', '#cfd8dc', '#607d8b')}</defs>
+    <g filter="url(#ish)"><rect x="80" y="56" width="480" height="34" rx="10" fill="url(#gmM)" stroke="#607d8b"/><rect x="80" y="112" width="480" height="34" rx="10" fill="url(#gmM)" stroke="#607d8b"/><rect x="86" y="88" width="468" height="26" fill="#263238"/>${Array.from({ length: 6 }, (_, k) => `<path d="M${110 + k * 80} 66h50" stroke="#90a4ae" stroke-width="2"/>`).join('')}</g>
+    ${Array.from({ length: 8 }, (_, i) => hole(130 + i * 54, 101, i, 9, '#0b1013', `<rect x="${121 + i * 54}" y="93" width="18" height="16" rx="3" fill="#0b1013"/>`)).join('')}${label(320, 176, 'teshiklarga puflang')}</svg>`,
+  valtorna: () => `<svg class="inst" viewBox="0 0 640 220" data-inst="valtorna" role="img" aria-label="Valtorna"><defs>${SH}${brassG('vtM')}</defs>
+    <g filter="url(#ish)" fill="none" stroke="#d4a72c" stroke-linecap="round"><path d="M28 64Q140 52 232 86" stroke-width="7"/><circle cx="300" cy="118" r="76" stroke-width="11"/><circle cx="300" cy="118" r="56" stroke-width="8"/><circle cx="300" cy="118" r="38" stroke-width="7"/><path d="M362 160Q450 200 520 150" stroke-width="14"/></g>
+    <g fill="none" stroke="#fff3a8" stroke-width="2" opacity=".75"><circle cx="300" cy="118" r="78"/><circle cx="300" cy="118" r="58"/></g>
+    <g filter="url(#ish)"><path d="M510 156L600 70Q630 120 600 210Z" fill="url(#vtM)"/><ellipse cx="600" cy="140" rx="16" ry="70" transform="rotate(-8 600 140)" fill="#8d6e1a"/><path d="M14 60h18v10H14z" fill="#b0bec5"/>${[272, 300, 328].map(x => `<circle cx="${x}" cy="118" r="13" fill="url(#vtM)" stroke="#8d6e1a" stroke-width="2"/>`).join('')}</g>
+    ${[272, 300, 328].map((x, k) => `<path d="M${x} 104V44" stroke="#8d6e1a" stroke-width="4"/><circle cx="${x}" cy="34" r="12" fill="#fffaf0" stroke="${degreeColor(k * 2)}" stroke-width="4"/><circle data-deg="${k * 2}" cx="${x}" cy="38" r="17" fill="transparent" style="cursor:pointer"/>`).join('')}${label(470, 30, 'klapanlarni bosing')}</svg>`,
+  trombon: () => {
+    const pos = Array.from({ length: 7 }, (_, p) => { const x = 250 + p * 48, d = 6 - p; return `<circle cx="${x}" cy="176" r="15" fill="#fffaf0" stroke="${degreeColor(d)}" stroke-width="4"/><text x="${x}" y="181" text-anchor="middle" font-size="13" font-weight="700" fill="#5d4037" pointer-events="none">${p + 1}</text><circle data-deg="${d}" cx="${x}" cy="164" r="24" fill="transparent" style="cursor:pointer"/>`; }).join('');
+    return `<svg class="inst" viewBox="0 0 640 210" data-inst="trombon" role="img" aria-label="Trombon"><defs>${SH}${brassG('tbM')}</defs>
+    <g filter="url(#ish)" fill="none" stroke="#d4a72c" stroke-linecap="round"><path d="M40 96H560Q600 96 600 115T560 134H230" stroke-width="9"/><path d="M230 134Q200 134 200 112T230 56H330" stroke-width="10"/></g>
+    <g fill="none" stroke="#fff3a8" stroke-width="2" opacity=".8"><path d="M44 93H560"/><path d="M232 53H330"/></g>
+    <g filter="url(#ish)"><path d="M326 48L470 14V128L326 66Z" fill="url(#tbM)"/><ellipse cx="470" cy="71" rx="10" ry="57" fill="#8d6e1a"/><path d="M24 91h18v10H24z" fill="#b0bec5"/><rect x="420" y="88" width="10" height="54" rx="3" fill="#c9a227"/></g>
+    <path d="M240 150H560" stroke="#bcaaa4" stroke-width="2" stroke-dasharray="4 5"/>${label(600, 182, 'kulisa')}${pos}</svg>`;
+  },
+  tuba: () => `<svg class="inst" viewBox="0 0 640 240" data-inst="tuba" role="img" aria-label="Tuba"><defs>${SH}${brassG('tuM')}</defs>
+    <g filter="url(#ish)" fill="none" stroke="#d4a72c" stroke-linecap="round"><path d="M60 120Q150 110 220 140" stroke-width="8"/><path d="M220 140Q300 230 400 200Q470 180 440 110" stroke-width="22"/><path d="M220 140Q240 80 320 86H380" stroke-width="14"/></g>
+    <g filter="url(#ish)"><path d="M440 120L380 20H560L470 120Z" fill="url(#tuM)"/><ellipse cx="470" cy="22" rx="92" ry="14" fill="#8d6e1a"/><ellipse cx="470" cy="22" rx="80" ry="9" fill="#5d4a10"/><path d="M40 115h22v10H40z" fill="#b0bec5"/>${[264, 296, 328, 360].map(x => `<rect x="${x - 11}" y="104" width="22" height="86" rx="8" fill="url(#tuM)" stroke="#8d6e1a"/>`).join('')}</g>
+    ${[264, 296, 328, 360].map((x, k) => `<rect x="${x - 3}" y="76" width="6" height="30" fill="#c9a227"/><circle cx="${x}" cy="68" r="12" fill="#fffaf0" stroke="${degreeColor([0, 2, 4, 7][k])}" stroke-width="4"/><circle data-deg="${[0, 2, 4, 7][k]}" cx="${x}" cy="72" r="16" fill="transparent" style="cursor:pointer"/>`).join('')}${label(150, 200, 'klapanlarni bosing')}</svg>`,
+  marimba: () => bars({ id: 'marimba', frame: '#3e1f0a', tubes: true, y0: 86, h0: 120, dh: 8, vb: '0 0 640 240',
+    grad: `<linearGradient id="marimbaG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a3518"/><stop offset=".5" stop-color="#b5622f"/><stop offset="1" stop-color="#6d2c12"/></linearGradient>${metal('marimbaT', '#fff3a8', '#c9a227', '#6d5410')}` }),
+  glokenshpil: () => bars({ id: 'glokenshpil', frame: '#546e7a', h0: 150, dh: 9,
+    grad: `<linearGradient id="glokenshpilG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b0bec5"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#90a4ae"/></linearGradient>` }),
+  qongiroqlar: () => {
+    const t = Array.from({ length: 8 }, (_, i) => { const x = 92 + i * 62, h = 190 - i * 14, m = degreeMidi(i, INST.qongiroqlar.base); return `<path d="M${x + 12} 22V30" stroke="#8d6e63" stroke-width="2"/><rect class="xbar" data-midi="${m}" x="${x}" y="30" width="24" height="${h}" rx="6" fill="url(#qgM)" stroke="#8d6e1a" style="cursor:pointer"/><rect x="${x - 2}" y="30" width="28" height="10" rx="4" fill="#8d6e1a" pointer-events="none"/><circle cx="${x + 12}" cy="56" r="6" fill="${degreeColor(i)}" pointer-events="none"/>`; }).join('');
+    return `<svg class="inst" viewBox="0 0 640 240" data-inst="qongiroqlar" role="img" aria-label="Orkestr qoʻngʻiroqlari"><defs>${SH}${brassG('qgM')}</defs><g filter="url(#ish)"><rect x="60" y="12" width="520" height="12" rx="5" fill="#5d4037"/><path d="M66 24V236M574 24V236" stroke="#5d4037" stroke-width="8"/>${t}</g><g class="mallets"><path d="M560 200l60-40" stroke="#5d4037" stroke-width="5" stroke-linecap="round"/><rect x="546" y="192" width="26" height="16" rx="6" fill="#8d6e63" transform="rotate(-34 559 200)"/></g></svg>`;
+  },
+  timpani: () => {
+    const x = INST.timpani, k = [[90, 150, 76], [214, 150, 68], [330, 150, 62], [438, 150, 56], [538, 150, 50]];
+    return `<svg class="inst" viewBox="0 0 640 240" data-inst="timpani" role="img" aria-label="Litavra"><defs>${SH}${bowl('tmC', '#ffcc80', '#c66a28', '#6d2c0a')}<radialGradient id="tmS" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6dccb"/></radialGradient></defs>
+    <g filter="url(#ish)">${k.map(([cx, cy, r], i) => `<g data-k="${i}" style="cursor:pointer"><path d="M${cx - r} ${cy - 36}Q${cx - r} ${cy + r * 0.9} ${cx} ${cy + r * 0.9}Q${cx + r} ${cy + r * 0.9} ${cx + r} ${cy - 36}Z" fill="url(#tmC)"/><path d="M${cx - 8} ${cy + r * 0.85}v${46 - r * 0.5}h16v${-(46 - r * 0.5)}" fill="#455a64"/><ellipse cx="${cx}" cy="${cy - 36}" rx="${r}" ry="${r * 0.28}" fill="url(#tmS)" stroke="#8d6e63" stroke-width="3"/><text x="${cx}" y="${cy - 31}" text-anchor="middle" font-size="13" font-weight="700" fill="#5d4037" pointer-events="none">${x.keyNames[i]}</text></g>`).join('')}</g></svg>`;
+  },
+  uchburchak: () => `<svg class="inst" viewBox="0 0 640 220" data-inst="uchburchak" role="img" aria-label="Uchburchak"><defs>${SH}${metal('ucM', '#ffffff', '#b0bec5', '#546e7a')}</defs>
+    <path d="M320 8V40" stroke="#8d6e63" stroke-width="2"/><g data-hit="jim" style="cursor:pointer"><circle cx="320" cy="34" r="16" fill="#ffe0b2" stroke="#8d6e63" stroke-width="2"/><circle cx="320" cy="34" r="26" fill="transparent"/></g>
+    <g data-hit="ding" style="cursor:pointer" filter="url(#ish)"><path d="M304 58L200 196H440L338 58" fill="none" stroke="url(#ucM)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M304 58L200 196H440L338 58" fill="none" stroke="transparent" stroke-width="30"/></g>
+    <g data-hit="trel" style="cursor:pointer"><path d="M320 96L262 172H378Z" fill="#eceff1" opacity=".6"/>${label(320, 160, 'trel')}</g>
+    <path d="M500 60l-56 110" stroke="url(#ucM)" stroke-width="5" stroke-linecap="round"/>${label(150, 40, 'ushlash — «jim»')}</svg>`,
+  tamburin: () => {
+    const J = Array.from({ length: 5 }, (_, k) => { const a = -Math.PI / 2 + (k / 5) * Math.PI * 2 + 0.3, x = 320 + 98 * Math.cos(a), y = 116 + 98 * Math.sin(a); return `<rect x="${(x - 16).toFixed(1)}" y="${(y - 9).toFixed(1)}" width="32" height="18" rx="4" fill="#3e2a14" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"/>${[-7, 7].map(d => `<circle cx="${(x + d * Math.cos(a + Math.PI / 2)).toFixed(1)}" cy="${(y + d * Math.sin(a + Math.PI / 2)).toFixed(1)}" r="8" fill="url(#tbJ)" stroke="#78909c"/>`).join('')}`; }).join('');
+    return `<svg class="inst" viewBox="0 0 640 232" data-inst="tamburin" role="img" aria-label="Tamburin"><defs>${SH}${metal('tbJ', '#ffffff', '#cfd8dc', '#78909c')}<radialGradient id="tbS" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e8d5b0"/></radialGradient></defs>
+    <g filter="url(#ish)"><g data-hit="shiq" style="cursor:pointer"><circle cx="320" cy="116" r="110" fill="#b0793a"/>${J}</g><g data-hit="chak" style="cursor:pointer"><circle cx="320" cy="116" r="80" fill="url(#tbS)" stroke="#8d5a2b" stroke-width="3"/></g></g>${label(320, 121, 'Chak')}</svg>`;
+  },
+  konga: () => {
+    const d = (cx, w, top, k, n) => `<g data-hit="${k}" style="cursor:pointer"><path d="M${cx - w * 0.42} 226L${cx - w * 0.5} ${top + 60}Q${cx - w * 0.55} ${top + 20} ${cx - w * 0.44} ${top}H${cx + w * 0.44}Q${cx + w * 0.55} ${top + 20} ${cx + w * 0.5} ${top + 60}L${cx + w * 0.42} 226Z" fill="url(#kgW)"/>${[-0.3, 0, 0.3].map(f => `<path d="M${cx + f * w} ${top + 4}V226" stroke="#00000030" stroke-width="2"/>`).join('')}<path d="M${cx - w * 0.5} ${top + 60}H${cx + w * 0.5}" stroke="#cfd8dc" stroke-width="4"/><ellipse cx="${cx}" cy="${top}" rx="${w * 0.46}" ry="${w * 0.14}" fill="#f3e6cc" stroke="#9e9e9e" stroke-width="4"/><text x="${cx}" y="${top + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#5d4037" pointer-events="none">${n}</text></g>`;
+    return `<svg class="inst" viewBox="0 0 640 240" data-inst="konga" role="img" aria-label="Konga"><defs>${SH}${wood('kgW', '#5e1f0a', '#a0461e')}</defs><g filter="url(#ish)">${d(170, 150, 60, 'past', 'Past')}${d(330, 130, 40, 'orta', 'Oʻrta')}${d(476, 112, 26, 'baland', 'Baland')}</g></svg>`;
+  },
+  marakas: () => {
+    const m = (cx, rot, k, n) => `<g data-hit="${k}" style="cursor:pointer" transform="rotate(${rot} ${cx} 120)"><rect x="${cx - 9}" y="140" width="18" height="86" rx="7" fill="#8d5a2b"/><ellipse cx="${cx}" cy="96" rx="62" ry="70" fill="url(#mkB)"/>${[0, 1, 2].map(i => `<path d="M${cx - 50 + i * 12} ${70 + i * 8}q50 -24 100 0" stroke="#fff3" stroke-width="5" fill="none"/>`).join('')}<path d="M${cx - 54} 108q54 30 108 0" stroke="#7a3518" stroke-width="5" fill="none"/></g>${label(cx, 236, n)}`;
+    return `<svg class="inst" viewBox="0 0 640 248" data-inst="marakas" role="img" aria-label="Marakas"><defs>${SH}<radialGradient id="mkB" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffe082"/><stop offset=".6" stop-color="#ef8a2a"/><stop offset="1" stop-color="#9a3f0a"/></radialGradient></defs><g filter="url(#ish)">${m(220, -14, 'shiq', 'Shiq')}${m(420, 14, 'chiq', 'Chiq')}</g></svg>`;
+  },
+  kastanyet: () => {
+    const c = (cx, k, n) => `<g data-hit="${k}" style="cursor:pointer"><ellipse cx="${cx}" cy="128" rx="92" ry="82" fill="url(#ksB)"/><ellipse cx="${cx}" cy="128" rx="70" ry="60" fill="none" stroke="#ffffff22" stroke-width="6"/><ellipse cx="${cx - 18}" cy="100" rx="22" ry="12" fill="#ffffff2a"/></g>${label(cx, 232, n)}`;
+    return `<svg class="inst" viewBox="0 0 640 240" data-inst="kastanyet" role="img" aria-label="Kastanyet"><defs>${SH}<radialGradient id="ksB" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#8d5a3b"/><stop offset=".6" stop-color="#4e2a17"/><stop offset="1" stop-color="#22110a"/></radialGradient></defs><path d="M210 48Q320 0 430 48" stroke="#c62828" stroke-width="5" fill="none"/><g filter="url(#ish)">${c(210, 'chak', 'Chak')}${c(430, 'chik', 'Chik')}</g></svg>`;
+  },
+  gong: () => `<svg class="inst" viewBox="0 0 640 240" data-inst="gong" role="img" aria-label="Gong"><defs>${SH}<radialGradient id="gnB" cx=".42" cy=".38" r=".75"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#c9952a"/><stop offset="1" stop-color="#6d4a0e"/></radialGradient></defs>
+    <g filter="url(#ish)"><path d="M150 236V20H490V236" fill="none" stroke="#5d2a0c" stroke-width="16" stroke-linejoin="round"/><path d="M134 236h48M458 236h48" stroke="#3e1a06" stroke-width="10"/></g><path d="M250 28L270 36M390 28L370 36" stroke="#8d6e63" stroke-width="3"/>
+    <g filter="url(#ish)"><g data-hit="yengil" style="cursor:pointer"><circle cx="320" cy="128" r="96" fill="url(#gnB)" stroke="#6d4a0e" stroke-width="4"/>${[78, 60].map(r => `<circle cx="320" cy="128" r="${r}" fill="none" stroke="#6d4a0e55" stroke-width="2"/>`).join('')}</g><g data-hit="gong" style="cursor:pointer"><circle cx="320" cy="128" r="34" fill="url(#gnB)" stroke="#6d4a0e" stroke-width="3"/><circle cx="320" cy="128" r="44" fill="transparent"/></g></g>
+    <g class="mallets"><path d="M560 210l50-70" stroke="#5d4037" stroke-width="6" stroke-linecap="round"/><circle cx="556" cy="214" r="14" fill="#c62828"/></g></svg>`
+});
 /** Cholgʻu chizmasi (SVG matni) */
 export const instArt = id => (ART[id] ? ART[id]() : '');

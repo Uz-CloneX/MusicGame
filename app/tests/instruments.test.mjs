@@ -9,6 +9,7 @@ import { INSTRUMENTS, INST, FAMILIES, SECTIONS, isMelodic, isSustained, instKeys
 import { PHOTO } from '../src/lib/instphoto.js';
 import { degreeMidi, degreeName, noteMidi, nearest, SYNTH } from '../src/lib/instsound.js';
 import { fretAt, drumZone } from '../src/game/uskunalar.js';
+import { tunesFor, tuneSec } from '../src/lib/tunes.js';
 import { scan, audioKind, midiName } from '../scripts/samples.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -41,27 +42,58 @@ test('ikki boʻlim: milliy va zamonaviy cholgʻular', () => {
   assert.deepEqual(SECTIONS.map(s => s[0]), ['milliy', 'zamonaviy']);
   const by = s => INSTRUMENTS.filter(x => x.sec === s).map(x => x.id);
   assert.deepEqual(by('milliy'), ['dutor', 'rubob', 'tanbur', 'gijjak', 'chang', 'nay', 'qoshnay', 'surnay', 'karnay', 'doira', 'nogora', 'sato', 'changovuz', 'qayroq']);
-  assert.deepEqual(by('zamonaviy'), ['fortepiano', 'sintezator', 'akkordeon', 'gitara', 'elektrogitara', 'arfa', 'skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'ksilofon', 'baraban']);
+  assert.deepEqual(by('zamonaviy'), ['fortepiano', 'sintezator', 'akkordeon', 'gitara', 'elektrogitara', 'arfa', 'skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'ksilofon', 'baraban',
+    'alt', 'violonchel', 'kontrabas', 'basgitara', 'ukulele', 'organ', 'pikkolo', 'goboy', 'fagot', 'garmonika', 'valtorna', 'trombon', 'tuba', 'marimba', 'glokenshpil', 'qongiroqlar', 'timpani', 'uchburchak', 'tamburin', 'konga', 'marakas', 'kastanyet', 'gong']);
   assert.ok(INSTRUMENTS.every(x => x.sec === 'milliy' || x.sec === 'zamonaviy'));
   // har boʻlimda «Qaysi cholgʻu?» oʻyini uchun kamida 3 xil oila boʻlsin (variantlar turli oiladan olinadi)
   for (const s of ['milliy', 'zamonaviy']) assert.ok(new Set(INSTRUMENTS.filter(x => x.sec === s).map(x => x.fam)).size >= 3, s);
   assert.ok(isSustained('skripka') && isSustained('akkordeon') && isSustained('karnay') && !isSustained('fortepiano') && !isSustained('baraban'));
 });
 
-test('har cholgʻuning haqiqiy fotosurati va muallifi bor', () => {
-  for (const x of INSTRUMENTS) {
-    const p = PHOTO[x.id];
-    assert.ok(p, x.id + ' fotosurati');
-    assert.ok(p.w > 50 && p.h > 50 && Math.max(p.w, p.h) <= 480, x.id + ' oʻlchami');
-    assert.ok(p.by && p.lic && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.src), x.id + ' muallif/litsenziya');
-    assert.match(p.lic, /^(CC0|Public domain|CC BY(-SA)? [\d.]+( de)?)$/, x.id + ' litsenziya');
-    const f = join(ROOT, 'public', 'img', 'inst', x.id + '.jpg');
+const DJ_GEAR = ['djpult', 'vinil', 'mikser', 'sempler', 'drummashina', 'launchpad'];
+test('har cholgʻu va DJ uskunasining haqiqiy fotosurati va muallifi bor', () => {
+  for (const id of [...INSTRUMENTS.map(x => x.id), ...DJ_GEAR]) {
+    const p = PHOTO[id];
+    assert.ok(p, id + ' fotosurati');
+    assert.ok(p.w > 50 && p.h > 50 && Math.max(p.w, p.h) <= 480, id + ' oʻlchami');
+    assert.ok(p.by && p.lic && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(p.src), id + ' muallif/litsenziya');
+    assert.match(p.lic, /^(CC0|Public domain|GFDL 1\.2|CC BY(-SA)? [\d.]+( de)?)$/, id + ' litsenziya');
+    const f = join(ROOT, 'public', 'img', 'inst', id + '.jpg');
     assert.ok(existsSync(f), f);
     const b = readFileSync(f);
-    assert.ok(b[0] === 0xff && b[1] === 0xd8, x.id + ' JPEG');
-    assert.ok(b.length < 100 * 1024, x.id + ' hajmi');
+    assert.ok(b[0] === 0xff && b[1] === 0xd8, id + ' JPEG');
+    assert.ok(b.length < 100 * 1024, id + ' hajmi');
   }
-  assert.deepEqual(Object.keys(PHOTO).sort(), INSTRUMENTS.map(x => x.id).sort());
+  assert.deepEqual(Object.keys(PHOTO).sort(), [...INSTRUMENTS.map(x => x.id), ...DJ_GEAR].sort());
+});
+
+test('har cholgʻu uchun 3 ta namuna kuy/ritm, hammasi chalinadigan diapazonda', () => {
+  const SMP = scan().man;
+  for (const x of INSTRUMENTS) {
+    const T = tunesFor(x.id);
+    assert.equal(T.length, 3, x.id);
+    assert.equal(new Set(T.map(t => t.id)).size, 3, x.id + ' takrorlanmaydi');
+    for (const t of T) {
+      assert.ok(t.n && t.bpm > 30 && tuneSec(t) > 3 && tuneSec(t) < 60, `${x.id}/${t.id}`);
+      const list = t.notes || t.steps;
+      assert.ok(list.length >= 4, `${x.id}/${t.id} uzunligi`);
+      if (t.kind === 'mel') {
+        assert.ok(isMelodic(x.id), `${x.id}: kuy faqat notali cholgʻuga`);
+        // har nota haqiqiy yozuv bilan chalinadi (±6 yarim ton), yozuvi yoʻq cholgʻuda — tugmalar doirasida
+        const keys = instKeys(x.id), have = SMP[x.id]?.notes ? Object.keys(SMP[x.id].notes).map(noteMidi) : null;
+        for (const [v] of list) if (v != null) {
+          const m = degreeMidi(v, x.base);
+          assert.ok(have ? have.some(h => Math.abs(h - m) <= 6) : m >= keys[0] - 2 && m <= keys[keys.length - 1] + 2, `${x.id}/${t.id}: ${midiName(m)}`);
+        }
+      } else if (t.kind === 'key') {
+        for (const [v] of list) if (v != null) assert.ok(v >= 0 && v < instKeys(x.id).length, `${x.id}/${t.id}: ${v}`);
+      } else {
+        assert.ok(!isMelodic(x.id), x.id);
+        const names = new Set(x.hits.map(h => h[0]));
+        for (const [v] of list) for (const h of [].concat(v ?? [])) assert.ok(typeof h === 'number' || names.has(h), `${x.id}/${t.id}: ${h}`);
+      }
+    }
+  }
 });
 
 test('zamonaviy cholgʻular: klaviatura, torlar, plastinkalar, baraban qurilmasi', () => {
@@ -87,18 +119,24 @@ test('yozib olingan ovozlar hamma tugmalarni qamraydi (±6 yarim ton)', () => {
   const { man, warn, err } = scan();
   assert.deepEqual(err, []);
   assert.deepEqual(warn, []);
-  for (const id of ['fortepiano', 'akkordeon', 'gitara', 'elektrogitara', 'arfa', 'skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'ksilofon']) {
+  // sintezatordan tashqari har bir notali zamonaviy cholgʻuning haqiqiy yozuvi bor va u hamma tugmalarni qamraydi
+  const melZ = INSTRUMENTS.filter(x => x.sec === 'zamonaviy' && isMelodic(x.id) && x.id !== 'sintezator').map(x => x.id);
+  assert.ok(melZ.length >= 25);
+  for (const id of melZ) {
+    assert.ok(man[id]?.notes, id + ' yozuvlari');
     const have = Object.keys(man[id].notes).map(noteMidi);
     for (const m of instKeys(id)) assert.ok(have.some(h => Math.abs(h - m) <= 6), `${id} ${midiName(m)}`);
+    assert.ok(man[id].credit, id + ' credit');
   }
-  for (const id of ['skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'akkordeon']) assert.ok(Object.keys(man[id].loops).length === Object.keys(man[id].notes).length, id + ' loops');
+  for (const id of ['skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'akkordeon', 'alt', 'violonchel', 'kontrabas', 'organ', 'goboy', 'fagot', 'valtorna', 'trombon', 'tuba', 'pikkolo', 'garmonika']) assert.ok(Object.keys(man[id].loops).length === Object.keys(man[id].notes).length, id + ' loops');
+  for (const id of ['uchburchak', 'tamburin', 'konga', 'marakas', 'kastanyet', 'gong']) { assert.ok(man[id]?.hits, id); assert.ok(man[id].credit, id + ' credit'); }
   assert.deepEqual(Object.keys(man.baraban.hits).sort(), ['crash', 'hat', 'kick', 'snare', 'tom']);
   assert.deepEqual(Object.keys(man.changovuz.hits).sort(), ['ding', 'tez', 'vau']);
   for (const id of ['fortepiano', 'baraban', 'changovuz', 'gitara']) assert.ok(man[id].credit, id + ' credit');
 });
 
 test('har cholgʻuda ovoz, rasm va tugmalar bor', () => {
-  assert.equal(INSTRUMENTS.length, 27);
+  assert.equal(INSTRUMENTS.length, 50);
   const fams = new Set(FAMILIES.map(f => f[0]));
   for (const x of INSTRUMENTS) {
     assert.ok(fams.has(x.fam), x.id + ' oilasi');
