@@ -5,9 +5,9 @@ import { MAPS, MAP, mapOf, DEF, DEF_MAPS, TYPES, HER, INST_NAME, ECHO_INST, NOTE
 import { evalAnswer } from '../supabase/functions/_shared/prompts.js';
 import { INST } from '../src/lib/instruments.js';
 
-test('MAPS: asosiy + 5 ta sayohat, har biri toʻliq', () => {
+test('MAPS: asosiy + 8 ta sayohat, har biri toʻliq', () => {
   assert.equal(MAPS[0].id, 'asosiy');
-  assert.equal(MAPS.length, 6);
+  assert.equal(MAPS.length, 9);
   for (const m of MAPS) {
     assert.ok(HER[m.hero], m.id + ' qahramoni');
     assert.match(m.color, /^#[0-9a-f]{6}$/i);

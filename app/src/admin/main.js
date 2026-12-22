@@ -5,7 +5,8 @@
 import '../styles/app.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
 import { $, esc, modal, close, ask, toast, page, errText, fdt, fdShort, p2, downloadCsv } from '../lib/util.js';
-import { SND, HER, CRIT, CRIT_DESC, CRIT_HOW, LV, DEF, DEF_MAPS, MAPS, MAP, mapOf, INST_NAME, ECHO_INST, NOTE_NAME, WELCOME, starsOf, AVATARS, AV_NAME, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit } from '../lib/content.js';
+import { SND, HER, CRIT, CRIT_DESC, CRIT_HOW, LV, DEF, DEF_MAPS, MAPS, MAP, mapOf, INST_NAME, ECHO_INST, NOTE_NAME, WELCOME, starsOf, AVATARS, AV_NAME, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit, CMP_K, PLAY_INST, BEAT_INST, INST_ALL, taskGoal, learnOf } from '../lib/content.js';
+import { SONGS, SONG } from '../lib/songs.js';
 import { IC, icon, STAR, LOGO } from '../lib/art.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { mountAuth, statusScreen } from '../lib/auth.js';
@@ -527,6 +528,8 @@ function stList(L) {
 }
 const opt = (obj, v) => Object.entries(obj).map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
 const TT = TYPES;
+const T3_TYPES = ['cmp', 'beat', 'play', 'blitz'];
+const PLAY_N = Object.fromEntries(PLAY_INST.map(k => [k, INST_ALL[k]]));
 const INSTR_N = Object.fromEntries(INSTR.map(k => [k, SND[k]]));
 function vEditor() {
   const e = E;
@@ -546,7 +549,12 @@ function vEditor() {
     else if (t.type === 'inst') h += `<label class="f">Qaysi cholgʻu chalinadi (toʻgʻri javob)<select data-k="tasks.${i}.s">${opt(INST_NAME, t.s)}</select></label><fieldset class="f"><legend>Javob variantlari (2–4 ta; toʻgʻri javob oʻzi qoʻshiladi)</legend><div class="row">${Object.keys(INST_NAME).map(k => `<label class="ck"><input type="checkbox" data-act2="iopt" data-i="${i}" value="${k}" ${(t.opts || []).includes(k) ? 'checked' : ''}>${esc(INST_NAME[k])}</label>`).join('')}</div></fieldset>`;
     else if (t.type === 'echo') h += `<div class="fgrid"><label class="f">Cholgʻu<select data-k="tasks.${i}.inst">${opt(Object.fromEntries(ECHO_INST.map(k => [k, INST_NAME[k]])), t.inst)}</select></label><label class="f">Kuy notalari (2–6 ta, boʻsh joy bilan)<input type="text" data-k="tasks.${i}.notes" data-deg="6" value="${esc(degText(t.notes))}" placeholder="Do Re Mi"></label></div><p class="mut small">Notalar: ${NOTE_NAME.join(', ')} (yuqori Do — «Do2»).</p>`;
     else if (t.type === 'note') h += `<label class="f">Topiladigan notalar (1–5 ta, boʻsh joy bilan)<input type="text" data-k="tasks.${i}.notes" data-deg="5" value="${esc(degText(t.notes))}" placeholder="Do Mi Sol"></label><p class="mut small">Bola har bir notani nota yoʻlida koʻradi va nomini tanlaydi. Notalar: ${NOTE_NAME.join(', ')} (yuqori Do — «Do2»).</p>`;
+    else if (t.type === 'cmp') h += `<div class="fgrid"><label class="f">Nima soʻraladi<select data-k="tasks.${i}.k">${opt(Object.fromEntries(Object.entries(CMP_K).map(([k, v]) => [k, 'Qaysi biri ' + v])), t.k)}</select></label><label class="f">Savollar soni (3–6)<input type="number" min="3" max="6" data-k="tasks.${i}.n" data-int="1" value="${t.n}"></label><label class="f">Shart: kamida nechta toʻgʻri<input type="number" min="1" max="6" data-k="tasks.${i}.need" data-int="1" value="${t.need}"></label><label class="f">Cholgʻu<select data-k="tasks.${i}.inst">${opt(PLAY_N, t.inst)}</select></label></div><p class="mut small">Juft ovozlar har safar tasodifiy tuziladi. «Kuchliroq» va «uzunroq» savollarida sintez ovozi ishlatiladi.</p>`;
+    else if (t.type === 'beat') h += `<div class="fgrid"><label class="f">Temp (60–140 zarb/daqiqa)<input type="number" min="60" max="140" data-k="tasks.${i}.bpm" data-int="1" value="${t.bpm}"></label><label class="f">Zarblar soni (4–16)<input type="number" min="4" max="16" data-k="tasks.${i}.n" data-int="1" value="${t.n}"></label><label class="f">Shart: zarblarning necha foizi (50–100)<input type="number" min="50" max="100" step="5" data-k="tasks.${i}.need" data-pct="1" value="${Math.round(t.need * 100)}"></label><label class="f">Cholgʻu<select data-k="tasks.${i}.inst">${opt(Object.fromEntries(BEAT_INST.map(k => [k, INST_ALL[k]])), t.inst)}</select></label></div>`;
+    else if (t.type === 'play') h += `<div class="fgrid"><label class="f">Cholgʻu<select data-k="tasks.${i}.inst">${opt(PLAY_N, t.inst)}</select></label><label class="f">Kuy (darsdagi)<select data-k="tasks.${i}.song">${opt(Object.fromEntries(SONGS.map(s => [s.id, s.n])), t.song)}</select></label><label class="f">Nechta nota (3–12)<input type="number" min="3" max="12" data-k="tasks.${i}.len" data-int="1" value="${t.len}"></label><label class="f">Shart: koʻpi bilan xato (0–5)<input type="number" min="0" max="5" data-k="tasks.${i}.miss" data-int="1" value="${t.miss}"></label></div><p class="mut small">«Avval oʻrganing» tugmasi avtomatik ravishda shu cholgʻudagi shu kuy darsiga olib boradi (#chal-cholgʻu-kuy).</p>`;
+    else if (t.type === 'blitz') h += `<fieldset class="f"><legend>Cholgʻular (3–8 ta)</legend><div class="row">${Object.keys(INST_ALL).map(k => `<label class="ck"><input type="checkbox" data-act2="bzi" data-i="${i}" value="${k}" ${(t.items || []).includes(k) ? 'checked' : ''}>${esc(INST_ALL[k])}</label>`).join('')}</div></fieldset><div class="fgrid"><label class="f">Har savolga soniya (3–15)<input type="number" min="3" max="15" data-k="tasks.${i}.sec" data-int="1" value="${t.sec}"></label><label class="f">Shart: kamida nechta toʻgʻri<input type="number" min="1" max="8" data-k="tasks.${i}.need" data-int="1" value="${t.need}"></label></div>`;
     else h += `<label class="f">Naqsh (q — qisqa qarsak, Q — uzun qarsak, d — qisqa depsinish, D — uzun depsinish; boʻsh joy bilan)<input type="text" data-k="tasks.${i}.p" value="${esc(t.p)}"></label>`;
+    h += `<label class="f">«Avval oʻrganing» havolasi (ixtiyoriy)<input type="text" data-k="tasks.${i}.learn" maxlength="50" value="${esc(t.learn || '')}" placeholder="${t.type === 'play' ? esc(learnOf(t)) : '#chal-fortepiano-yulduzcha, #djmaktab-5, #uskuna-doira'}"></label>`;
     h += '</div>';
   });
   return h + `<div class="row" style="margin-top:14px">${Object.entries(TYPES).map(([k, n]) => `<button class="btn ghost sm" data-act="edAdd" data-t="${k}">+ ${esc(n)}</button>`).join('')}${aiEnabled ? '<button class="btn ai-b sm" data-act="genOpen">✨ AI bilan topshiriq yaratish</button>' : ''}</div></div>`;
@@ -561,6 +569,7 @@ function taskSummary(t) {
   if (t.type === 'note') return `${t.q} — ${t.notes.map(d => NOTE_NAME[d]).join(', ')}`;
   if (t.type === 'match') return `${t.q} — juftlar: ${t.items.map(k => SND[k]).join(', ')}`;
   if (t.type === 'seq') return `${t.q} — tartib: ${t.items.map(k => SND[k]).join(' → ')}`;
+  if (T3_TYPES.includes(t.type)) return `${t.q} — ${t.type === 'blitz' ? t.items.map(k => INST_ALL[k]).join(', ') + '; ' : t.type === 'play' ? `${INST_ALL[t.inst]}, ${SONG[t.song]?.n || t.song}; ` : ''}shart: ${taskGoal(t)}${t.learn ? ` · 📘 ${t.learn}` : ''}`;
   if (t.type === 'tf') return `${t.q} — ${t.a ? '✓ toʻgʻri' : '✗ notoʻgʻri'}${t.s ? ` (tovush: ${SND[t.s]})` : ''}`;
   if (t.type === 'quiz') return `${t.q} — ${t.opts.map((o, i) => (i === t.a ? '✓ ' : '') + o).join(' / ')}${t.s ? ` (tovush: ${SND[t.s]})` : ''}`;
   if (t.type === 'sort') return `${t.q} — ${t.items.map(i => (i.ok ? '✓ ' : '') + i.l).join(', ')}`;
@@ -866,7 +875,11 @@ const ACT = {
       tf: { type: 'tf', q: 'Doira — zarbli cholgʻu.', a: true, s: 'doira' },
       inst: { type: 'inst', q: 'Qaysi cholgʻu chalyapti?', s: 'rubob', opts: ['dutor', 'rubob', 'nay'] },
       echo: { type: 'echo', q: 'Kuyni tinglang va takrorlang', inst: 'dutor', notes: [0, 2, 4] },
-      note: { type: 'note', q: 'Bu qaysi nota?', notes: [0, 2, 4] }
+      note: { type: 'note', q: 'Bu qaysi nota?', notes: [0, 2, 4] },
+      cmp: { type: 'cmp', q: 'Qaysi ovoz balandroq?', k: 'high', n: 4, need: 3, inst: 'fortepiano' },
+      beat: { type: 'beat', q: 'Zarbni ushlang', bpm: 90, n: 8, need: 0.75, inst: 'doira' },
+      play: { type: 'play', q: 'Fortepianoda «Yulduzcha»ni chaling', inst: 'fortepiano', song: 'yulduzcha', len: 7, miss: 2 },
+      blitz: { type: 'blitz', q: 'Cholgʻuni tez toping!', items: ['dutor', 'doira', 'nay', 'karnay'], sec: 8, need: 3 }
     };
     if (NEW[b.dataset.t]) E.tasks.push(JSON.parse(JSON.stringify(NEW[b.dataset.t]))); render();
   },
@@ -911,7 +924,7 @@ const ACT = {
   genOpen: () => {
     GEN = [];
     modal(`<h2>AI bilan topshiriq yaratish</h2><label class="f">Mavzu yoki gʻoya<textarea id="gTopic" maxlength="500" placeholder="masalan: Navroʻz qoʻshiqlari, karnay va surnay, alla"></textarea></label>
-    <div class="fgrid"><label class="f">Turi<select id="gType">${opt(TYPES, 'quiz')}</select></label><label class="f">Soni<input type="number" id="gN" min="1" max="5" value="3"></label></div>
+    <div class="fgrid"><label class="f">Turi<select id="gType">${opt(Object.fromEntries(Object.entries(TYPES).filter(([k]) => k !== 'play')), 'quiz')}</select></label><label class="f">Soni<input type="number" id="gN" min="1" max="5" value="3"></label></div>
     <div class="row"><button class="btn ai-b" data-act="genRun">✨ Yaratish</button><button class="btn ghost" data-act="close">Yopish</button></div><div id="gOut"></div>`);
   },
   genRun: async b => {
@@ -936,6 +949,8 @@ document.addEventListener('input', e => {
   let v = x.type === 'checkbox' ? x.checked : x.value;
   if (x.dataset.lines) v = v.split('\n').map(s => s.trim()).filter((s, i, a) => s || i < a.length - 1);
   if (x.dataset.num) v = Math.max(0, (+v || 1) - 1);
+  if (x.dataset.int) v = Math.round(+v || 0);
+  if (x.dataset.pct) v = Math.round(+v || 75) / 100;
   if (x.dataset.bool) v = v === '1';
   if (x.dataset.deg) v = parseDeg(v, +x.dataset.deg);
   setPath(E, x.dataset.k, v);
@@ -954,6 +969,11 @@ document.addEventListener('change', async e => {
   if (E && x.dataset.act2 === 'instr') {
     const t = E.tasks[+x.dataset.i]; if (!t) return;
     t.items = INSTR.filter(k => (k === x.value ? x.checked : (t.items || []).includes(k)));
+    return;
+  }
+  if (E && x.dataset.act2 === 'bzi') {
+    const t = E.tasks[+x.dataset.i]; if (!t) return;
+    t.items = Object.keys(INST_ALL).filter(k => (k === x.value ? x.checked : (t.items || []).includes(k))).slice(0, 8);
     return;
   }
   if (E && x.dataset.act2 === 'iopt') {

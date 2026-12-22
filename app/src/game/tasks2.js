@@ -9,9 +9,10 @@ import { staffLines, clef, noteSvg } from '../lib/staff.js';
 import { ac, stopAll, bell, osc } from '../lib/audio.js';
 import { INST_NAME } from '../lib/content.js';
 import { signature } from './uskunalar.js';
+import { T3, prep3, answer3, initTasks3, T3ACT } from './tasks3.js';
 
 let X = null; // { R: () => R, render, markTime, pr, fbHtml, nextRow, esc }
-export function initTasks2(ctx) { X = ctx; }
+export function initTasks2(ctx) { X = ctx; initTasks3(ctx); }
 const T = () => X.R().st.tasks[X.R().step];
 const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="#fff"/></svg>';
 const yes = () => bell(84, ac().currentTime + 0.02, 0.25);
@@ -23,14 +24,17 @@ const keys = (act, dis) => Array.from({ length: 8 }, (_, d) => `<button class="u
 export function prepTask(R, t) {
   if (t?.type === 'echo') { R.heard = false; R.seq = []; }
   if (t?.type === 'note') { R.ni = 0; R.picks = []; R.flash = null; }
+  if (T3.has(t?.type)) prep3(R, t);
 }
 /** Ovoz avtomatik yangrashi kerakmi va qanday (vStation shu bilan chaqiradi) */
 export function autoSound(R, t) {
   if (t?.type === 'inst' && R.ans == null) return () => signature(t.s);
+  if (t?.type === 'cmp' && !R.heard && !R.revealed && !R.flash) return () => T3ACT.cmpPlay();
   return null;
 }
 /** AI izohi uchun bolaning javobi */
 export function answerOf(R, t) {
+  if (T3.has(t.type)) return answer3(R, t);
   if (t.type === 'inst') return { ans: R.ans };
   if (t.type === 'echo') return { seq: R.seq.slice() };
   if (t.type === 'note') return { picks: R.picks.slice() };

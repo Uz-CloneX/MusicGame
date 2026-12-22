@@ -1,7 +1,7 @@
 // Claude uchun promptlar. Maʼlumotlar serverda bazadan olinadi; brauzerdan faqat bolaning javobi
 // (tanlangan variant, rasm yoki ritm) keladi va u ham shu yerda tekshiriladi. Bolalarning ismlari
 // hech qachon promptga qoʻshilmaydi.
-import { SND, HER, RTOK, CRIT, LV, toks, cleanTask, TYPES, INSTR, ICONS, COLORS, INST_NAME, ECHO_INST, NOTE_NAME } from './content.js';
+import { SND, HER, RTOK, CRIT, LV, toks, cleanTask, TYPES, INSTR, ICONS, COLORS, INST_NAME, ECHO_INST, NOTE_NAME, INST_ALL, CMP_K, beatNeed, PLAY_INST, BEAT_INST } from './content.js';
 import { BADGE } from './coach.js';
 
 const nm = k => RTOK[k]?.[2] || k;
@@ -70,7 +70,26 @@ export function evalAnswer(t, answer = {}) {
         : `Topshiriq: nota yoʻlidagi notani topish.\nKoʻrsatilgan notalar: ${names(want)}\nBola javoblari: ${names(got) || 'hech narsa'}\nToʻgʻrilik: ${pct(score)}%`
     };
   }
-  const P = toks(t.p), seq = (Array.isArray(answer.seq) ? answer.seq : []).filter(k => RTOK[k]).slice(0, 12);
+  // shartli oʻyinlar: raundlar brauzerda tasodifiy tuziladi, bu yerga faqat sonlar keladi
+  const cnt = (v, max) => (Number.isInteger(v) && v >= 0 ? Math.min(v, max) : 0);
+  if (t.type === 'cmp') {
+    const n = t.n || 4, right = cnt(answer.right, n), ok = right >= (t.need || n);
+    return { score: Math.round(right / n * 100) / 100, text: `Topshiriq: ikkita ovozni tinglab, qaysi biri ${CMP_K[t.k] || ''} ekanini topish (${INST_ALL[t.inst] || t.inst}).\nSavollar: ${n}, shart: kamida ${t.need} ta toʻgʻri.\nBola toʻgʻri topgani: ${right}\nShart ${ok ? 'bajarildi' : 'bajarilmadi'}` };
+  }
+  if (t.type === 'beat') {
+    const n = t.n || 8, hits = cnt(answer.hits, n), need = beatNeed(t), ok = hits >= need;
+    return { score: Math.round(hits / n * 100) / 100, text: `Topshiriq: ${t.bpm} BPM tempda ${n} ta zarbni oʻz vaqtida bosish (${INST_ALL[t.inst] || t.inst}).\nShart: kamida ${need} ta zarb.\nBola ushlagan zarblar: ${hits}\nShart ${ok ? 'bajarildi' : 'bajarilmadi'}` };
+  }
+  if (t.type === 'play') {
+    const miss = cnt(answer.mistakes, 99), done = answer.done === true, ok = done && miss <= t.miss;
+    const score = !done ? 0 : ok ? 1 : Math.max(0, Math.round((1 - (miss - t.miss) / t.len) * 100) / 100);
+    return { score, text: `Topshiriq: ${INST_ALL[t.inst] || t.inst}da kuyning ${t.len} ta notasini chalish (darsdagi kuy: ${t.song}).\nShart: koʻpi bilan ${t.miss} ta xato.\n${done ? `Bola kuyni oxirigacha chaldi, xatolar: ${miss}` : 'Bola kuyni oxirigacha chalmadi'}\nShart ${ok ? 'bajarildi' : 'bajarilmadi'}` };
+  }
+  if (t.type === 'blitz') {
+    const n = (t.items || []).length || 1, right = cnt(answer.right, n), ok = right >= t.need;
+    return { score: Math.round(right / n * 100) / 100, text: `Topshiriq: vaqt chegarasi bilan (${t.sec} soniya) cholgʻuni ovozidan topish.\nCholgʻular: ${(t.items || []).map(k => INST_ALL[k] || k).join(', ')}\nShart: kamida ${t.need} ta.\nBola oʻz vaqtida toʻgʻri topgani: ${right}\nShart ${ok ? 'bajarildi' : 'bajarilmadi'}` };
+  }
+  const P = toks(t.p), seq =(Array.isArray(answer.seq) ? answer.seq : []).filter(k => RTOK[k]).slice(0, 12);
   const ok = seq.join() === P.join();
   return {
     score: ok ? 1 : 0,
@@ -145,7 +164,10 @@ const SHAPE = {
   tf: '{"type":"tf","q":"Doira — zarbli cholgʻu.","a":true,"s":"doira"} — bolaga aytiladigan bitta qisqa gap, "a" gap toʻgʻri boʻlsa true, notoʻgʻri boʻlsa false, "s" ixtiyoriy tovush kaliti (faqat roʻyxatdagidan)',
   inst: `{"type":"inst","q":"Qaysi cholgʻu chalyapti?","s":"tanbur","opts":["tanbur","karnay","doira"]} — bola cholgʻu ovozini tinglab, uning rasmini tanlaydi: "s" chalinadigan cholgʻu (toʻgʻri javob), "opts" 2–4 ta turli cholgʻu ("s" ham ichida). Kalitlar faqat shulardan: ${Object.keys(INST_NAME).join(', ')}`,
   echo: `{"type":"echo","q":"Dutor kuyini takrorlang","inst":"dutor","notes":[0,2,4]} — bola kuyni tinglab, rangli tugmalarda takrorlaydi: "notes" 2–6 ta nota raqami (0 — Do, 1 — Re, 2 — Mi, 3 — Fa, 4 — Sol, 5 — Lya, 6 — Si, 7 — yuqori Do), qoʻshni notalar bilan oddiy kuy boʻlsin; "inst" faqat shulardan: ${ECHO_INST.join(', ')}`,
-  note: '{"type":"note","q":"Notani toping","notes":[0,4,2]} — nota yoʻlida bittadan nota koʻrsatiladi, bola uning nomini bosadi: "notes" 1–5 ta nota raqami (0 — Do … 7 — yuqori Do)'
+  note: '{"type":"note","q":"Notani toping","notes":[0,4,2]} — nota yoʻlida bittadan nota koʻrsatiladi, bola uning nomini bosadi: "notes" 1–5 ta nota raqami (0 — Do … 7 — yuqori Do)',
+  cmp: `{"type":"cmp","q":"Qaysi ovoz balandroq?","k":"high","n":4,"need":3,"inst":"fortepiano"} — bola ikkita ovozni tinglab, qaysi biri soʻralgan xususiyatga ega ekanini topadi (raundlar oʻzi tuziladi): "k" faqat shulardan: ${Object.entries(CMP_K).map(([k, v]) => `${k} (${v})`).join(', ')}; "n" 3–6 savol, "need" shart — kamida nechta toʻgʻri; "inst" faqat shulardan: ${PLAY_INST.join(', ')}`,
+  beat: `{"type":"beat","q":"Zarbni ushlang","bpm":90,"n":8,"need":0.75,"inst":"doira"} — bola metronom zarbi bilan birga katta tugmani bosadi: "bpm" 60–140, "n" 4–16 zarb, "need" 0.5–1 (shart: zarblarning qancha qismi), "inst" faqat shulardan: ${BEAT_INST.join(', ')}`,
+  blitz: `{"type":"blitz","q":"Cholgʻuni tez toping!","items":["skripka","truba","gitara"],"sec":8,"need":2} — har raundda bitta cholgʻu ovozi yangraydi, bola vaqt tugaguncha rasmini tanlaydi: "items" 3–8 ta takrorlanmaydigan kalit, faqat shulardan: ${Object.keys(INST_ALL).join(', ')}; "sec" 3–15 soniya; "need" kamida nechta toʻgʻri`
 };
 
 const GEN_SYSTEM = 'Sen maktabgacha musiqiy taʼlim metodistisan va 5–7 yoshli bolalar uchun oʻyin topshiriqlarini tuzasan. Faktlar toʻgʻri boʻlsin. Matnlar oʻzbek tilida, lotin yozuvida (oʻ va gʻ harflari uchun ʻ belgisi), juda qisqa va bolaga tushunarli boʻlsin: bola oʻqiy olmaydi, matnni unga ovoz chiqarib oʻqib berishadi.';

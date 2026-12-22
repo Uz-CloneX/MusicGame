@@ -5,10 +5,12 @@ import '../styles/app.css';
 import '../styles/full.css';
 import '../styles/chal.css';
 import '../styles/work.css';
+import '../styles/tasks3.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
-import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
+import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR, learnOf } from '../lib/content.js';
 import { initTasks2, prepTask, autoSound, answerOf, vInstQ, vEcho, vNoteQ, T2ACT } from './tasks2.js';
+import { vCmp, vBeat, vPlay, vBlitz, taskTop, T3ACT, tasks3Stop } from './tasks3.js';
 import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, setHeroImages, heroFrames, mosaic, LOGO, IKAT } from '../lib/art.js';
 import { ac, stopAll, play, playPattern, bell, osc, pluck, clap, stomp, PLAY } from '../lib/audio.js';
 import { playNote, playHit, loadSampleList, loadInstrument, BELL_ID } from '../lib/instsound.js';
@@ -170,6 +172,9 @@ const LAND = {
   qishloq: '<rect x="30" y="76" width="70" height="44" fill="#e9c999"/><path d="M24 78h82l-6-10H30z" fill="#b5651d"/><rect x="56" y="94" width="16" height="26" fill="#8a4b20"/><rect x="130" y="68" width="90" height="52" fill="#f1d8ae"/><path d="M124 70h102l-8-12H132z" fill="#a0522d"/><rect x="146" y="84" width="16" height="14" fill="#7fc4e8"/><rect x="186" y="84" width="16" height="14" fill="#7fc4e8"/><rect x="246" y="70" width="8" height="50" fill="#8a4b20"/><circle cx="250" cy="58" r="26" fill="#3a9d4a"/><circle cx="240" cy="54" r="4" fill="#d7263d"/><circle cx="260" cy="64" r="4" fill="#d7263d"/>',
   tog: '<path d="M0 120L70 30l70 90z" fill="#a1764b"/><path d="M52 53l18-23 18 23-9 6-9-6-9 6z" fill="#fff"/><path d="M110 120l80-100 80 100z" fill="#8a5c33"/><path d="M170 45l20-25 20 25-10 6-10-6-10 6z" fill="#fff"/><path d="M200 120l50-58 50 58z" fill="#b8875a"/>',
   bayroq: '<path d="M30 120V14M270 120V14" stroke="#8a4b20" stroke-width="5"/><path d="M30 20Q150 60 270 20" fill="none" stroke="#5a3410" stroke-width="2"/><path d="M50 27l10 22 10-18zM90 38l10 22 10-19zM130 43l10 22 10-22zM170 43l10 22 10-22zM210 37l10 22 10-21zM244 28l8 20 10-22z" fill="#d7263d"/><path d="M70 31l10 22 10-20zM110 41l10 22 10-21zM150 44l10 22 10-22zM190 41l10 22 10-21zM228 33l8 21 10-21z" fill="#f2b21c"/><circle cx="100" cy="90" r="14" fill="#2f5fb3"/><circle cx="130" cy="80" r="14" fill="#3a9d4a"/><circle cx="160" cy="92" r="14" fill="#e94f8a"/><path d="M100 104v16M130 94v26M160 106v14" stroke="#5a3410"/>',
+  kosmos: '<circle cx="70" cy="60" r="34" fill="#7986cb"/><ellipse cx="70" cy="60" rx="56" ry="10" fill="none" stroke="#f2b21c" stroke-width="5" transform="rotate(-14 70 60)"/><circle cx="58" cy="50" r="7" fill="#9fa8da"/><circle cx="240" cy="30" r="12" fill="#ef9a9a"/><path d="M180 112l14-60 14 60z" fill="#eceff1"/><path d="M188 52q6-26 12 0z" fill="#d7263d"/><path d="M180 112l-10 8h20zM208 112l10 8h-20z" fill="#d7263d"/><circle cx="194" cy="82" r="6" fill="#4fc3f7"/><path d="M188 122q6 14 12 0" fill="#f2b21c"/><path d="M120 20l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1zM270 80l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1zM20 20l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="#fff59d"/>',
+  zal: '<rect x="30" y="50" width="240" height="70" fill="#f1e2c4"/><path d="M20 52h260l-130-38z" fill="#8d3b2f"/><rect x="50" y="60" width="12" height="60" fill="#fff"/><rect x="90" y="60" width="12" height="60" fill="#fff"/><rect x="198" y="60" width="12" height="60" fill="#fff"/><rect x="238" y="60" width="12" height="60" fill="#fff"/><path d="M124 120V86a26 26 0 0 1 52 0v34z" fill="#5d4037"/><text x="150" y="44" font-size="18" text-anchor="middle" fill="#f2b21c">♪ ♫ ♪</text>',
+  sahna: '<path d="M10 120h280v-26H10z" fill="#5d4037"/><path d="M10 94V18h22v76zM268 94V18h22v76z" fill="#c2185b"/><path d="M10 18h280v12H10z" fill="#880e4f"/><path d="M60 30l-30 64h60zM150 30l-28 64h56zM240 30l-30 64h60z" fill="#fff59d" opacity=".45"/><rect x="138" y="62" width="4" height="32" fill="#37474f"/><circle cx="140" cy="60" r="6" fill="#37474f"/><path d="M196 94l8-26 22 4-6 22z" fill="#ef6c00"/><circle cx="80" cy="84" r="10" fill="#1e88e5"/><circle cx="80" cy="84" r="4" fill="#eceff1"/>',
   orol: '<path d="M10 120q60-40 140-20t140 0v20z" fill="#f2d58a"/><path d="M200 120q-6-46 14-88" stroke="#8a4b20" stroke-width="8" fill="none"/><path d="M214 32q-34-4-52 18q30-6 52-18zM214 32q34-4 52 18q-30-6-52-18zM214 32q-18-26-44-22q24 6 44 22zM214 32q14-28 42-26q-24 8-42 26z" fill="#3a9d4a"/><circle cx="210" cy="40" r="5" fill="#8a4b20"/><circle cx="220" cy="42" r="5" fill="#8a4b20"/><path d="M30 108q10-8 20 0t20 0t20 0" fill="none" stroke="#fff" stroke-width="3"/>'
 };
 const curMap = h => { const m = h.replace(/^(xarita|mukofot)-?/, ''); return MAP[m] && stations(m).length ? m : 'asosiy'; };
@@ -246,7 +251,37 @@ function startStation(id) {
   if (isLocked(i, L)) { location.hash = mapHash(mapOf(st)); setTimeout(() => toast('Bu bekat hali yopiq. Avval oldingi bekatlarni oʻting.'), 50); return; }
   R = { st, step: -1, sc: [], ms: [], sel: new Set(), seq: [], ans: null, revealed: false };
   if ((st.tasks || []).some(t => t.type === 'match' || t.type === 'seq')) warm(SHORT_IDS);
+  // «Avval oʻrganing» darsidan qaytildi: oʻsha topshiriqdan davom etiladi
+  const bk = readBack();
+  if (bk && bk.st === id && bk.step >= 0 && bk.step < (st.tasks || []).length && S.player) {
+    clearBack(); R.step = bk.step - 1; R.sc = bk.sc || []; R.ms = bk.ms || []; ACT.next(); return;
+  }
   vStation();
+}
+/* ---------- topshiriq ↔ dars bogʻlanishi ---------- */
+const BACK_KEY = 'mq.back';
+function readBack() { try { const b = JSON.parse(sessionStorage.getItem(BACK_KEY)); return b && Date.now() - b.at < 3 * 3600e3 ? b : null; } catch { return null; } }
+function clearBack() { try { sessionStorage.removeItem(BACK_KEY); } catch { /* */ } }
+document.addEventListener('click', e => {
+  const a = e.target.closest?.('a[data-learn]');
+  if (a && R && R.step >= 0) try { sessionStorage.setItem(BACK_KEY, JSON.stringify({ st: R.st.id, title: R.st.title, step: R.step, sc: R.sc, ms: R.ms, at: Date.now() })); } catch { /* */ }
+}, true);
+/** shu sahifaga (dars, cholgʻu) bogʻlangan bekatlar */
+function linkedStations(h) {
+  const want = '#' + h, out = [];
+  for (const m of MAPS) for (const s of stations(m.id)) if ((s.tasks || []).some(t => learnOf(t) === want)) out.push({ s, m });
+  return out;
+}
+const LEARN_PAGE = /^(chal-|djmaktab-|uskuna-|uskunalar-|ustaxona$)/;
+function taskBar(h) {
+  let el = document.getElementById('taskbar');
+  const bk = readBack(), back = bk && LEARN_PAGE.test(h) ? bk : null, links = LEARN_PAGE.test(h) ? linkedStations(h).filter(x => x.s.id !== back?.st).slice(0, 2) : [];
+  if (h.startsWith('bekat-') && bk && h !== 'bekat-' + bk.st) clearBack();
+  if (!back && !links.length) { el?.remove(); return; }
+  if (!el) { el = document.createElement('nav'); el.id = 'taskbar'; el.className = 'taskbar'; el.setAttribute('aria-label', 'Bogʻliq topshiriqlar'); document.body.append(el); }
+  el.innerHTML = (back ? `<a class="btn tq sm" href="#bekat-${esc(back.st)}">↩ Topshiriqqa qaytish: ${esc(back.title)}</a>` : '')
+    + links.map(({ s, m }) => `<a class="btn ghost sm" href="#bekat-${esc(s.id)}">🎯 Topshiriqqa oʻtish: ${esc(s.title)} <small>(${esc(m.n)})</small></a>`).join('')
+    + '<button class="tbx" data-act="tbClose" aria-label="Yopish">✕</button>';
 }
 function scene(st, mini, lines, sp) {
   return `<div class="scene ${mini ? 'mini' : ''}" style="--c:${esc(st.color)}">${hero(st.hero)}<div class="talk">${lines.map(l => `<div class="bubble">${spk(sp || l, st.hero)}${esc(l)}</div>`).join('')}</div></div>`;
@@ -266,10 +301,10 @@ function vStation() {
   const st = R.st, T = st.tasks || [];
   stopAll();
   const dots = T.map((_, i) => `<i class="${i < R.step ? 'ok' : i === R.step ? 'on' : ''}"></i>`).join('');
-  let h = `<div class="wrap"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="${mapHash(mapOf(st))}">← Xarita</button><h2>${esc(st.title)}</h2><div class="dots" aria-label="${Math.max(0, R.step) + 1} / ${T.length}">${dots}</div></div>`;
+  let h = `<div class="wrap"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="${mapHash(mapOf(st))}">← Xarita</button><h2>${esc(st.title)}</h2><div class="dots" role="img" aria-label="${Math.max(0, R.step) + 1} / ${T.length}">${dots}</div></div>`;
   if (R.step < 0) h += scene(st, 0, (st.speech || []).filter(Boolean)) + `<div class="row" style="margin-top:18px"><button class="btn tq" data-act="next">${T.length ? 'Topshiriqqa oʻtish →' : 'Davom etish →'}</button><span class="mut small">${esc(HER[st.hero]?.n || '')} sizni kutyapti</span></div>`;
   else if (R.step >= T.length) h += vReward();
-  else { const t = T[R.step]; h += scene(st, 1, [t.q || ''], taskSpeech(t)) + `<div class="task card">${({ sort: vSort, rhythm: vRhythm, match: vMatch, seq: vSeq, tf: vTf, inst: vInstQ, echo: vEcho, note: vNoteQ }[t.type] || vQuiz)(t)}</div>`; }
+  else { const t = T[R.step]; h += scene(st, 1, [t.q || ''], taskSpeech(t)) + `<div class="task card">${taskTop(t)}${({ sort: vSort, rhythm: vRhythm, match: vMatch, seq: vSeq, tf: vTf, inst: vInstQ, echo: vEcho, note: vNoteQ, cmp: vCmp, beat: vBeat, play: vPlay, blitz: vBlitz }[t.type] || vQuiz)(t)}</div>`; }
   app.innerHTML = h + '</div>';
   const t = T[R.step], step = R.step, done = R.ans != null || R.revealed;
   // ovozli topshiriq: savol oʻqilgach (yoki darhol) ovoz bir marta yangraydi
@@ -390,7 +425,7 @@ async function finish() {
 
 /* ---------- mukofot ---------- */
 // Har bir sayohatning unvoni (sertifikatda)
-const TITLES = { asosiy: 'Yosh musiqachi', maqom: 'Maqom bilimdoni', qoshiq: 'Qoʻshiqchi bolakay', cholgu: 'Cholgʻu bilimdoni', bayram: 'Bayram qoʻshiqchisi', raqs: 'Ritm ustasi' };
+const TITLES = { asosiy: 'Yosh musiqachi', maqom: 'Maqom bilimdoni', qoshiq: 'Qoʻshiqchi bolakay', cholgu: 'Cholgʻu bilimdoni', bayram: 'Bayram qoʻshiqchisi', raqs: 'Ritm ustasi', kosmos: 'Kosmik musiqachi', orkestr: 'Orkestr bilimdoni', sahna: 'Sahna yulduzi' };
 function vFinal(m = 'asosiy') {
   const M = MAP[m] || MAP.asosiy, L = stations(m), rs = L.map(s => resOf(s.id)), done = rs.filter(Boolean).length;
   const avg = done ? Math.round(rs.reduce((a, r) => a + (r ? (r.best ?? r.score) : 0), 0) / L.length) : 0;
@@ -604,6 +639,7 @@ const ACT = {
   pickKid: b => { const k = W2.roster.kids.find(x => x.id === b.dataset.id); if (!k) return; W2.err = ''; if (k.pin) { W2.pick = k; W2.pin = ''; whoModal(); } else childLogin(k); },
   pin: b => { if (W2.pin.length >= 4) return; W2.pin += b.dataset.d; bell(72 + +b.dataset.d * 2, ac().currentTime + 0.01, 0.15); if (W2.pin.length === 4) childLogin(W2.pick, W2.pin); else whoModal(); },
   pinBack: () => { W2.pin = W2.pin.slice(0, -1); whoModal(); },
+  tbClose: () => { clearBack(); document.getElementById('taskbar')?.remove(); },
   next: () => {
     if (!S.player && R.step < 0) { whoModal(); return; }
     R.step++; R.sel = new Set(); R.seq = []; R.ans = null; R.revealed = false; R.okR = false; R.tip = null; R.tipBusy = false; R.t0 = Date.now();
@@ -719,7 +755,7 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
-Object.assign(ACT, UACT, SACT, LGACT, T2ACT, CHACT, WXACT);
+Object.assign(ACT, UACT, SACT, LGACT, T2ACT, T3ACT, CHACT, WXACT);
 initWorkshop({ esc, toast, voice });
 initChal({ app, esc, hero, voice, spk, praise: pr });
 initDjSchool({ app, esc, hero, voice, spk, praise: pr });
@@ -757,7 +793,7 @@ function route(force) {
   if (!h.startsWith('ustaxona')) wStop();
   if (h !== lastRoute) workExtraStop();
   if (!h.startsWith('uskuna')) uskStop();
-  if (h !== lastRoute) { studioStop(); learnStop(); djStop(); chalStop(); }
+  if (h !== lastRoute) { studioStop(); learnStop(); djStop(); chalStop(); if (R && !h.startsWith('bekat-')) tasks3Stop(R); }
   document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-') || h === 'chal' || h.startsWith('chal-') || h.startsWith('djmaktab')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (h === 'chal' || h.startsWith('chal-')) {
     R = null;
@@ -789,6 +825,7 @@ function route(force) {
   }
   else { R = null; stopAll(); if (h === 'ustaxona') vWork(); else if (h.startsWith('mukofot')) vFinal(curMap(h)); else vMap(curMap(h)); }
   if (lastRoute !== h && !force) scrollTo(0, 0);
+  if (lastRoute !== h) taskBar(h);
   lastRoute = h;
 }
 const isMapPage = h => /^(xarita|mukofot)(-|$)/.test(h);

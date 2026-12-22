@@ -143,8 +143,45 @@ export const TYPES = {
   tf: 'Toʻgʻri yoki notoʻgʻri',
   inst: 'Qaysi cholgʻu? (11 cholgʻu)',
   echo: 'Kuyni takrorla (aks-sado)',
-  note: 'Notani top'
+  note: 'Notani top',
+  cmp: 'Qaysi biri? (baland/past, tez/sekin…)',
+  beat: 'Zarbni ushla (shart: N ta zarb)',
+  play: 'Kuyni chal (shart: xatolar soni)',
+  blitz: 'Blits: vaqt bilan cholgʻu topish'
 };
+// Zamonaviy sayohatlardagi cholgʻular (src/lib/instruments.js INST kalitlari bilan bir xil)
+export const INST_ALL = {
+  dutor: 'Dutor', rubob: 'Rubob', tanbur: 'Tanbur', gijjak: 'Gʻijjak', chang: 'Chang', nay: 'Nay', qoshnay: 'Qoʻshnay', surnay: 'Surnay',
+  karnay: 'Karnay', doira: 'Doira', nogora: 'Nogʻora', sato: 'Sato', changovuz: 'Changʻovuz', qayroq: 'Qayroq',
+  fortepiano: 'Fortepiano', sintezator: 'Sintezator', akkordeon: 'Akkordeon', gitara: 'Gitara', elektrogitara: 'Elektrogitara', arfa: 'Arfa',
+  skripka: 'Skripka', fleyta: 'Fleyta', klarnet: 'Klarnet', saksofon: 'Saksofon', truba: 'Truba', ksilofon: 'Ksilofon', baraban: 'Baraban qurilmasi',
+  alt: 'Alt', violonchel: 'Violonchel', kontrabas: 'Kontrabas', basgitara: 'Bas-gitara', ukulele: 'Ukulele', organ: 'Organ', pikkolo: 'Pikkolo',
+  goboy: 'Goboy', fagot: 'Fagot', garmonika: 'Lab garmonikasi', valtorna: 'Valtorna', trombon: 'Trombon', tuba: 'Tuba', marimba: 'Marimba',
+  glokenshpil: 'Glokenshpil', qongiroqlar: 'Orkestr qoʻngʻiroqlari', timpani: 'Litavra', uchburchak: 'Uchburchak', tamburin: 'Tamburin',
+  konga: 'Konga', marakas: 'Marakas', kastanyet: 'Kastanyet', gong: 'Gong'
+};
+// «Kuyni chal» va «Qaysi biri?» uchun kuy chala oladigan cholgʻular (src/lib/ranges.js RANGES da bor)
+export const PLAY_INST = ['fortepiano', 'sintezator', 'organ', 'akkordeon', 'gitara', 'elektrogitara', 'basgitara', 'ukulele', 'arfa', 'skripka', 'alt',
+  'violonchel', 'fleyta', 'klarnet', 'saksofon', 'truba', 'ksilofon', 'marimba', 'dutor', 'rubob', 'tanbur', 'chang', 'nay', 'gijjak'];
+// «Zarbni ushla» uchun zarbli cholgʻular
+export const BEAT_INST = ['doira', 'nogora', 'baraban', 'tamburin', 'konga'];
+// «Qaysi biri?» savollari: kalit → [nima soʻraladi, tugma yorligʻi]
+export const CMP_K = { high: 'balandroq', low: 'pastroq', fast: 'tezroq', slow: 'sekinroq', loud: 'kuchliroq', long: 'uzunroq' };
+// Topshiriqdan oʻrganish sahifasiga havola («Avval oʻrganing»): faqat ilova ichidagi oʻrganish boʻlimlari
+export const LEARN_RE = /^#(chal|djmaktab|uskuna|uskunalar|organish|mavzu|ustaxona)(-[a-z0-9]+){0,3}$/;
+/** «Kuyni chal» topshirigʻi uchun dars havolasi */
+export const learnOf = t => t.learn || (t.type === 'play' ? `#chal-${t.inst}-${t.song}` : '');
+/** «Zarbni ushla»: shart bajarilishi uchun kerakli zarblar soni (10 × 0,7 = 7, kasr xatosiz) */
+export const beatNeed = t => Math.ceil(t.n * t.need - 1e-9);
+/** Topshiriq sharti (bolaga koʻrsatiladi) */
+export function taskGoal(t) {
+  if (!t) return '';
+  if (t.type === 'cmp') return `${t.n} ta savoldan kamida ${t.need} tasini toping`;
+  if (t.type === 'beat') return `${t.n} ta zarbdan kamida ${beatNeed(t)} tasini oʻz vaqtida bosing`;
+  if (t.type === 'play') return t.miss ? `koʻpi bilan ${t.miss} ta xato qiling` : 'birorta ham xatosiz chaling';
+  if (t.type === 'blitz') return `har bir savolga ${t.sec} soniya; ${t.items.length} tadan kamida ${t.need} tasini toping`;
+  return '';
+}
 // «Uskunalar» boʻlimidagi 11 ta cholgʻu (src/lib/instruments.js bilan bir xil kalitlar)
 export const INST_NAME = {
   dutor: 'Dutor', rubob: 'Rubob', tanbur: 'Tanbur', gijjak: 'Gʻijjak', chang: 'Chang', nay: 'Nay',
@@ -171,6 +208,10 @@ export function taskSpeech(t) {
   if (t.type === 'inst') return q + ' ' + (t.opts || []).map((o, i) => `${ORD[i] || i + 1}: ${INST_NAME[o] || o}.`).join(' ');
   if (t.type === 'echo') return q + '. Kuyni tinglang va rangli tugmalar bilan xuddi shunday chaling.';
   if (t.type === 'note') return q + '. Nota yoʻlidagi notaga qarang va uning nomini bosing.';
+  if (t.type === 'cmp') return `${q}. Ikkita ovozni tinglang va qaysi biri ${CMP_K[t.k] || ''} ekanini toping. Shart: ${taskGoal(t)}.`;
+  if (t.type === 'beat') return `${q}. Avval toʻrtta sanoq yangraydi, soʻng har bir zarbda katta tugmani bosing. Shart: ${taskGoal(t)}.`;
+  if (t.type === 'play') return `${q}. Yonib turgan notani toping va bosing. Shart: ${taskGoal(t)}.`;
+  if (t.type === 'blitz') return `${q}. Tez boʻling! Shart: ${taskGoal(t)}.`;
   return q + '. Avval naqshni tinglang, soʻng takrorlang.';
 }
 
@@ -179,8 +220,9 @@ const MOOD = ['alla', 'raqs', 'tantana'], STYLE = ['xalq', 'zamonaviy'];
 export function taskCrit(t) {
   if (!t) return 'c5';
   if (/^c[1-5]$/.test(t.c || '')) return t.c;
-  if (t.type === 'rhythm' || t.type === 'echo') return 'c4';
-  if (t.type === 'inst') return 'c1';
+  if (t.type === 'rhythm' || t.type === 'echo' || t.type === 'beat' || t.type === 'play') return 'c4';
+  if (t.type === 'inst' || t.type === 'blitz') return 'c1';
+  if (t.type === 'cmp') return 'c5';
   if (t.type === 'note') return 'c5';
   if (t.type === 'sort' || t.type === 'match' || t.type === 'seq') return 'c1';
   if (MOOD.includes(t.s)) return 'c3';
@@ -193,8 +235,10 @@ export function taskCrit(t) {
 export function cleanTask(x, type = x && x.type) {
   const t = cleanTask0(x, type);
   if (t && /^c[1-5]$/.test(x.c || '')) t.c = x.c;
+  if (t && typeof x.learn === 'string' && x.learn.length <= 50 && LEARN_RE.test(x.learn)) t.learn = x.learn;
   return t;
 }
+const int = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
 function cleanTask0(x, type) {
   if (!x || typeof x !== 'object') return null;
   const str = v => String(v ?? '').trim().slice(0, 200), q = str(x.q);
@@ -250,6 +294,24 @@ function cleanTask0(x, type) {
     const notes = degs(x.notes, 5);
     return notes.length ? { type: 'note', q, notes } : null;
   }
+  if (type === 'cmp') {
+    if (!CMP_K[x.k]) return null;
+    const n = int(x.n, 3, 6, 4);
+    return { type: 'cmp', q, k: x.k, n, need: int(x.need, 1, n, n - 1), inst: PLAY_INST.includes(x.inst) ? x.inst : 'fortepiano' };
+  }
+  if (type === 'beat') {
+    const need = Math.round(Math.max(0.5, Math.min(1, Number(x.need) || 0.75)) * 20) / 20;
+    return { type: 'beat', q, bpm: int(x.bpm, 60, 140, 90), n: int(x.n, 4, 16, 8), need, inst: BEAT_INST.includes(x.inst) ? x.inst : 'doira' };
+  }
+  if (type === 'play') {
+    if (!PLAY_INST.includes(x.inst) || !/^[a-z0-9]{2,20}$/.test(String(x.song || ''))) return null;
+    return { type: 'play', q, inst: x.inst, song: x.song, len: int(x.len, 3, 12, 6), miss: int(x.miss, 0, 5, 2) };
+  }
+  if (type === 'blitz') {
+    const items = [...new Set((Array.isArray(x.items) ? x.items : []).map(String).filter(k => INST_ALL[k]))].slice(0, 8);
+    if (items.length < 3) return null;
+    return { type: 'blitz', q, items, sec: int(x.sec, 3, 15, 8), need: int(x.need, 1, items.length, Math.ceil(items.length * 0.6)) };
+  }
   return null;
 }
 
@@ -273,7 +335,17 @@ export const MAPS = [
     w: 'Assalomu alaykum, bolajonlar! Men Dehqon boboman. Yil boʻyi bayramlar koʻp — har birining oʻz qoʻshigʻi va kuyi bor!' },
   { id: 'raqs', n: 'Raqs va ritm oroli', hero: 'chol', color: '#e94f8a', scene: 'orol', sky: ['#9fe3e0', '#effffd'], hill: ['#f2d58a', '#e6be62'],
     d: 'Lazgi, qarsaklar va doira usullari: ritmni his qilib, raqsga tushamiz.',
-    w: 'Salom, doʻstlar! Raqs va ritm oroliga xush kelibsiz! Bu yerda hamma narsa ritmda yashaydi.' }
+    w: 'Salom, doʻstlar! Raqs va ritm oroliga xush kelibsiz! Bu yerda hamma narsa ritmda yashaydi.' },
+  // 5-bosqich (2026-12): zamonaviy sayohatlar — topshiriqlar «Oʻrganish» darslariga bogʻlangan
+  { id: 'kosmos', n: 'Kosmik musiqa stansiyasi', hero: 'zumrad', color: '#3949ab', scene: 'kosmos', sky: ['#c5cbf5', '#f1f2ff'], hill: ['#a9b1e6', '#8c95d6'],
+    d: 'Sintezator, elektron ovozlar va DJ pulti: kosmosda musiqa qanday yangraydi?',
+    w: 'Salom, kosmonavtlar! Men Zumradman. Raketamiz musiqa bilan uchadi — har bir bekatda shartni bajaring!' },
+  { id: 'orkestr', n: 'Simfonik orkestr shahri', hero: 'bobo', color: '#8d3b2f', scene: 'zal', sky: ['#f5d6c6', '#fff5ef'], hill: ['#d9b08c', '#c4956c'],
+    d: 'Torli, yogʻoch va mis puflama, zarbli cholgʻular — katta orkestrning toʻrt oilasi.',
+    w: 'Assalomu alaykum! Men Ali boboman. Orkestr shahrida yuzlab musiqachi yashaydi. Keling, har bir koʻchasiga kiramiz!' },
+  { id: 'sahna', n: 'Yulduzlar sahnasi', hero: 'aziza', color: '#c2185b', scene: 'sahna', sky: ['#f8c6dc', '#fff0f7'], hill: ['#e3a3c4', '#cf86ad'],
+    d: 'Gitara, baraban, saksofon va pop qoʻshiqlar: zamonaviy sahnada chiqish qilamiz!',
+    w: 'Salom, yulduzchalar! Men Azizaman. Bugun katta sahnada konsert beramiz. Har bir bekatda mashq qilamiz!' }
 ];
 export const MAP = Object.fromEntries(MAPS.map(m => [m.id, m]));
 export const mapOf = s => (s && MAP[s.map] ? s.map : 'asosiy');
@@ -285,6 +357,11 @@ const E = (q, inst, notes) => ({ type: 'echo', q, inst, notes });
 const N = (q, notes) => ({ type: 'note', q, notes });
 const R = (q, p) => ({ type: 'rhythm', q, p });
 const TF = (q, a, s, c) => ({ type: 'tf', q, a, ...(s ? { s } : {}), ...(c ? { c } : {}) });
+const C = (q, k, n, need, inst = 'fortepiano') => ({ type: 'cmp', q, k, n, need, inst });
+const B = (q, bpm, n, need, inst) => ({ type: 'beat', q, bpm, n, need, inst });
+const P = (q, inst, song, len, miss) => ({ type: 'play', q, inst, song, len, miss });
+const BZ = (q, items, sec, need) => ({ type: 'blitz', q, items, sec, need });
+const L = (t, learn) => ({ ...t, learn });
 
 // Qoʻshimcha sayohatlarning namunaviy bekatlari (seed: 20261217000000_maps.sql, scripts/gen-maps.mjs)
 export const DEF_MAPS = [
@@ -458,5 +535,97 @@ export const DEF_MAPS = [
     [{ type: 'seq', q: 'Cholgʻular qaysi tartibda chaldi?', items: ['doira', 'nay', 'dutor', 'karnay'] },
       R('Konsert ritmini chaling', 'q q d d Q D'),
       I('Qaysi cholgʻu chalyapti?', 'surnay', ['surnay', 'dutor', 'chang']),
-      TF('Tinglang! Bu zamonaviy kuy.', true, 'zamonaviy', 'c2')])
+      TF('Tinglang! Bu zamonaviy kuy.', true, 'zamonaviy', 'c2')]),
+
+  // ---------- Kosmik musiqa stansiyasi ----------
+  st('kosmos', 'kosmos-raketa', 1, 'Raketa uchirish', 'zumrad', 'nota', '#3949ab',
+    ['Raketa uchishi uchun dvigatel baland ovozda guvillashi kerak!', 'Baland va past ovozlarni farqlang, ortga sanash ritmini ushlang — shunda raketa uchadi.'],
+    [C('Qaysi ovoz balandroq?', 'high', 4, 3, 'sintezator'),
+      B('Ortga sanash ritmini ushlang', 80, 8, 0.75, 'baraban'),
+      L(Q('Sintezator qanday cholgʻu?', ['Elektron klavishli cholgʻu', 'Puflama cholgʻu', 'Zarbli cholgʻu'], 0), '#uskuna-sintezator'),
+      C('Qaysi ovoz pastroq?', 'low', 4, 3, 'sintezator')]),
+  st('kosmos', 'kosmos-yulduz', 2, 'Yulduzlar qoʻshigʻi', 'zumrad', 'qongiroq', '#5c6bc0',
+    ['Kosmosda yulduzlar miltillab qoʻshiq aytadi.', 'Avval «Chalishni oʻrganish» boʻlimida «Yulduzcha» kuyini mashq qiling, keyin bu yerda chalib bering!'],
+    [P('Sintezatorda «Yulduzcha»ni chaling', 'sintezator', 'yulduzcha', 7, 2),
+      C('Qaysi kuy tezroq?', 'fast', 4, 3, 'ksilofon'),
+      BZ('Qaysi cholgʻu chalyapti? Tez toping!', ['sintezator', 'elektrogitara', 'baraban', 'fortepiano'], 10, 3)]),
+  st('kosmos', 'kosmos-robot', 3, 'Robotlar raqsi', 'usta', 'mashina', '#455a64',
+    ['Robotlar faqat aniq ritmda raqsga tushadi. Bitta zarbni oʻtkazib yuborsangiz — robot qotib qoladi!', 'Diqqat bilan tinglang va zarbni ushlang.'],
+    [B('Robot ritmini ushlang', 100, 12, 0.7, 'baraban'),
+      C('Qaysi ovoz uzunroq?', 'long', 4, 3, 'fleyta'),
+      C('Qaysi ovoz kuchliroq?', 'loud', 4, 3, 'sintezator'),
+      L(TF('Barabanchi ritmni ushlab turadi.', true, null, 'c4'), '#uskuna-baraban')]),
+  st('kosmos', 'kosmos-dj', 4, 'Yulduz DJ', 'zumrad', 'nota', '#7e57c2',
+    ['DJ — bu treklarni bir-biriga ulab, toʻxtovsiz musiqa yaratadigan musiqachi.', 'DJ maktabida pultni oʻrganing, keyin bu savollarga javob bering!'],
+    [L(Q('Krossfeyder nima qiladi?', ['Bir trekdan ikkinchisiga oʻtkazadi', 'Musiqani yozib oladi', 'Mikrofonni yoqadi'], 0), '#djmaktab-5'),
+      L(TF('BPM — bir daqiqadagi zarblar soni, yaʼni tempo.', true, null, 'c5'), '#djmaktab-6'),
+      C('Qaysi trek tezroq?', 'fast', 5, 4, 'sintezator'),
+      L(B('DJ bilan birga zarbni ushlang', 120, 16, 0.6, 'baraban'), '#djmaktab-1')]),
+  st('kosmos', 'kosmos-galaktika', 5, 'Galaktika konserti', 'aziza', 'karnay', '#283593',
+    ['Butun galaktika konsertga yigʻildi!', 'Oxirgi sinov: tez boʻling va kuyni xatosiz chaling.'],
+    [BZ('Galaktika blitsi: cholgʻuni toping!', ['sintezator', 'elektrogitara', 'basgitara', 'baraban', 'organ', 'ksilofon'], 7, 4),
+      P('Fortepianoda «Shodlik qoʻshigʻi»ni chaling', 'fortepiano', 'shodlik', 8, 1),
+      C('Qaysi ovoz balandroq?', 'high', 5, 4, 'fortepiano')]),
+
+  // ---------- Simfonik orkestr shahri ----------
+  st('orkestr', 'orkestr-torli', 1, 'Torli cholgʻular koʻchasi', 'bobo', 'rubob', '#8d3b2f',
+    ['Orkestrning eng katta oilasi — kamonli torli cholgʻular: skripka, alt, violonchel va kontrabas.', 'Kattasining ovozi past, kichigining ovozi baland boʻladi.'],
+    [L(BZ('Torli cholgʻuni toping!', ['skripka', 'alt', 'violonchel', 'kontrabas', 'arfa'], 10, 3), '#uskunalar-zamonaviy'),
+      Q('Qaysi cholgʻu eng katta va eng past ovozli?', ['Kontrabas', 'Skripka', 'Alt'], 0),
+      C('Skripkaning qaysi ovozi balandroq?', 'high', 4, 3, 'skripka'),
+      P('Skripkada «Uxlayapsanmi, aka?»ni chaling', 'skripka', 'aka', 8, 2)]),
+  st('orkestr', 'orkestr-yogoch', 2, 'Yogʻoch puflamalar bogʻi', 'zumrad', 'nay', '#6d8b3a',
+    ['Fleyta, klarnet, goboy va fagot — yogʻoch puflama cholgʻular.', 'Fleyta qushdek sayraydi, fagot esa bobodek pastdan gapiradi!'],
+    [BZ('Puflama cholgʻuni toping!', ['fleyta', 'klarnet', 'goboy', 'fagot', 'pikkolo'], 10, 3),
+      C('Qaysi ovoz uzunroq?', 'long', 4, 3, 'klarnet'),
+      P('Fleytada «Oʻrdakchalar»ni chaling', 'fleyta', 'ordak', 7, 2),
+      TF('Fagot — eng baland ovozli puflama cholgʻu.', false, null, 'c5')]),
+  st('orkestr', 'orkestr-mis', 3, 'Mis karnaylar maydoni', 'usta', 'karnay', '#d4a017',
+    ['Truba, valtorna, trombon va tuba — mis puflama cholgʻular. Ularning ovozi kuchli va yorqin!', 'Marsh kuylarida ular birinchi boʻlib yangraydi.'],
+    [BZ('Mis cholgʻuni toping!', ['truba', 'valtorna', 'trombon', 'tuba'], 9, 3),
+      C('Qaysi ovoz kuchliroq?', 'loud', 4, 3, 'truba'),
+      B('Marsh zarbini ushlang', 100, 8, 0.75, 'baraban'),
+      P('Trubada «Avliyolar yurishi»ni chaling', 'truba', 'avliyolar', 8, 2)]),
+  st('orkestr', 'orkestr-zarb', 4, 'Zarbli cholgʻular sahnasi', 'dehqon', 'doira', '#c0392b',
+    ['Orkestrda litavra, ksilofon, uchburchak va tarelkalar bor.', 'Zarbli cholgʻular butun orkestrga ritm beradi.'],
+    [BZ('Zarbli cholgʻuni toping!', ['timpani', 'ksilofon', 'uchburchak', 'glokenshpil', 'gong'], 9, 3),
+      B('Tamburin bilan zarbni ushlang', 90, 10, 0.7, 'tamburin'),
+      C('Qaysi kuy sekinroq?', 'slow', 4, 3, 'ksilofon')]),
+  st('orkestr', 'orkestr-dirijyor', 5, 'Dirijyor tayoqchasi', 'bobo', 'nota', '#5d4037',
+    ['Dirijyor tayoqchasi bilan butun orkestrni boshqaradi: qachon boshlash, qanchalik tez va qanchalik baland chalishni koʻrsatadi.', 'Ustaxonadagi «Orkestr dirijyori»da ham mashq qilishingiz mumkin!'],
+    [L(Q('Dirijyor nima qiladi?', ['Orkestrni boshqaradi', 'Chipta sotadi', 'Sahnani yoritadi'], 0), '#ustaxona'),
+      C('Qaysi kuy tezroq?', 'fast', 5, 4, 'fortepiano'),
+      B('Dirijyor zarbini ushlang', 72, 8, 0.8, 'konga'),
+      P('Fortepianoda «Yulduzcha»ni chaling', 'fortepiano', 'yulduzcha', 10, 2)]),
+
+  // ---------- Yulduzlar sahnasi ----------
+  st('sahna', 'sahna-gitara', 1, 'Gitara xonasi', 'aziza', 'dutor', '#c2185b',
+    ['Sahnada eng koʻp chalinadigan cholgʻu — gitara!', 'Oddiy gitara, elektrogitara, bas-gitara va ukulele — ularni ovozidan taniy olasizmi?'],
+    [BZ('Gitarani toping!', ['gitara', 'elektrogitara', 'basgitara', 'ukulele'], 9, 3),
+      Q('Elektrogitara ovozi qayerdan chiqadi?', ['Kuchaytirgich (kolonka)dan', 'Ichidagi suvdan', 'Uning oyogʻidan'], 0),
+      P('Gitarada «Yulduzcha»ni chaling', 'gitara', 'yulduzcha', 7, 2),
+      C('Qaysi ovoz pastroq?', 'low', 4, 3, 'basgitara')]),
+  st('sahna', 'sahna-baraban', 2, 'Barabanchi', 'usta', 'doira', '#ad1457',
+    ['Barabanchi — guruhning yuragi! U ritmni bir zum ham toʻxtatmaydi.', 'Avval sekin, keyin tezroq ritmni ushlang.'],
+    [B('Sekin ritmni ushlang', 76, 8, 0.75, 'baraban'),
+      B('Endi tezroq!', 112, 12, 0.7, 'baraban'),
+      L(TF('Baraban qurilmasini qoʻl va oyoq bilan chalishadi.', true, null, 'c5'), '#uskuna-baraban'),
+      C('Qaysi ritm tezroq?', 'fast', 4, 3, 'marimba')]),
+  st('sahna', 'sahna-jaz', 3, 'Jaz klubi', 'chol', 'karnay', '#6a1b9a',
+    ['Jaz — erkin va quvnoq musiqa. Saksofon, truba, kontrabas va fortepiano birga chaladi.', 'Jazchilar kuyni har safar biroz boshqacha chaladi!'],
+    [BZ('Jaz cholgʻusini toping!', ['saksofon', 'truba', 'kontrabas', 'fortepiano', 'klarnet'], 9, 3),
+      P('Saksofonda «Avliyolar yurishi»ni chaling', 'saksofon', 'avliyolar', 8, 2),
+      C('Qaysi ovoz uzunroq?', 'long', 4, 3, 'saksofon')]),
+  st('sahna', 'sahna-studiya', 4, 'Ovoz yozish studiyasi', 'zumrad', 'nota', '#00838f',
+    ['Studiyada qoʻshiq yoziladi: avval baraban, keyin bas, gitara va ovoz.', 'Ovoz muhandisi qaysi ovoz baland, qaysi biri kuchli ekanini aniq eshitadi.'],
+    [C('Qaysi ovoz kuchliroq?', 'loud', 5, 4, 'elektrogitara'),
+      C('Qaysi ovoz balandroq?', 'high', 5, 4, 'fortepiano'),
+      L(Q('Ustaxonadagi «Ovoz laboratoriyasi»da nima qilish mumkin?', ['Ovozni yozib, effekt berish', 'Rasm chizish', 'Ovqat pishirish'], 0), '#ustaxona'),
+      P('Ksilofonda «Yulduzcha»ni chaling', 'ksilofon', 'yulduzcha', 7, 2)]),
+  st('sahna', 'sahna-konsert', 5, 'Katta konsert', 'aziza', 'qongiroq', '#880e4f',
+    ['Zal tomoshabinlarga toʻla! Chiroqlar yondi — konsert boshlanadi!', 'Barcha shartlarni bajaring va sahna yulduzi boʻling!'],
+    [B('Konsert ritmini ushlang', 96, 16, 0.75, 'konga'),
+      BZ('Sahna blitsi!', ['gitara', 'baraban', 'saksofon', 'sintezator', 'skripka', 'truba'], 6, 4),
+      P('Fortepianoda «Shodlik qoʻshigʻi»ni chaling', 'fortepiano', 'shodlik', 10, 1),
+      C('Qaysi kuy sekinroq?', 'slow', 4, 3, 'fortepiano')])
 ];

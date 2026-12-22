@@ -1,0 +1,43 @@
+/* Shartli oʻyinlar (cmp, beat, play, blitz) va topshiriq ↔ dars bogʻlanishi */
+.tgoal{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:10px 14px;border-radius:14px;background:light-dark(#fff4d6,#2a2f4a);box-shadow:inset 0 0 0 2px var(--sun)}
+.tgc{flex:1 1 240px;font-size:16px}
+.tlearn{margin-left:auto}
+.udots i.on{background:var(--sun);box-shadow:0 0 0 3px light-dark(#fff4d6,#2a2f4a),0 0 0 5px var(--sun)}
+/* Qaysi biri? */
+.cmpopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.cmpb{justify-content:center;min-height:96px;font-size:19px}
+.cmpb.on{box-shadow:0 0 0 4px var(--sun) inset,0 5px 0 var(--sun);transform:translateY(-3px)}
+.cmpn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--tq);color:#fff;font:800 24px/1 "Baloo 2",sans-serif;flex:none}
+/* Zarbni ushla */
+.beatbox{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:18px;align-items:center;margin-top:8px}
+.beatpad{position:relative;aspect-ratio:1;border:0;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,light-dark(#f3e3c4,#2c3e63));box-shadow:0 8px 0 light-dark(#d9c39c,#1a2742),0 0 0 4px var(--line) inset;padding:18%;touch-action:manipulation;transition:transform .08s}
+.beatpad svg{width:100%;height:100%;pointer-events:none}
+.beatpad:disabled{opacity:.65;cursor:default}
+.beatpad.tick{box-shadow:0 8px 0 light-dark(#d9c39c,#1a2742),0 0 0 6px var(--sun) inset}
+.beatpad.hit2{transform:translateY(5px) scale(.97)}
+.beatcnt{position:absolute;top:6px;right:6px;min-width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--pom);color:#fff;font:800 24px/1 "Baloo 2",sans-serif}
+.beatdots{flex-wrap:wrap}
+@media (max-width:560px){.beatbox{grid-template-columns:1fr}.beatpad{max-width:230px;justify-self:center}}
+/* Kuyni chal */
+.plmiss{margin-left:auto;font-weight:700}
+.plstrip{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.plc{min-width:52px;padding:8px 10px;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 2px var(--line);text-align:center;font-weight:800}
+.plc.ok{background:light-dark(#d8f3d3,#1f4d2a);box-shadow:inset 0 0 0 2px var(--grn)}
+.plc.cur{background:var(--sun);color:#2b1d14;box-shadow:none;transform:scale(1.12);animation:pulse 1s infinite}
+.plkeys{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:8px}
+.plk{min-height:96px;border:0;border-radius:12px 12px 18px 18px;background:var(--kc);color:#fff;text-shadow:0 1px 2px #0009;box-shadow:inset 0 -8px 0 #0003;display:grid;align-content:end;justify-items:center;padding-bottom:10px;font-size:17px}
+.plk b{background:#fffffff0;color:#2b1d14;border-radius:10px;padding:2px 10px;text-shadow:none}
+.plk:active{transform:translateY(3px)}
+.plk.ok{outline:4px solid var(--grn);outline-offset:2px}
+.plk.no{outline:4px solid var(--pom);outline-offset:2px;animation:shake .4s}
+/* Blits */
+.bzbar{height:14px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0 12px}
+.bzbar i{display:block;height:100%;background:linear-gradient(90deg,var(--grn),var(--sun),var(--pom));transform-origin:left}
+.bzbar i.run{animation:bzt linear forwards}
+.bzbar i.stop{transform:scaleX(0)}
+@keyframes bzt{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.plc.cur{animation:none}}
+/* bogʻliq topshiriqlar paneli (dars sahifalarida) */
+.taskbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:calc(100vw - 24px);padding:8px 10px;border-radius:18px;background:var(--card);box-shadow:0 6px 24px #0004,0 0 0 2px var(--line) inset}
+.taskbar small{font-weight:600}
+.tbx{border:0;background:none;font-size:18px;min-width:44px;min-height:44px;color:var(--mut)}
