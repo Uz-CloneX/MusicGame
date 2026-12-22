@@ -47,7 +47,8 @@ export async function vLearn(sec = '') {
   }
   const secs = SECTIONS.filter(s => by[s.id]?.length);
   const intro = secs.length ? 'Qaysi boʻlimni oʻrganamiz? Rasmni bosing!' : T === null ? 'Mavzularni ochib boʻlmadi. Kattalardan internetni tekshirib berishni soʻrang.' : 'Hozircha mavzular yoʻq. Tarbiyachingiz tez orada yangi mavzular qoʻshadi!';
-  X.app.innerHTML = `<div class="wrap learn">${HEAD}${bubble(intro)}${err}
+  X.app.innerHTML = `<div class="wrap learn">${HEAD}${bubble(intro)}
+  <a class="lchal" href="#chal"><span class="lci" aria-hidden="true">🎹</span><span><b>Chalishni oʻrganamiz</b><br><small class="mut">Har bir cholgʻu uchun 30 ta kuy: tinglang, qadamma-qadam chaling, yulduz yigʻing!</small></span></a>${err}
   <div class="ucards lcards lsecs">${secs.map(s => `<a class="ucard" href="#organish-${s.id}" style="--c:${s.color}"><span class="uthumb">${ico(s.icon)}</span><b>${X.esc(s.n)}</b><small class="mut">${X.esc(s.d)}</small><span class="lcount">${by[s.id].length} ta mavzu</span></a>`).join('')}</div></div>`;
 }
 

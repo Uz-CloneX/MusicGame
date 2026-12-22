@@ -3,6 +3,7 @@
 // katta (pedagog yoki ota-ona oʻz hisobidan bola nomidan oʻynatadi — play_as).
 import '../styles/app.css';
 import '../styles/full.css';
+import '../styles/chal.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
@@ -17,6 +18,7 @@ import { vUsk, vInst, vQuiz as vUskQuiz, vFarq, uskStop, UACT, initUsk } from '.
 import { vComposer, vDj, studioStop, SACT, initStudio } from './studio.js';
 import { vDjSection, vGear, djStop, initDj } from './dj.js';
 import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './learn.js';
+import { vChal, chalStop, CHACT, initChal } from './chal.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
@@ -710,7 +712,8 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
-Object.assign(ACT, UACT, SACT, LGACT, T2ACT);
+Object.assign(ACT, UACT, SACT, LGACT, T2ACT, CHACT);
+initChal({ app, esc, hero, voice, spk, praise: pr });
 initTasks2({ R: () => R, render: () => { if (R) vStation(); }, markTime, pr, fbHtml, nextRow, esc });
 initUsk({ app, esc, hero, voice, spk, praise: pr });
 initStudio({ app, esc, hero, voice, spk, praise: pr });
@@ -744,9 +747,13 @@ function route(force) {
   if (h !== lastRoute) voice.stop();
   if (!h.startsWith('ustaxona')) wStop();
   if (!h.startsWith('uskuna')) uskStop();
-  if (h !== lastRoute) { studioStop(); learnStop(); djStop(); }
-  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
-  if (h === 'organish' || h.startsWith('organish-') || h.startsWith('mavzu-')) {
+  if (h !== lastRoute) { studioStop(); learnStop(); djStop(); chalStop(); }
+  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-') || h === 'chal' || h.startsWith('chal-')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  if (h === 'chal' || h.startsWith('chal-')) {
+    R = null;
+    if (lastRoute !== h || !document.querySelector('.chal')) { stopAll(); vChal(h.slice(5)); }
+  }
+  else if (h === 'organish' || h.startsWith('organish-') || h.startsWith('mavzu-')) {
     R = null;
     // qahramon rasmlari yuklanib qayta chizilganda sahifa qayta yuklanmasin
     if (lastRoute !== h || !document.querySelector('.learn')) { stopAll(); if (h.startsWith('mavzu-')) vTopic(h.slice(6)); else vLearn(h.slice(9)); }
