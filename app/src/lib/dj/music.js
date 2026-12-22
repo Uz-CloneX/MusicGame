@@ -21,7 +21,36 @@ export const STYLES = {
   bayram: { n: 'Bayram', genre: 'Festival', bpm: 120, key: 'Gm', root: 55, minor: true, prog: [0, 3, 6, 4], groove: 'march', bass: 'offbeat', chords: 'truba', chordPat: 'stab', lead: 'truba', perc: 'nogora', color: '#fb8c00',
     melA: [[0, 0.5], [0, 0.5], [4, 1], [4, 0.5], [5, 0.5], [4, 1], [3, 0.5], [2, 0.5], [3, 1], [1, 2], [2, 0.5], [3, 0.5], [4, 1], [5, 1], [4, 1], [0, 2]], melB: [[7, 1], [7, 0.5], [6, 0.5], [5, 1], [4, 1], [5, 0.5], [6, 0.5], [7, 1], [4, 2], [5, 1], [4, 1], [3, 1], [1, 1], [0, 2]] },
   raqs: { n: 'Disko raqs', genre: 'Disko', bpm: 116, key: 'Em', root: 52, minor: true, prog: [0, 3, 6, 2], groove: 'disco', bass: 'octave', chords: 'skripka', chordPat: 'sus', lead: 'fleyta', perc: 'tamburin', color: '#ec407a',
-    melA: [[7, 1], [4, 0.5], [5, 0.5], [7, 1], [9, 1], [8, 1], [7, 1], [4, 2], [5, 1], [4, 0.5], [2, 0.5], [4, 1], [7, 1], [6, 2], [4, 2]], melB: [[9, 1], [7, 1], [9, 1], [11, 1], [10, 2], [9, 1], [7, 1], [4, 1], [5, 1], [7, 1], [4, 1], [2, 2], [0, 2]] }
+    melA: [[7, 1], [4, 0.5], [5, 0.5], [7, 1], [9, 1], [8, 1], [7, 1], [4, 2], [5, 1], [4, 0.5], [2, 0.5], [4, 1], [7, 1], [6, 2], [4, 2]], melB: [[9, 1], [7, 1], [9, 1], [11, 1], [10, 2], [9, 1], [7, 1], [4, 1], [5, 1], [7, 1], [4, 1], [2, 2], [0, 2]] },
+  // ---- zamonaviy janrlar (DJ maktabi uchun; hammasi ushbu ilova uchun yozilgan) ----
+  texno: { n: 'Tungi shahar', genre: 'Texno', bpm: 128, key: 'Am', root: 57, minor: true, prog: [0, 0, 5, 6], groove: 'techno', bass: 'roll', sub: true, chords: 'pad', chordPat: 'sus', lead: 'saw', perc: 'tamburin', color: '#546e7a',
+    melA: [[0, 0.5], [0, 0.5], [7, 1], [0, 0.5], [0, 0.5], [6, 1], [0, 0.5], [0, 0.5], [4, 1], [3, 1], [2, 1], [0, 0.5], [0, 0.5], [7, 1], [0, 0.5], [0, 0.5], [9, 1], [7, 1], [6, 1], [4, 2]], melB: [[7, 1], [6, 0.5], [7, 0.5], [9, 1], [7, 1], [6, 1], [4, 1], [2, 2], [4, 1], [6, 0.5], [7, 0.5], [9, 1], [11, 1], [9, 2], [7, 2]] },
+  trep: { n: 'Kuchli qadam', genre: 'Trep', bpm: 140, key: 'Cm', root: 48, minor: true, prog: [0, 5, 3, 4], groove: 'trap', bass: 'trap', sub: true, chords: 'pad', chordPat: 'sus', lead: 'glokenshpil', perc: 'marakas', color: '#37474f',
+    melA: [[4, 0.5], [3, 0.5], [2, 1], [0, 1], [2, 1], [4, 1.5], [3, 0.5], [2, 2], [1, 1], [2, 1], [0, 2], [-1, 1], [0, 3]], melB: [[7, 1], [6, 1], [4, 1], [6, 1], [7, 2], [4, 2], [5, 1], [4, 1], [2, 1], [1, 1], [2, 2], [0, 2]] },
+  dnb: { n: 'Tez yugurish', genre: 'Drum-n-bas', bpm: 172, key: 'Dm', root: 50, minor: true, prog: [0, 5, 6, 4], groove: 'dnb', bass: 'dnb', sub: true, chords: 'pad', chordPat: 'sus', lead: 'saw', perc: 'tamburin', color: '#00897b',
+    melA: [[0, 2], [2, 1], [4, 1], [5, 2], [4, 1], [2, 1], [0, 2], [-1, 1], [0, 1], [2, 4]], melB: [[7, 2], [6, 1], [4, 1], [6, 2], [7, 1], [9, 1], [7, 4], [4, 2], [2, 2]] },
+  reggeton: { n: 'Issiq orol', genre: 'Reggeton', bpm: 95, key: 'Gm', root: 55, minor: true, prog: [0, 5, 6, 4], groove: 'dembow', bass: 'dembow', chords: 'fortepiano', chordPat: 'stab', lead: 'marimba', perc: 'marakas', color: '#f4511e',
+    melA: [[4, 0.75], [4, 0.75], [2, 0.5], [4, 1], [5, 1], [4, 0.75], [2, 0.75], [0, 0.5], [2, 2], [1, 0.75], [1, 0.75], [0, 0.5], [1, 1], [2, 1], [0, 4]], melB: [[7, 0.75], [7, 0.75], [6, 0.5], [7, 1], [9, 1], [7, 2], [6, 0.75], [6, 0.75], [4, 0.5], [6, 1], [7, 1], [4, 2], [2, 4]] },
+  lofi: { n: 'Kitob va choy', genre: 'Lo-fi', bpm: 82, key: 'F', root: 53, minor: false, prog: [3, 2, 1, 0], groove: 'lofi', bass: 'hiphop', chords: 'fortepiano', chordPat: 'sus', lead: 'fortepiano', perc: 'tamburin', color: '#8d6e63',
+    melA: [[4, 1.5], [2, 0.5], [0, 2], [1, 1], [2, 1], [4, 2], [6, 1.5], [5, 0.5], [4, 2], [2, 2], [1, 2]], melB: [[7, 2], [6, 1], [4, 1], [5, 2], [4, 1], [2, 1], [3, 1.5], [2, 0.5], [1, 2], [0, 4]] },
+  dabstep: { n: 'Robot yuragi', genre: 'Dabstep', bpm: 140, key: 'Em', root: 52, minor: true, prog: [0, 0, 5, 4], groove: 'halftime', bass: 'trap', sub: true, chords: 'pad', chordPat: 'sus', lead: 'saw', perc: 'tamburin', color: '#6a1b9a',
+    melA: [[0, 1], [0, 0.5], [3, 0.5], [4, 2], [0, 1], [0, 0.5], [3, 0.5], [6, 2], [0, 1], [0, 0.5], [3, 0.5], [4, 1], [3, 1], [2, 4]], melB: [[7, 1], [7, 0.5], [6, 0.5], [4, 2], [7, 1], [7, 0.5], [9, 0.5], [7, 2], [6, 1], [4, 1], [3, 1], [4, 1], [0, 4]] },
+  fank: { n: 'Oltin fank', genre: 'Fank', bpm: 108, key: 'Em', root: 52, minor: true, prog: [0, 3, 0, 4], groove: 'funk', bass: 'funk', chords: 'elektrogitara', chordPat: 'stab', lead: 'saksofon', perc: 'tamburin', color: '#fbc02d',
+    melA: [[0, 0.5], [2, 0.5], [3, 0.5], [4, 1], [3, 0.5], [2, 1], [0, 1], [-1, 1], [0, 2], [4, 0.5], [6, 0.5], [7, 1], [6, 0.5], [4, 0.5], [3, 1], [2, 1], [0, 3]], melB: [[7, 1], [7, 0.5], [9, 0.5], [7, 1], [6, 1], [4, 2], [2, 2], [3, 0.5], [4, 0.5], [6, 1], [4, 1], [3, 1], [2, 1], [0, 3]] },
+  garaj: { n: 'Shahar chiroqlari', genre: 'UK garaj', bpm: 132, key: 'Bbm', root: 46, minor: true, prog: [0, 5, 2, 6], groove: 'garage', bass: 'offbeat', sub: true, chords: 'fortepiano', chordPat: 'stab', lead: 'fleyta', perc: 'marakas', color: '#3949ab',
+    melA: [[4, 1], [2, 0.5], [4, 1], [5, 0.5], [4, 1], [2, 2], [0, 1], [2, 1], [4, 1], [6, 1], [4, 2], [2, 4]], melB: [[7, 1.5], [6, 0.5], [4, 1], [6, 1], [7, 2], [9, 2], [7, 1], [6, 1], [4, 2], [2, 2], [0, 2]] },
+  afro: { n: 'Quyosh raqsi', genre: 'Afrobits', bpm: 104, key: 'C', root: 48, minor: false, prog: [0, 3, 4, 3], groove: 'afro', bass: 'walk', chords: 'elektrogitara', chordPat: 'strum', lead: 'marimba', perc: 'marakas', color: '#43a047',
+    melA: [[0, 0.5], [2, 0.5], [4, 1], [4, 0.5], [2, 0.5], [4, 1], [5, 1], [4, 1], [2, 2], [4, 0.5], [2, 0.5], [0, 1], [2, 1], [1, 1], [0, 4]], melB: [[7, 0.5], [7, 0.5], [6, 1], [4, 1], [5, 1], [4, 0.5], [2, 0.5], [4, 1], [2, 2], [4, 1], [5, 1], [4, 1], [2, 1], [0, 4]] },
+  trans: { n: 'Bulutlar ustida', genre: 'Trans', bpm: 138, key: 'Am', root: 57, minor: true, prog: [0, 5, 2, 6], groove: 'electro', bass: 'offbeat', sub: true, chords: 'pad', chordPat: 'sus', lead: 'saw', perc: 'tamburin', color: '#29b6f6',
+    melA: [[0, 1.5], [4, 1.5], [7, 1], [6, 1.5], [4, 1.5], [2, 1], [0, 1.5], [4, 1.5], [7, 1], [9, 2], [7, 2]], melB: [[9, 1.5], [7, 1.5], [6, 1], [7, 1.5], [6, 1.5], [4, 1], [2, 1.5], [4, 1.5], [6, 1], [7, 4]] },
+  sintveyv: { n: 'Neon 80', genre: 'Sintveyv', bpm: 100, key: 'Dm', root: 50, minor: true, prog: [0, 5, 2, 6], groove: 'rock', bass: 'octave', sub: true, chords: 'pad', chordPat: 'sus', lead: 'saw', perc: 'tamburin', color: '#d81b60',
+    melA: [[0, 2], [2, 1], [4, 1], [7, 2], [6, 1], [4, 1], [5, 2], [4, 1], [2, 1], [4, 4]], melB: [[9, 2], [7, 1], [6, 1], [7, 2], [4, 2], [5, 2], [6, 1], [7, 1], [4, 4]] },
+  pop: { n: 'Yulduzlar', genre: 'Pop', bpm: 118, key: 'G', root: 55, minor: false, prog: [0, 4, 5, 3], groove: 'pop', bass: 'octave', chords: 'fortepiano', chordPat: 'stab', lead: 'ksilofon', perc: 'tamburin', color: '#ab47bc',
+    melA: [[4, 1], [4, 0.5], [5, 0.5], [4, 1], [2, 1], [0, 1], [2, 1], [4, 2], [5, 1], [5, 0.5], [6, 0.5], [5, 1], [4, 1], [2, 2], [1, 2]], melB: [[7, 1], [7, 1], [6, 1], [5, 1], [4, 2], [2, 2], [3, 1], [4, 1], [5, 1], [4, 1], [2, 2], [0, 2]] },
+  ipak: { n: 'Ipak yoʻli EDM', genre: 'Oʻzbek EDM', bpm: 124, key: 'Dm', root: 50, minor: true, prog: [0, 6, 5, 4], groove: 'house', bass: 'offbeat', sub: true, chords: 'dutor', chordPat: 'strum', lead: 'skripka', perc: 'doira', color: '#c62828',
+    melA: [[0, 0.5], [1, 0.5], [2, 1], [1, 0.5], [2, 0.5], [4, 1], [3, 0.5], [2, 0.5], [1, 1], [0, 2], [4, 1], [5, 0.5], [4, 0.5], [3, 1], [2, 1], [1, 1], [0, 3]], melB: [[7, 1], [6, 0.5], [5, 0.5], [4, 1], [5, 1], [4, 0.5], [3, 0.5], [2, 1], [1, 2], [2, 1], [4, 1], [3, 0.5], [2, 0.5], [1, 1], [0, 4]] },
+  rok: { n: 'Gitara qahramoni', genre: 'Rok', bpm: 120, key: 'Em', root: 52, minor: true, prog: [0, 5, 6, 4], groove: 'rock', bass: 'octave', chords: 'elektrogitara', chordPat: 'strum', lead: 'elektrogitara', perc: 'tamburin', color: '#b71c1c',
+    melA: [[0, 1], [0, 0.5], [2, 0.5], [3, 1], [2, 1], [0, 1], [-1, 1], [0, 2], [4, 1], [4, 0.5], [6, 0.5], [7, 1], [6, 1], [4, 4]], melB: [[7, 1.5], [6, 0.5], [7, 1], [9, 1], [7, 2], [4, 2], [6, 1.5], [4, 0.5], [3, 1], [2, 1], [0, 4]] }
 };
 /** DJ pulti kutubxonasi (oltita trek) */
 export const TRACK_IDS = Object.keys(STYLES);
@@ -109,6 +138,30 @@ const DRUMS = {
     if (v === 3) for (let s = 0; s < 16; s++) S.hit('baraban', 'snare', at(t, sp, s), 0.15 + s * 0.04);
   }
 };
+// zamonaviy janrlar barabanlari: k — katta baraban, s — kichik baraban, h — xet (16-lik qadamlar; kasr — tez «rulon»),
+// h1/g1 — variant 1 dagi qoʻshimcha xet/yengil kichik baraban, sw — sving, sv/hv — kuch
+const EV8 = [0, 2, 4, 6, 8, 10, 12, 14], ODD = [1, 3, 5, 7, 9, 11, 13, 15], ALL16 = [...Array(16).keys()];
+const GP = {
+  techno: { k: [0, 4, 8, 12], s: [4, 12], sv: 0.4, h: [2, 6, 10, 14], hv: 0.55, h1: ODD },
+  trap: { k: [0, 7, 10], s: [8], sv: 0.75, h: EV8, hv: 0.32, h1: [13, 13.5, 14, 14.33, 14.66, 15, 15.25, 15.5, 15.75] },
+  dnb: { k: [0, 10], s: [4, 12], sv: 0.75, h: EV8, hv: 0.3, g1: [7, 15] },
+  dembow: { k: [0, 4, 8, 12], s: [3, 6, 11, 14], sv: 0.55, h: EV8, hv: 0.22, h1: ODD },
+  lofi: { k: [0, 9], s: [4, 12], sv: 0.45, h: EV8, hv: 0.2, sw: 0.1, g1: [15] },
+  halftime: { k: [0, 10], s: [8], sv: 0.8, h: EV8, hv: 0.3, h1: [3, 7, 11, 15] },
+  funk: { k: [0, 3, 10], s: [4, 12], sv: 0.65, h: ALL16, hv: 0.2, g1: [7, 9, 15] },
+  garage: { k: [0, 10], s: [4, 12], sv: 0.6, h: [2, 6, 10, 14], hv: 0.45, sw: 0.12, h1: [1, 5, 9, 13] },
+  afro: { k: [0, 7, 10], s: [4, 11], sv: 0.45, h: EV8, hv: 0.3, h1: ODD },
+  rock: { k: [0, 6, 8], s: [4, 12], sv: 0.75, h: EV8, hv: 0.4, g1: [14, 15] },
+  pop: { k: [0, 8, 10], s: [4, 12], sv: 0.65, h: EV8, hv: 0.35, h1: [15] }
+};
+const gen = ({ k, s, h, h1 = [], g1 = [], sw = 0, sv = 0.6, hv = 0.4 }) => (S, t, sp, v) => {
+  const T = x => at(t, sp, x) + (Math.floor(x) % 2 ? sp * sw : 0);
+  k.forEach(x => { if (v !== 2 || x === 0) S.hit('baraban', 'kick', T(x), 0.95); });
+  if (v !== 2) { s.forEach(x => S.hit('baraban', 'snare', T(x), sv)); h.forEach(x => S.hit('baraban', 'hat', T(x), hv)); }
+  if (v === 1) { h1.forEach(x => S.hit('baraban', 'hat', T(x), hv * 0.6)); g1.forEach(x => S.hit('baraban', 'snare', T(x), sv * 0.35)); }
+  if (v === 3) for (let x = 8; x < 16; x++) S.hit('baraban', 'snare', T(x), 0.2 + x * 0.03);
+};
+for (const [g, p] of Object.entries(GP)) DRUMS[g] = gen(p);
 const PERC = {
   marakas: (S, t, sp, v) => { for (let s = 0; s < 16; s += v === 1 ? 1 : 2) S.hit('marakas', s % 4 === 2 ? 'chiq' : 'shiq', at(t, sp, s), s % 2 ? 0.25 : 0.45); },
   tamburin: (S, t, sp, v) => { for (let s = 2; s < 16; s += 4) S.hit('tamburin', v === 1 ? 'chak' : 'shiq', at(t, sp, s), 0.45); if (v === 1) [7, 15].forEach(s => S.hit('tamburin', 'shiq', at(t, sp, s), 0.3)); },
@@ -116,12 +169,17 @@ const PERC = {
   nogora: (S, t, sp) => { [2, 3, 10, 11].forEach(s => S.hit('nogora', 'tak', at(t, sp, s), 0.35)); S.hit('doira', 'shiq', at(t, sp, 8), 0.4); }
 };
 function bassPart(S, st, t, sp, bar, v) {
-  const r = deg(st, st.prog[bar % 4], -2 + (st.root < 52 ? 1 : 0)), b = (m, s, len, p = 0.75) => (st.bass === 'sub' ? S.sub(m, at(t, sp, s), len * sp / 4, 0.55) : S.note('basgitara', m, at(t, sp, s), len * sp / 4, p));
+  const r = deg(st, st.prog[bar % 4], -2 + (st.root < 52 ? 1 : 0)), b = (m, s, len, p = 0.75) => (st.bass === 'sub' || st.sub ? S.sub(m, at(t, sp, s), len * sp / 4, 0.55) : S.note('basgitara', m, at(t, sp, s), len * sp / 4, p));
   switch (st.bass) {
     case 'offbeat': for (let k = 0; k < 4; k++) b(r, k * 4 + 2, 2); if (v) b(r + 12, 15, 1, 0.5); break;
     case 'octave': for (let s = 0; s < 16; s += 2) b(s % 4 ? r + 12 : r, s, 1.6, 0.7); break;
     case 'walk': [[0, 0], [4, 2], [8, 4], [12, 5]].forEach(([s, d]) => b(deg(st, st.prog[bar % 4] + d, -2 + (st.root < 52 ? 1 : 0)), s, 3.5)); break;
     case 'hiphop': b(r, 0, 6); b(r, 7, 2, 0.6); b(r + 7, 10, 4, 0.6); break;
+    case 'trap': b(r, 0, 6); b(r, 10, 3); if (v) b(r + 12, 14, 2, 0.5); break;
+    case 'roll': for (let s = 0; s < 16; s++) if (s % 4) b(r, s, 0.8, 0.6); break;
+    case 'dnb': b(r, 0, 8); b(r + 7, 10, 4); if (v) b(r + 12, 14, 2, 0.5); break;
+    case 'dembow': for (let k = 0; k < 4; k++) b(r, k * 4, 2.5); if (v) b(r + 12, 14, 1, 0.5); break;
+    case 'funk': [[0, 0, 1.5], [3, 12, 0.8], [6, 0, 1], [8, 0, 1], [10, 10, 0.8], [11, 12, 0.8], [14, 7, 1.5]].forEach(([s, o, l]) => b(r + o, s, l, 0.7)); break;
     default: for (let k = 0; k < 4; k++) b(r, k * 4, 3.5); if (v) { b(r, 14, 1); b(r + 12, 15, 1); }
   }
 }
@@ -173,7 +231,7 @@ const ARR = [
 export const TRACK_BARS = ARR.reduce((s, a) => s + a[0], 0);
 /** Trek boʻlimlari (zarb): kirish, asosiy, tanaffus, drop, chiqish — pultdagi «xotira nuqtalari» */
 export const SECTIONS = (() => { let b = 0; return ARR.map(([n], i) => { const s = b; b += n; return [s * 4, ['Kirish', 'Kirish 2', 'Asosiy', 'Tanaffus', 'Koʻtarilish', 'Drop', 'Chiqish'][i]]; }); })();
-const NEED = ['baraban', 'doira', 'nogora', 'marakas', 'tamburin', 'basgitara', 'fortepiano', 'marimba', 'dutor', 'glokenshpil', 'truba', 'skripka', 'fleyta'];
+const NEED = ['baraban', 'doira', 'nogora', 'marakas', 'tamburin', 'basgitara', 'fortepiano', 'marimba', 'dutor', 'glokenshpil', 'truba', 'skripka', 'fleyta', 'elektrogitara', 'saksofon', 'ksilofon'];
 let ready = null;
 /** Kerakli cholgʻu yozuvlarini yuklash (bir marta) */
 export function loadKit(base = '/') {

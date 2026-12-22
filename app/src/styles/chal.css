@@ -12,7 +12,7 @@
 .chsong b{font-size:18px}
 .chsong small{font-size:13px}
 .chsong.next{box-shadow:0 0 0 3px var(--sun) inset,0 4px 0 var(--sun)}
-.chstars{font-size:20px;letter-spacing:2px;color:light-dark(#b07800,#ffd25e)}
+.chstars{font-size:20px;letter-spacing:2px;color:light-dark(#7a5300,#ffd25e)}
 .chstars.big{font-size:26px;margin-left:auto}
 .chnext{position:absolute;top:-9px;right:10px;padding:2px 9px;border-radius:10px;background:var(--sun);color:#2b1d14;font-size:12px;font-weight:800}
 /* dars */
@@ -51,6 +51,23 @@
 .cpad.want{outline:5px solid var(--sun);outline-offset:3px;animation:chpulse .8s ease-in-out infinite alternate}
 @keyframes chpulse{to{outline-color:#fff3b0}}
 @media (prefers-reduced-motion:reduce){.cpad.want{animation:none}.cn.cur{transform:none}}
+/* DJ maktabi */
+.djl{display:grid;gap:8px;margin:10px 0;box-shadow:0 0 0 3px var(--sun) inset}
+.djlh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}
+.djlh b{font-size:20px}.djlh .chstars{margin-left:auto}
+.dlsteps{margin:0;padding-left:22px;display:grid;gap:3px}
+.dlstep{color:var(--mut)}
+.dlstep.done{color:light-dark(#2e7d32,#81c784)}.dlstep.done::marker{content:'✓ '}
+.dlstep.cur{color:var(--ink);font-weight:700}
+.djnow{margin:0;padding:8px 12px;border-radius:12px;background:light-dark(#fff4d6,#2b2a17);font-size:17px}
+.djnow:empty{display:none}
+.djdev .djhint,.djhint{outline:4px solid #ffd600!important;outline-offset:2px;animation:djh .7s ease-in-out infinite alternate;position:relative;z-index:3}
+@keyframes djh{to{outline-color:#fff59d}}
+@media (prefers-reduced-motion:reduce){.djhint{animation:none}}
+.djtracks{display:flex;flex-wrap:wrap;gap:8px}
+.djtr{display:grid;padding:6px 12px;border-radius:12px;background:var(--card);box-shadow:inset 4px 0 0 var(--c),0 0 0 2px var(--line) inset}
+.djtr small{color:var(--mut);font-size:12px}
+.djcta{background:linear-gradient(120deg,light-dark(#efe4ff,#2a1d40),light-dark(#e3f2fd,#10213d));box-shadow:0 0 0 2px #7b1fa2 inset,0 4px 0 #7b1fa2}
 /* Oʻrganish bosh sahifasidagi katta karta */
 .lchal{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin:12px 0;padding:14px 16px;border-radius:20px;background:linear-gradient(120deg,light-dark(#fff1d0,#2b2a17),light-dark(#e3f4f4,#10303a));box-shadow:0 0 0 2px var(--sun) inset,0 4px 0 var(--sun);color:var(--ink);text-decoration:none}
 .lchal:hover,.lchal:focus-visible{transform:translateY(-2px)}

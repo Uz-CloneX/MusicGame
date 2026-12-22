@@ -40,7 +40,7 @@ export function djStop() {
   D.tok++;
   cancelAnimationFrame(D.raf); clearInterval(D.iv); D.raf = 0; D.iv = 0;
   if (D.id) { unmountMidi(); unmountDecks(); unmountPads(); clearCtl(); }
-  D.id = null;
+  D.id = null; const f = D.onStop; D.onStop = null; f?.();
 }
 
 /** Boʻlim sahifasi: 6 ta uskuna */
@@ -55,13 +55,14 @@ export function vDjSection() {
 const ICON_LOOP = '<svg viewBox="0 0 200 90" aria-hidden="true"><rect x="6" y="8" width="188" height="76" rx="14" fill="#2d2440"/>' + ['#e53935', '#fdd835', '#43a047', '#1e88e5'].map((c, i) => `<rect x="${22 + i * 42}" y="26" width="32" height="40" rx="8" fill="${c}"/>`).join('') + '</svg>';
 
 /** Bitta uskuna sahifasi */
-export async function vGear(id) {
+/** opt (DJ maktabi darsi uchun): { back, backName, title, top (HTML), onStop } */
+export async function vGear(id, opt = null) {
   djStop();
   const g = G[id];
   if (!g) { location.hash = 'uskunalar-dj'; return; }
-  D.id = id; const tok = D.tok;
-  X.app.innerHTML = `<div class="wrap usk djpage"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar-dj">← DJ uskunalari</button><h2>${g.n}</h2><span class="mut small">${g.s}</span></div>
-  ${midiBarHtml(id, X.esc)}<div class="djhost" id="djhost"><p class="mut">Uskuna yoqilmoqda…</p></div>
+  D.id = id; D.onStop = opt?.onStop || null; const tok = D.tok;
+  X.app.innerHTML = `<div class="wrap usk djpage"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="${opt?.back || 'uskunalar-dj'}">← ${opt?.backName || 'DJ uskunalari'}</button><h2>${opt?.title || g.n}</h2><span class="mut small">${g.s}</span>${opt ? '' : '<a class="btn pom sm" href="#djmaktab">🎓 DJ maktabi</a>'}</div>
+  ${opt?.top || ''}${midiBarHtml(id, X.esc)}<div class="djhost" id="djhost"><p class="mut">Uskuna yoqilmoqda…</p></div>
   <div class="grid2"><section class="card"><h3>Haqiqiy koʻrinishi</h3><figure class="ufig">${photo(id, 'uphoto big')}<figcaption class="mut small">${credit(id)}</figcaption></figure><p><b>Bilasizmi?</b> ${g.fact}</p></section>
    <section class="card"><h3>Qanday chalinadi?</h3><ul class="djhelp">${g.help.map(h => `<li>${h}</li>`).join('')}</ul><p class="mut small">Tutqich va feyderlarni sichqoncha yoki barmoq bilan suring; klaviaturada — strelkalar. Ikki marta bossangiz — boshlangʻich holatga qaytadi. Asosiy tugmalarni kompyuter klaviaturasidan ham bosish mumkin (yuqoridagi «⌨ Klaviatura va MIDI»). Haqiqiy <b>MIDI kontroller</b>ni USB orqali ulab, «Kontrollerni ulash» tugmasini bosing.</p></section></div></div>`;
   const host = document.getElementById('djhost');

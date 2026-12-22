@@ -19,6 +19,7 @@ import { vComposer, vDj, studioStop, SACT, initStudio } from './studio.js';
 import { vDjSection, vGear, djStop, initDj } from './dj.js';
 import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './learn.js';
 import { vChal, chalStop, CHACT, initChal } from './chal.js';
+import { vDjSchool, initDjSchool } from './djschool.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
@@ -714,6 +715,7 @@ const ACT = {
 };
 Object.assign(ACT, UACT, SACT, LGACT, T2ACT, CHACT);
 initChal({ app, esc, hero, voice, spk, praise: pr });
+initDjSchool({ app, esc, hero, voice, spk, praise: pr });
 initTasks2({ R: () => R, render: () => { if (R) vStation(); }, markTime, pr, fbHtml, nextRow, esc });
 initUsk({ app, esc, hero, voice, spk, praise: pr });
 initStudio({ app, esc, hero, voice, spk, praise: pr });
@@ -748,10 +750,14 @@ function route(force) {
   if (!h.startsWith('ustaxona')) wStop();
   if (!h.startsWith('uskuna')) uskStop();
   if (h !== lastRoute) { studioStop(); learnStop(); djStop(); chalStop(); }
-  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-') || h === 'chal' || h.startsWith('chal-')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-') || h === 'chal' || h.startsWith('chal-') || h.startsWith('djmaktab')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (h === 'chal' || h.startsWith('chal-')) {
     R = null;
     if (lastRoute !== h || !document.querySelector('.chal')) { stopAll(); vChal(h.slice(5)); }
+  }
+  else if (h === 'djmaktab' || h.startsWith('djmaktab-')) {
+    R = null;
+    if (lastRoute !== h || !document.querySelector('.chal, .djpage')) { stopAll(); vDjSchool(h.slice(9)); }
   }
   else if (h === 'organish' || h.startsWith('organish-') || h.startsWith('mavzu-')) {
     R = null;

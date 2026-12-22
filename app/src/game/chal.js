@@ -10,6 +10,8 @@ import { playNote, playHit, loadSampleList, loadInstrument, hasSamples } from '.
 import { ac, osc } from '../lib/audio.js';
 import { hasFull, fullHtml, mountFull } from './fullinst.js';
 import { instPhoto } from './uskunalar.js';
+import { LESSONS as DJL, djTotal } from './djschool.js';
+const DJN = DJL.length;
 
 let X = null; // { app, esc, hero, voice, spk, praise }
 export function initChal(ctx) { X = ctx; }
@@ -54,6 +56,7 @@ function vHome() {
   X.app.innerHTML = `<div class="wrap chal"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Oʻrganish</button></div>
   <div class="hero"><div><h1>Chalishni oʻrganamiz</h1><p class="mut">Cholgʻuni tanlang: har birida darajalarga boʻlingan 30 ta kuy (zarbli cholgʻularda — 30 ta ritm) va qadamma-qadam darslar.</p></div></div>
   ${bubble(intro)}
+  <a class="lchal djcta" href="#djmaktab"><span class="lci" aria-hidden="true">🎧</span><span><b>DJ maktabi</b><br><small class="mut">${DJN} ta dars: haqiqiy DJ pultida trek yuklash, krossfeyder, SYNC, EQ, halqa, effektlar va birinchi miks · ★ ${djTotal()} / ${DJN * 3}</small></span></a>
   ${SECTIONS.map(([s, n, d]) => `<section><h2>${n}</h2><p class="mut small">${d}</p><div class="ucards">${INSTRUMENTS.filter(x => x.sec === s && lessonsFor(x.id).length).map(icard).join('')}</div></section>`).join('')}</div>`;
 }
 function vList(id) {
