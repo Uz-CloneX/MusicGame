@@ -35,12 +35,15 @@ class Deck {
   pos() {
     if (!this.track) return 0;
     const c = this.E.c, df = c.currentTime * c.sampleRate - this.st.frame;
-    return Math.max(0, Math.min(this.track.dur, (this.st.pos + this.st.spd * Math.max(0, Math.min(df, 4096))) / this.sr));
+    let p = (this.st.pos + this.st.spd * Math.max(0, Math.min(df, 4096))) / this.sr;
+    // halqa ichida taxmin halqa oxiridan oshib ketmasin (aks holda koʻrsatkich sakraydi)
+    const L = this.loop; if (L.on && L.b > L.a && p >= L.b) p = L.a + ((p - L.a) % (L.b - L.a));
+    return Math.max(0, Math.min(this.track.dur, p));
   }
   speed() { return this.st.spd * this.E.c.sampleRate / this.sr; }
   bpm() { return this.track ? M.liveBpm(this.track.bpm, this.tempo) : 0; }
   load(track) {
-    this.track = track; this.playing = false; this.preview = false; this.synced = false; this.loop.on = false; this.roll = null;
+    this.track = track; this.playing = false; this.preview = false; this.synced = false; this.loop = { on: false, a: 0, b: 0, beats: 4 }; this.loopPending = false; this.roll = null;
     this.send({ t: 'load', data: track.data, sr: track.sr });
     this.send({ t: 'tempo', v: this.tempo }); this.send({ t: 'key', on: this.keylock }); this.send({ t: 'slip', on: this.slip }); this.send({ t: 'dir', v: this.rev ? -1 : 1 });
     this.send({ t: 'loop', a: 0, b: 0, on: false });
@@ -197,10 +200,11 @@ function fxApply(E) {
   P(F.dry.gain, on && !add ? 1 - d * 0.85 : 1);
   // TRANS: zarbga bogʻlangan kesish (keyingi 8 taktga rejalashtiriladi)
   F.gate.gain.cancelScheduledValues(t);
+  F.lastBpm = bpm; F.until = t + 16;
   if (on && F.type === 'trans') {
-    const md = E.master(), ph = md?.track ? M.phase(md.pos(), md.track.bpm, md.track.beat0) : 0, start = t + (1 - ph) * sp % per;
-    F.gate.gain.setValueAtTime(1, t);
-    for (let k = 0, x = start; k < 400 && x < t + 16; k++, x += per) { F.gate.gain.setValueAtTime(1, x); F.gate.gain.setValueAtTime(0, x + per * 0.5); }
+    const md = E.master(), ph = md?.track ? M.phase(md.pos(), md.track.bpm, md.track.beat0) : 0, start = t + ((1 - ph) * sp) % per;
+    F.gate.gain.setValueAtTime(t >= start - per * 0.5 ? 0 : 1, t); // hozir zarbning qaysi yarmida ekanimizga qarab
+    for (let k = 0, x = start; k < 400 && x < F.until; k++, x += per) { F.gate.gain.setValueAtTime(1, x); F.gate.gain.setValueAtTime(0, x + per * 0.5); }
   } else F.gate.gain.setValueAtTime(0, t);
   // qaysi kanal effektga yuboriladi
   for (const [id, ch] of Object.entries(E.ch)) { const to = on && (F.target === 'M' || F.target === id); P(ch.send.gain, to ? 1 : 0); P(ch.dry.gain, to ? 0 : 1); }
@@ -243,6 +247,12 @@ export function setCurve(cv) { E.curve = cv; applyXf(); }
 export function setMaster(v) { E.mg.gain.setTargetAtTime(v * 1.1, E.c.currentTime, 0.02); }
 export function setSplit(on) { const t = E.c.currentTime; E.norm.gain.setTargetAtTime(on ? 0 : 1, t, 0.02); E.sL.gain.setTargetAtTime(on ? 1 : 0, t, 0.02); E.sR.gain.setTargetAtTime(on ? 1 : 0, t, 0.02); E.split = on; }
 export function fxSet(p) { Object.assign(E.fx, p); fxApply(E); }
+/** Har kadrda: tempo oʻzgarsa effekt vaqti yangilanadi; TRANS kesishlari tugab qolmasdan oldin uzaytiriladi */
+export function fxTick() {
+  const F = E?.fx; if (!F?.on) return;
+  const bpm = E.masterBpm() || 120;
+  if (Math.abs(bpm - (F.lastBpm || 0)) > 0.05 || (F.type === 'trans' && E.c.currentTime > F.until - 4)) fxApply(E);
+}
 export function masterLevel() { E.an.getFloatTimeDomainData(E.abuf); let p = 0; for (const x of E.abuf) { const a = Math.abs(x); if (a > p) p = a; } return p; }
 /** Bir martalik ovoz (sempler): master'ga */
 export function playData(data, gain = 0.9, t = 0, rate = 1) {

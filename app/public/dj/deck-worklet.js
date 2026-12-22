@@ -94,7 +94,14 @@ class DjDeck extends AudioWorkletProcessor {
         if (v > 0 && this.pos >= this.loopB) this.pos -= len * Math.ceil((this.pos - this.loopB + 1e-9) / len);
         else if (v < 0 && this.pos < this.loopA) this.pos += len;
       }
-      if (this.pos < 0) { this.pos = 0; if (!this.touch) this.spd = 0; }
+      if (this.pos < 0) {
+        this.pos = 0;
+        if (!this.touch) {
+          this.spd = 0;
+          // REV: trek boshiga yetdi — haqiqiy pultdagidek toʻxtaydi (jim «chalinib» qolmaydi)
+          if (this.playing && this.dir < 0 && !this.loopOn) { this.playing = false; this.motor = 0; this.port.postMessage({ t: 'end' }); }
+        }
+      }
       if (this.pos >= this.n - 3) { this.pos = this.n - 3; if (!this.ended && !this.touch) { this.ended = true; this.playing = false; this.motor = 0; this.spd = 0; this.port.postMessage({ t: 'end' }); } }
     }
     if (++this.tick >= 8) { this.tick = 0; this.port.postMessage({ t: 'st', pos: this.pos, spd: this.spd * this.k, frame: currentFrame + N, playing: this.playing, motor: this.motor }); }

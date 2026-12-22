@@ -3,7 +3,8 @@
 // Eski oddiy «loop» pulti (kichkintoylar uchun) — #uskunalar-loop.
 import { PHOTO } from '../lib/instphoto.js';
 import { initControls, clearCtl } from './dj/controls.js';
-import { mountDecks, unmountDecks, deckDown, deckUp, jog, frame, overviewSeek } from './dj/decks.js';
+import { mountDecks, unmountDecks, deckDown, deckUp, jog, jogMidi, frame, overviewSeek } from './dj/decks.js';
+import { initMidi, mountMidi, unmountMidi, midiBarHtml } from './dj/midi.js';
 import { mountPads, unmountPads, padDown, padUp, padTick } from './dj/pads.js';
 import '../styles/dj.css';
 
@@ -38,7 +39,7 @@ const credit = id => { const p = PHOTO[id]; return p ? `Rasm: ${X.esc(p.by)}, ${
 export function djStop() {
   D.tok++;
   cancelAnimationFrame(D.raf); clearInterval(D.iv); D.raf = 0; D.iv = 0;
-  if (D.id) { unmountDecks(); unmountPads(); clearCtl(); }
+  if (D.id) { unmountMidi(); unmountDecks(); unmountPads(); clearCtl(); }
   D.id = null;
 }
 
@@ -60,10 +61,15 @@ export async function vGear(id) {
   if (!g) { location.hash = 'uskunalar-dj'; return; }
   D.id = id; const tok = D.tok;
   X.app.innerHTML = `<div class="wrap usk djpage"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar-dj">← DJ uskunalari</button><h2>${g.n}</h2><span class="mut small">${g.s}</span></div>
-  <div class="djhost" id="djhost"><p class="mut">Uskuna yoqilmoqda…</p></div>
+  ${midiBarHtml(id, X.esc)}<div class="djhost" id="djhost"><p class="mut">Uskuna yoqilmoqda…</p></div>
   <div class="grid2"><section class="card"><h3>Haqiqiy koʻrinishi</h3><figure class="ufig">${photo(id, 'uphoto big')}<figcaption class="mut small">${credit(id)}</figcaption></figure><p><b>Bilasizmi?</b> ${g.fact}</p></section>
-   <section class="card"><h3>Qanday chalinadi?</h3><ul class="djhelp">${g.help.map(h => `<li>${h}</li>`).join('')}</ul><p class="mut small">Tutqich va feyderlarni sichqoncha yoki barmoq bilan suring; klaviaturada — strelkalar. Ikki marta bossangiz — boshlangʻich holatga qaytadi.</p></section></div></div>`;
+   <section class="card"><h3>Qanday chalinadi?</h3><ul class="djhelp">${g.help.map(h => `<li>${h}</li>`).join('')}</ul><p class="mut small">Tutqich va feyderlarni sichqoncha yoki barmoq bilan suring; klaviaturada — strelkalar. Ikki marta bossangiz — boshlangʻich holatga qaytadi. Asosiy tugmalarni kompyuter klaviaturasidan ham bosish mumkin (yuqoridagi «⌨ Klaviatura va MIDI»). Haqiqiy <b>MIDI kontroller</b>ni USB orqali ulab, «Kontrollerni ulash» tugmasini bosing.</p></section></div></div>`;
   const host = document.getElementById('djhost');
+  // MIDI/klaviatura va kadr sikli darhol: uskuna ovozlar yuklanayotganda ham jonli (tugmalar, chiroqlar, «Ulash»)
+  mountMidi(id);
+  const deck = id === 'djpult' || id === 'mikser' || id === 'vinil';
+  if (deck) { const loop = () => { if (D.tok !== tok) return; try { frame(); } catch (err) { console.error(err); } D.raf = requestAnimationFrame(loop); }; D.raf = requestAnimationFrame(loop); }
+  else D.iv = setInterval(() => { if (D.tok === tok) { try { padTick(); } catch (err) { console.error(err); } } }, 25);
   try {
     if (id === 'djpult' || id === 'mikser' || id === 'vinil') await mountDecks(id, host);
     else await mountPads(id, host);
@@ -72,17 +78,15 @@ export async function vGear(id) {
     return;
   }
   if (D.tok !== tok) { unmountDecks(); unmountPads(); return; }
-  const deck = id === 'djpult' || id === 'mikser' || id === 'vinil';
-  if (deck) { const loop = () => { if (D.tok !== tok) return; try { frame(); } catch (err) { console.error(err); } D.raf = requestAnimationFrame(loop); }; D.raf = requestAnimationFrame(loop); }
-  else D.iv = setInterval(() => { if (D.tok === tok) padTick(); }, 25);
 }
 
 export function initDj(ctx) {
   X = ctx;
-  initControls({
+  const handlers = {
     down: async (act, d, el, e) => { if (!D.id) return; try { if (!(await deckDown(act, d, el, e))) await padDown(act, d, el, e); } catch (err) { console.error(err); } },
     up: (act, d, el) => { if (!D.id) return; deckUp(act, d, el); padUp(act, d, el); },
-    jog
-  });
+    jog, jogMidi
+  };
+  initControls(handlers); initMidi(handlers);
   document.addEventListener('pointerdown', e => { if (D.id && e.target.closest?.('.djdev canvas[data-wo]')) overviewSeek(e); });
 }

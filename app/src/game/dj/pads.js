@@ -1,11 +1,17 @@
 // Pad va qadamli uskunalar: sempler (MPC uslubi), drum-mashina (TR-808 uslubi), launchpad (klip-launcher).
 // Hammasi bitta aniq soat (AudioContext.currentTime) bilan oldindan rejalashtiriladi (lookahead) — zarbdan chiqmaydi.
-import { engine, getEngine, playData, setMaster, samplerVol, stopAll, toBuffer } from '../../lib/dj/engine.js';
+import { engine, getEngine, playData, setMaster, samplerVol, stopAll, toBuffer, recSec } from '../../lib/dj/engine.js';
 import * as M from '../../lib/dj/math.js';
 import { STYLES, PARTS, CLIP_BARS, renderClip, renderBank, SAMPLER_BANKS, DM_INST, render808 } from '../../lib/dj/music.js';
 import { defCtl, setCtl, ctl, knob, fader, btn, lit } from './controls.js';
 
+import { DS } from './decks.js';
+import { ledOut } from './midi.js';
+import { lpNote, LP_COL, LP_ON, LP_DIM } from '../../lib/dj/midimsg.js';
+
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// audio yozib olish (master chiqish → fayl): barcha uskunalarda bir xil
+const REC = btn('rec', '', '⏺ YOZIB OLISH', 'sm rec', false, 'Chalganingizni audio fayl qilib yozib olish') + '<output class="rect" data-rect></output>';
 const P = { kind: null, timer: 0, msg: '' };
 export const PS = P;
 const now = () => getEngine().c.currentTime;
@@ -32,7 +38,7 @@ function mpcHtml() {
      <div class="mbanks" role="group" aria-label="Pad banklari">${SAMPLER_BANKS.map((b, i) => btn('mbank', String(i), `BANK ${'ABC'[i]}`, `sm${i ? '' : ' lit'}`, false, `Bank ${'ABC'[i]}: ${b[0]}`)).join('')}</div>
      <div class="mtrans">${btn('mrec', '', '● REC', 'sm rec', false, 'Yozib olish (chalish bilan birga)')}${btn('mover', '', 'OVER DUB', 'sm', false, 'Ustiga qoʻshib yozish')}${btn('mstop', '', '■ STOP', 'sm')}${btn('mplay', '', '▶ PLAY', 'sm dplay')}</div>
      <div class="mtrans">${btn('mnr', '', 'NOTE REPEAT', 'sm', false, 'Padni bosib tursangiz — zarbga takrorlanadi')}${btn('mnrs', '', '1/16', 'sm', false, 'Takrorlash oʻlchami')}${btn('mfull', '', 'FULL LEVEL', 'sm', false, 'Har doim toʻliq kuch bilan')}${btn('mmet', '', 'METRONOM', 'sm', false, 'Metronom')}</div>
-     <div class="mtrans">${btn('merase', '', 'ERASE', 'sm', false, 'Ketma-ketlikni oʻchirish')}${btn('mq', '', 'Q 1/16', 'sm lit', false, 'Kvantlash (yozganda zarbga tortish)')}</div>
+     <div class="mtrans">${btn('merase', '', 'ERASE', 'sm', false, 'Ketma-ketlikni oʻchirish')}${btn('mq', '', 'Q 1/16', 'sm lit', false, 'Kvantlash (yozganda zarbga tortish)')}${REC}</div>
      <div class="mdemos" role="group" aria-label="Namuna ketma-ketliklar">${MPC_DEMOS.map((d, i) => btn('mdemo', String(i), `Namuna ${i + 1}: ${d[0]}`, 'sm')).join('')}</div>
    </div>
    <div class="mpads" role="group" aria-label="16 pad">${pads.map(i => btn('mpad', String(i), `<span>${i + 1}</span><small data-pn="${i}"></small>`, 'dpad mp', true, `Pad ${i + 1}`)).join('')}</div></div>
@@ -91,7 +97,7 @@ const DM_PRESETS = [
   ['Hip-hop', 92, { BD: '1000000100100000', SD: '0000100000001001', CH: '1011101010111010', RS: '0001000000000100', OH: '0000001000000000', CY: '1000000000000000' }],
   ['Raqs (house)', 124, { BD: '1000100010001000', CP: '0000100000001000', CH: '0010001000100010', OH: '0010001000100010', LT: '0000000000010000', HT: '0000000000000100', CB: '1000000000000000' }]
 ];
-const DM = { pat: {}, inst: 'BD', play: false, next: 0, step: 0, t0: 0, accent: '0000000000000000', bufs: {}, mute: {} };
+const DM = { pat: {}, inst: 'BD', play: false, next: 0, step: 0, t0: 0, accent: '0000000000000000', bufs: {}, want: {}, mute: {} };
 function dmHtml() {
   return `<div class="djdev tr" data-dev="drummashina">
    <div class="trtop"><div class="trlogo"><b>Rhythm Composer</b><small>MusicGame TR-16</small></div>
@@ -99,7 +105,7 @@ function dmHtml() {
     <div class="lcd" aria-live="polite"><b data-dmlcd>BD · Katta baraban</b><span data-dmstep>— / 16</span></div></div>
    <div class="trinst" role="group" aria-label="Cholgʻular">${DM_INST.map(([k, n]) => `<div class="trcol">${knob(`d.${k}.lvl`, 'LEVEL', `${n}: ovoz`, 'xs')}${k === 'BD' || k === 'OH' ? knob(`d.${k}.dec`, 'DECAY', `${n}: soʻnish`, 'xs') : k === 'SD' || k === 'LT' || k === 'HT' ? knob(`d.${k}.tune`, 'TUNE', `${n}: tus`, 'xs') : '<div class="djk xs ph"></div>'}${btn('dmsel', k, `<b>${k}</b><small>${esc(n)}</small>`, `trsel${k === 'BD' ? ' lit' : ''}`, false, `${n} tanlash`)}${btn('dmmute', k, 'M', 'xs', false, `${n}: oʻchirish (mute)`)}</div>`).join('')}${`<div class="trcol">${btn('dmsel', 'AC', '<b>AC</b><small>Urgʻu</small>', 'trsel', false, 'Urgʻu (accent) qadamlari')}</div>`}</div>
    <div class="trsteps" role="group" aria-label="16 qadam">${Array.from({ length: 16 }, (_, i) => btn('dmstep', String(i), `<i></i><small>${i + 1}</small>`, `step g${Math.floor(i / 4)}`, false, `Qadam ${i + 1}`)).join('')}</div>
-   <div class="trbot">${btn('dmplay', '', 'START / STOP', 'startstop', false, 'START / STOP')}${btn('dmclear', '', 'CLEAR', 'sm', false, 'Tanlangan cholgʻu qadamlarini tozalash')}${btn('dmclearall', '', 'CLEAR ALL', 'sm', false, 'Hammasini tozalash')}
+   <div class="trbot">${btn('dmplay', '', 'START / STOP', 'startstop', false, 'START / STOP')}${btn('dmclear', '', 'CLEAR', 'sm', false, 'Tanlangan cholgʻu qadamlarini tozalash')}${btn('dmclearall', '', 'CLEAR ALL', 'sm', false, 'Hammasini tozalash')}${REC}
     <div class="mdemos" role="group" aria-label="Namuna naqshlar">${DM_PRESETS.map((p, i) => btn('dmpre', String(i), `Namuna ${i + 1}: ${p[0]}`, 'sm')).join('')}</div></div>
    <p class="djmsg" data-djmsg aria-live="polite"></p></div>`;
 }
@@ -114,8 +120,11 @@ function dmShow() {
 async function dmBuf(k) {
   const tune = ctl(`d.${k}.tune`)?.v ?? 0, dec = ctl(`d.${k}.dec`)?.v ?? 0.5, key = `${k}:${tune}:${dec}`;
   if (DM.bufs[k]?.key === key) return DM.bufs[k].d;
+  DM.want[k] = key;
   const d = await render808(k, Math.round(tune), Math.round(dec * 10) / 10);
-  DM.bufs[k] = { key, d }; return d;
+  // tutqich tez burilganda eski (kechikib tugagan) ovoz yangisining ustiga yozilmasin
+  if (DM.want[k] === key || !DM.bufs[k]) DM.bufs[k] = { key, d };
+  return d;
 }
 function dmHit(k, t = 0, acc = false) {
   if (DM.mute[k]) return;
@@ -163,7 +172,7 @@ function lpHtml() {
    <div class="lpsets" role="group" aria-label="Namuna toʻplamlar">${LP_SETS.map((id, i) => btn('lpset', id, `Namuna ${i + 1}: ${esc(STYLES[id].n)}`, `sm${i ? '' : ' lit'}`)).join('')}</div>
    <div class="lpbody"><div class="lptop">${PARTS.map(([, n, c]) => `<span style="--pc:${c}">${esc(n)}</span>`).join('')}<span></span></div>
     <div class="lpgrid">${grid.map((g, i) => (i % 8 === 7 ? g + sceneBtn(Math.floor(i / 8)) : g)).join('')}</div></div>
-   <div class="lpinfo"><span class="lcd"><b data-lpbar>Takt 1 · 1</b> <span data-lpbpm></span></span>${btn('lpstopall', '', 'STOP ALL', 'sm', false, 'Hamma kliplarni toʻxtatish')}</div>
+   <div class="lpinfo"><span class="lcd"><b data-lpbar>Takt 1 · 1</b> <span data-lpbpm></span></span>${btn('lpstopall', '', 'STOP ALL', 'sm', false, 'Hamma kliplarni toʻxtatish')}${REC}</div>
    <p class="djmsg" data-djmsg aria-live="polite"></p><div class="brand">MusicGame Launch-64 · klip-launcher</div></div>`;
 }
 const sceneBtn = r => (r < LP_ROWS ? btn('lpscene', String(r), '▶', 'lpb lscene', false, `${r + 1}-sahna: butun qatorni ishga tushirish`) : '<span class="lpb blank"></span>');
@@ -181,6 +190,7 @@ async function lpLoadSet(id) {
     const r = Math.floor(k / 8), c = k % 8, part = PARTS[c][0];
     try { const d = await renderClip(id, part, r); if (LP.load !== my) return; LP.clips[`${r}:${c}`] = d; done++; const el = document.querySelector(`[data-dj="lp"][data-d="${r}:${c}"]`); el?.classList.remove('load'); el?.classList.add('has'); } catch { /* */ }
   }));
+  if (LP.load === my) lpPaint();
   if (LP.load === my) msg(`${done} ta klip tayyor. Rangli tugmani bosing — klip keyingi taktdan qoʻshiladi. ▶ — butun qator.`);
 }
 function lpEnsure() {
@@ -232,6 +242,22 @@ function lpPaint() {
   document.querySelectorAll('[data-dj="lpmute"]').forEach(x => x.classList.toggle('lit', LP.mute[+x.dataset.d]));
   document.querySelectorAll('[data-dj="lpsolo"]').forEach(x => x.classList.toggle('lit', LP.solo === +x.dataset.d));
   document.querySelectorAll('[data-dj="lpstop"]').forEach(x => x.classList.toggle('lit', LP.playing[+x.dataset.d] != null));
+  lpLed();
+}
+/** Haqiqiy Launchpad chiroqlari: ekrandagi holat bilan bir xil (chalinayotgan — yashil, navbatda — miltillaydi) */
+function lpLed() {
+  const L = [];
+  for (let r = 0; r < LP_ROWS; r++) for (let c = 0; c < 8; c++) {
+    const has = !!LP.clips[`${r}:${c}`], q = LP.queued[c] === r;
+    L.push({ n: lpNote(r, c), col: LP.playing[c] === r || q ? LP_ON : has ? LP_COL[c] : 0, flash: q });
+  }
+  for (let c = 0; c < 8; c++) {
+    L.push({ n: lpNote(4, c), col: LP.playing[c] != null ? 5 : LP_DIM });
+    L.push({ n: lpNote(5, c), col: LP.mute[c] ? 9 : LP_DIM });
+    L.push({ n: lpNote(6, c), col: LP.solo === c ? 37 : LP_DIM });
+  }
+  for (let r = 0; r < LP_ROWS; r++) L.push({ n: (8 - r) * 10 + 9, col: 21, cc: true });
+  ledOut(L, lpLed);
 }
 function lpStopAll(hard) {
   const t = getEngine() ? now() : 0;
@@ -241,14 +267,15 @@ function lpStopAll(hard) {
 }
 
 /* ---------------- tugmalar ---------------- */
-export async function padDown(act, d, el) {
+export async function padDown(act, d, el, e) {
   if (!getEngine()) return false;
   switch (act) {
     // sempler
     case 'mbank': await mpcBank(+d); return true;
     case 'mpad': {
-      const i = +d; const vel = 1;
-      if (MP.nr) { MP.held.set(i, vel); if (!MP.play) { MP.next = now() + 0.01; MP.step = 0; MP.t0 = MP.next; } }
+      const i = +d, vel = Math.max(0.15, Math.min(1, e?.vel ?? 1)); // MIDI pad kuchi (velocity) — sekin urilsa — sekinroq
+      // NOTE REPEAT: birinchi pad bosilganda zarb toʻri boshlanadi; ikkinchisi oʻsha toʻrga qoʻshiladi (qayta boshlamaydi)
+      if (MP.nr) { if (!MP.play && !MP.held.size) { MP.next = now() + 0.01; MP.step = 0; MP.t0 = MP.next; } MP.held.set(i, vel); }
       else { mpcHit(i, vel); mpcRecord(i, vel); }
       return true;
     }
@@ -289,7 +316,11 @@ export async function padDown(act, d, el) {
 export function padUp(act, d) {
   if (act === 'mpad' && MP.nr) MP.held.delete(+d);
 }
-export function padTick() { if (P.kind === 'sempler') mpcTick(); else if (P.kind === 'drummashina') dmTick(); else if (P.kind === 'launchpad') lpTick(); }
+export function padTick() {
+  if (P.kind === 'sempler') mpcTick(); else if (P.kind === 'drummashina') dmTick(); else if (P.kind === 'launchpad') lpTick();
+  lit('[data-dj="rec"]', DS.rec);
+  const rt = document.querySelector('[data-rect]'); if (rt) { const s = DS.rec ? M.fmtTime(recSec()).replace(/\.\d$/, '') : ''; if (rt.textContent !== s) rt.textContent = s; }
+}
 
 /* ---------------- oʻrnatish ---------------- */
 export async function mountPads(kind, host) {
@@ -304,7 +335,7 @@ export async function mountPads(kind, host) {
     host.innerHTML = mpcHtml();
     await mpcBank(0);
   } else if (kind === 'drummashina') {
-    Object.assign(DM, { pat: {}, inst: 'BD', play: false, accent: '0'.repeat(16), bufs: {}, mute: {} });
+    Object.assign(DM, { pat: {}, inst: 'BD', play: false, accent: '0'.repeat(16), bufs: {}, want: {}, mute: {} });
     defCtl('d.tempo', { min: 60, max: 180, def: 118, step: 1, fmt: v => `${Math.round(v)} BPM` });
     defCtl('d.shuffle', { min: 0, max: 0.5, def: 0, step: 0.02, fmt: v => `${Math.round(v * 200)}%` });
     defCtl('d.vol', { min: 0, max: 1, def: 0.8, step: 0.04, fmt: v => `${Math.round(v * 100)}%`, set: samplerVol });

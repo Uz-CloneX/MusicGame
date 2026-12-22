@@ -1,5 +1,5 @@
 // Deka asosidagi uskunalar: DJ pulti (hammasi bitta korpusda: ekran, 2 deka, mikser), DJ mikser, vinil pleyer.
-import { engine, getEngine, setXf, setCurve, setMaster, setSplit, fxSet, FX_TYPES, FX_BEATS, masterLevel, playData, samplerVol, recStart, recStop, recSec, stopAll } from '../../lib/dj/engine.js';
+import { engine, getEngine, setXf, setCurve, setMaster, setSplit, fxSet, fxTick, FX_TYPES, FX_BEATS, masterLevel, playData, samplerVol, recStart, recStop, recSec, stopAll } from '../../lib/dj/engine.js';
 import * as M from '../../lib/dj/math.js';
 import { STYLES, TRACK_IDS, renderTrack, renderBank, SAMPLER_BANKS } from '../../lib/dj/music.js';
 import { defCtl, setCtl, ctl, knob, fader, btn, lit } from './controls.js';
@@ -109,7 +109,7 @@ async function load(d, id) {
     const tr = await renderTrack(id);
     if (S.loading[d] !== id || !getEngine()) return;
     const deck = e.decks[d]; deck.load(tr);
-    deck.setTempo(M.tempoFromFader(ctl(`${d}.tempo`)?.v ?? 0, deck.range));
+    deck.setTempo(M.tempoFromFader(ctl(`${d}.tempo`)?.v ?? 0, deck.range) * rpmMul()); // vinil 45 ayl/daq'da qolsa — yangi plastinka ham 45 da
     S.ovImg[d] = null;
     document.querySelectorAll(`[data-tname="${d}"]`).forEach(el => { el.textContent = `${d}: ${tr.n}`; });
     msg(`${d}: «${tr.n}» tayyor — ${tr.bpm} BPM, ${tr.key} (${M.camelot(tr.key)})`);
@@ -160,7 +160,10 @@ export async function deckDown(act, arg, el) {
     case 'play': if (!deck.track) { msg(`${d}: avval trek yuklang`); return true; } deck.toggle(); return true;
     case 'cue': deck.cueDown(); return true;
     case 'sync': if (deck.synced) { deck.synced = false; return true; } if (!doSync(d)) msg('SYNC uchun ikkala dekaga ham trek yuklang'); return true;
-    case 'load': await load(d, TRACK_IDS[S.sel]); return true;
+    case 'load':
+      // «Load lock» (haqiqiy pultlardagi kabi): efirda chalinayotgan dekaga trek yuklanmaydi — tomoshabinlar oldida musiqa uzilib qolmasin
+      if (deck.playing && e.master() === deck) { msg(`${d} deka hozir chalinmoqda — avval ❚❚ pauza qiling yoki boshqa dekaga yuklang`); return true; }
+      await load(d, TRACK_IDS[S.sel]); return true;
     case 'sel': S.sel = +arg; document.querySelectorAll('.lib tr[data-d]').forEach(r => { const on = +r.dataset.d === S.sel; r.classList.toggle('lsel', on); r.setAttribute('aria-selected', String(on)); }); return true;
     case 'shift': S.shift[d] = true; return true;
     case 'key': deck.setKey(!deck.keylock); return true;
@@ -192,17 +195,14 @@ export async function deckDown(act, arg, el) {
     case 'fxc': fxSet({ target: arg }); fxShow(); return true;
     case 'fxon': fxSet({ on: !e.fx.on }); fxShow(); return true;
     case 'curve': setCurve(e.curve === 'smooth' ? 'sharp' : 'smooth'); el.textContent = e.curve === 'sharp' ? 'SCRATCH' : 'CURVE'; return true;
-    case 'rec':
-      if (!S.rec) { if (recStart()) { S.rec = true; msg('Yozib olinmoqda… Miksni tugatgach, REC ni yana bosing.'); } else msg('Bu brauzer yozib olishni qoʻllamaydi'); }
-      else { S.rec = false; const b = await recStop(); if (b) { download(b); msg('Miks yuklab olindi: «mening-miksim»'); } }
-      return true;
+    case 'rec': await recToggle(); return true;
     case 'pair': { const p = S.pairs[+arg]; await Promise.all([load('A', p[0]), load('B', p[1])]); const a = e.decks.A, b = e.decks.B; if (a.track && b.track) { a.play(); b.play(); doSync('B'); setCtl('xf', 0.15); msg('Ikkala trek bir tempda chalinmoqda. Krossfeyderni A dan B ga sekin suring!'); } return true; }
     // vinil
     case 'vstart': if (!deck.track) { msg('Avval plastinka tanlang'); return true; } deck.motor(0.35, 0.9); deck.toggle(); return true;
     case 'v33': case 'v45': S.vin.rpm = act === 'v45' ? 45 : 33; deck.setTempo(M.tempoFromFader(ctl('A.tempo').v, deck.range) * rpmMul()); lit('[data-dj="v33"]', S.vin.rpm === 33); lit('[data-dj="v45"]', S.vin.rpm === 45); { const r = document.querySelector('[data-vrpm]'); if (r) r.textContent = S.vin.rpm === 45 ? '45 ayl/daq' : '33⅓ ayl/daq'; } return true;
     case 'vreset': setCtl('A.tempo', 0); return true;
-    case 'vrec': deck.pause(); await load('A', arg); deck.motor(0.35, 0.9); return true;
-    case 'vbrake': deck.motor(0.35, 0.25); deck.pause(); return true;
+    case 'vrec': deck.pause(); await load('A', arg); return true;
+    case 'vbrake': deck.motor(0.35, 0.25); deck.pause(); setTimeout(() => { if (S.kind === 'vinil') deck.motor(0.35, 0.9); }, 400); return true; // tormozdan keyin odatiy sekin toʻxtash qaytadi
   }
   return false;
 }
@@ -234,6 +234,23 @@ export const jog = {
     else deck.seek(deck.pos() + sec * 0.5);
   },
   up(el) { const s = S.scrub; S.scrub = null; el.classList.remove('touch'); if (s?.top) E().decks[s.d].touch(false); }
+};
+
+/** MIDI jog: ushlash (jog ustidagi sensor) va aylantirish (nisbiy qadamlar). Ushlab aylantirilsa — scratch, chetidan — tempo turtkisi. */
+export const jogMidi = {
+  touch(d, on) {
+    const e = E(), deck = e?.decks[d]; if (!deck) return;
+    S.mtouch ||= {}; S.mtouch[d] = on;
+    if (on && deck.track && (deck.vinyl || S.kind === 'vinil')) deck.touch(true); else if (!on) deck.touch(false);
+    document.querySelectorAll(`[data-jog="${d}"]`).forEach(el => el.classList.toggle('touch', on));
+  },
+  turn(d, delta) {
+    const deck = E()?.decks[d]; if (!deck?.track || !delta) return;
+    const sec = delta * 0.0055; // ~330 qadam = bir aylanish (1.8 s)
+    if (S.mtouch?.[d] && (deck.vinyl || S.kind === 'vinil')) deck.scratch(sec);
+    else if (deck.playing) deck.bend(Math.max(-0.3, Math.min(0.3, delta * 0.02)));
+    else deck.seek(deck.pos() + sec);
+  }
 };
 
 /* ---------------- chizish (har kadrda) ---------------- */
@@ -294,6 +311,7 @@ function drawVu(id, level) {
 }
 export function frame() {
   const e = E(); if (!e) return;
+  fxTick();
   for (const d of ['A', 'B']) {
     const deck = e.decks[d], tr = deck.track;
     // SYNC yoqilgan: boshqa deka (master) tempo oʻzgartirsa — ergashadi
@@ -353,19 +371,31 @@ export function overviewSeek(ev) {
 export async function mountDecks(kind, host) {
   await engine();
   stopAll();
-  S.kind = kind; S.ovImg = {}; S.bank = null; VUL = {};
+  S.kind = kind; S.ovImg = {}; S.bank = null; VUL = {}; S.loading = {};
+  // pad rejimi, SHIFT va tanlangan trek ham boshlangʻich holatga (aks holda tugma «HOT CUE» koʻrsatadi, padlar esa eski rejimda ishlaydi)
+  S.mode = { A: 'hot', B: 'hot' }; S.shift = { A: false, B: false }; S.sel = 0; S.scrub = null;
   const e = E();
   // boshlangʻich holat: hamma tutqichlar markazda, krossfeyder oʻrtada
-  for (const d of ['A', 'B']) { const ch = e.ch[d]; ['trim', 'hi', 'mid', 'lo', 'filter'].forEach(k => ch.set(k, 0)); ch.set('vol', 0.8); ch.set('cue', false); const dk = e.decks[d]; dk.setRange(kind === 'vinil' ? 8 : 10); dk.setTempo(1); dk.synced = false; dk.vinyl = true; dk.quant = true; if (dk.keylock) dk.setKey(false); if (dk.slip) dk.setSlip(false); if (dk.rev) dk.setRev(false); }
+  for (const d of ['A', 'B']) { const ch = e.ch[d]; ['trim', 'hi', 'mid', 'lo', 'filter'].forEach(k => ch.set(k, 0)); ch.set('vol', 0.8); ch.set('cue', false); const dk = e.decks[d]; dk.setRange(kind === 'vinil' ? 8 : 10); dk.setTempo(1); dk.synced = false; dk.vinyl = true; dk.quant = true; if (dk.keylock) dk.setKey(false); if (dk.slip) dk.setSlip(false); if (dk.rev) dk.setRev(false); dk.motor(0, 0); dk.touch(false); }
+  // vinil motori: START — sekin aylanib ketadi, STOP — sekin toʻxtaydi; CDJ (pult) — darhol
+  if (kind === 'vinil') e.decks.A.motor(0.35, 0.9);
   setXf(kind === 'vinil' ? 0 : 0.5); setCurve('smooth'); setMaster(0.8); samplerVol(0.8);
   defineControls();
   if (kind === 'vinil') { S.vin = { rpm: 33 }; e.ch.A.set('vol', 1); }
   S.pairs = [['quyosh', 'raqs'], ['bayram', 'raqs'], ['doira', 'ertak']]; // tempi yaqin juftlar (±11% gacha)
   host.innerHTML = kind === 'djpult' ? pultHtml() : kind === 'mikser' ? mikserHtml(S.pairs) : vinilHtml();
   S.fxi = 0; S.fbi = 2; fxSet({ type: 'echo', beats: FX_BEATS[2], depth: 0.5, on: false, target: 'M' }); fxShow();
-  // DJ pulti: boshlanishiga ikkita trek tayyor turadi
-  if (kind === 'djpult') { await Promise.all([load('A', 'quyosh'), load('B', 'raqs')]); if (e.decks.A.track && e.decks.B.track) msg('Ikkala dekada trek tayyor. ▶ ni bosing, keyin ikkinchi dekada SYNC va krossfeyder bilan aralashtiring!'); }
-  else if (kind === 'vinil') { await load('A', 'quyosh'); if (e.decks.A.track) msg('START/STOP — plastinkani aylantiradi. Plastinkani ushlab aylantirsangiz — scratch!'); }
-  else msg('Pastdagi namunani tanlang: ikkala trek bir tempda chalinadi.');
+  // Treklar orqa fonda yuklanadi: uskuna darhol jonli (VU, tugmalar, ekran) — yuklanish tugashini kutib qotib turmaydi
+  const mine = kind, live = () => S.kind === mine;
+  S.boot = (async () => {
+    if (kind === 'djpult') { await Promise.all([load('A', 'quyosh'), load('B', 'raqs')]); if (live() && e.decks.A.track && e.decks.B.track) msg('Ikkala dekada trek tayyor. ▶ ni bosing, keyin ikkinchi dekada SYNC va krossfeyder bilan aralashtiring!'); }
+    else if (kind === 'vinil') { await load('A', 'quyosh'); if (live() && e.decks.A.track) msg('START/STOP — plastinkani aylantiradi. Plastinkani ushlab aylantirsangiz — scratch!'); }
+    else msg('Pastdagi namunani tanlang: ikkala trek bir tempda chalinadi.');
+  })();
 }
-export function unmountDecks() { S.kind = null; S.loading = {}; if (S.rec) { S.rec = false; recStop(); } stopAll(); }
+export function unmountDecks() { S.kind = null; S.loading = {}; S.mtouch = {}; if (S.rec) { S.rec = false; recStop(); } stopAll(); }
+/** Audio yozib olish (barcha uskunalarda): birinchi bosish — boshlaydi, ikkinchisi — toʻxtatib faylni yuklab beradi */
+export async function recToggle(say = msg) {
+  if (!S.rec) { if (recStart()) { S.rec = true; say('Yozib olinmoqda… Tugatgach, yana bosing — fayl yuklab olinadi.'); } else say('Bu brauzer yozib olishni qoʻllamaydi'); }
+  else { S.rec = false; const b = await recStop(); if (b) { download(b); say('Yozuv yuklab olindi: «mening-miksim»'); } }
+}

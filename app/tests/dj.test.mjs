@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../src/lib/dj/math.js';
+import * as X from '../src/lib/dj/midimsg.js';
 
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} ≈ ${b}`);
 
@@ -105,4 +106,34 @@ test('sekvenser vaqti va launchpad takt kvantlash', () => {
   near(M.nextBar(0.1, 2), 2);
   near(M.nextBar(2, 2), 2); // aynan chegarada — shu takt
   near(M.nextBar(5.3, 2, 0.5), 6.5);
+});
+
+test('MIDI xabarlari: nota, CC, pitch-bend, tizim xabarlari', () => {
+  assert.deepEqual(X.parse([0x90, 36, 127]), { type: 'on', ch: 0, n: 36, v: 1, raw: 127 });
+  assert.equal(X.parse([0x99, 38, 0]).type, 'off'); // velocity 0 = oʻchirish
+  assert.equal(X.parse([0x99, 38, 0]).ch, 9);
+  assert.equal(X.parse([0x80, 40, 64]).type, 'off');
+  const cc = X.parse([0xb1, 7, 64]); assert.equal(cc.type, 'cc'); assert.equal(cc.ch, 1); near(cc.v, 64 / 127);
+  const pb = X.parse([0xe0, 0x7f, 0x7f]); assert.equal(pb.type, 'pb'); near(pb.v, 1);
+  near(X.parse([0xe0, 0, 0x40]).v, 8192 / 16383);
+  assert.equal(X.parse([0xf8]), null); assert.equal(X.parse([0xfe]), null); assert.equal(X.parse([0x40, 1, 2]), null); assert.equal(X.parse([]), null);
+  assert.equal(X.keyOf(X.parse([0x90, 36, 100])), X.keyOf(X.parse([0x80, 36, 0]))); // on va off — bitta tugma
+  assert.notEqual(X.keyOf(X.parse([0x90, 36, 100])), X.keyOf(X.parse([0xb0, 36, 100])));
+  assert.equal(X.isPress(X.parse([0xb0, 1, 127])), true); assert.equal(X.isPress(X.parse([0xb0, 1, 0])), false);
+});
+
+test('jog gʻildiragi nisbiy qiymatlari', () => {
+  assert.equal(X.jogMode(65), 'o64'); assert.equal(X.jogMode(63), 'o64'); assert.equal(X.jogMode(1), 'tc'); assert.equal(X.jogMode(127), 'tc');
+  assert.equal(X.jogDelta(66, 'o64'), 2); assert.equal(X.jogDelta(61, 'o64'), -3);
+  assert.equal(X.jogDelta(3, 'tc'), 3); assert.equal(X.jogDelta(125, 'tc'), -3);
+});
+
+test('standart joylashuvlar: MPC padlari, GM baraban, Launchpad', () => {
+  assert.equal(X.mpcPadOf(36), 0); assert.equal(X.mpcPadOf(51), 15); assert.equal(X.mpcPadOf(35), -1); assert.equal(X.mpcPadOf(52), -1);
+  assert.equal(X.GM_808[36], 'BD'); assert.equal(X.GM_808[38], 'SD'); assert.equal(X.GM_808[42], 'CH'); assert.equal(X.GM_808[46], 'OH');
+  assert.deepEqual(X.lpCell(81), { r: 0, c: 0, side: false }); // eng tepa chap
+  assert.deepEqual(X.lpCell(18), { r: 7, c: 7, side: false }); // eng past oʻng
+  assert.deepEqual(X.lpCell(89), { r: 0, c: 8, side: true }); // tepadagi sahna tugmasi
+  assert.equal(X.lpCell(5), null); assert.equal(X.lpCell(90), null); assert.equal(X.lpCell(80), null);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) assert.deepEqual(X.lpCell(X.lpNote(r, c)), { r, c, side: false });
 });
