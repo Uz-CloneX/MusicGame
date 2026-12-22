@@ -289,19 +289,20 @@ function playBuf(buf, t, rate = 1, p = 0.9, dur = null, loopStart = null) {
     try { g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0002), n); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.12); s.stop(n + 0.15); } catch { /* allaqachon toʻxtagan */ }
   };
 }
-/** Eng yaqin yozib olingan nota (tezlik oʻzgarishi ±6 yarim tondan oshmasin) */
-export function nearest(notes, m) {
+/** Eng yaqin yozib olingan nota (tezlik oʻzgarishi ±max yarim tondan oshmasin; odatda ±6) */
+export function nearest(notes, m, max = 6) {
   let best = null;
   for (const n of notes) if (!best || Math.abs(n[0] - m) < Math.abs(best[0] - m)) best = n;
-  return best && Math.abs(best[0] - m) <= 6 ? best : null;
+  return best && Math.abs(best[0] - m) <= max ? best : null;
 }
 // yozuvning barqaror qismi takrorlanadigan (nota choʻziladigan) cholgʻular
 const SUSTAIN = new Set(['gijjak', 'nay', 'qoshnay', 'surnay', 'karnay', 'skripka', 'fleyta', 'klarnet', 'saksofon', 'truba', 'akkordeon',
   'alt', 'violonchel', 'kontrabas', 'organ', 'pikkolo', 'goboy', 'fagot', 'garmonika', 'valtorna', 'trombon', 'tuba']);
 
-/** Nota chalish: id — cholgʻu, m — MIDI, dur — soniya (puflama va kamonli cholgʻularda) */
-export function playNote(id, m, dur = 0.5, t = ac().currentTime + 0.01) {
-  const b = BANK[id], n = b && nearest(b.notes, m);
+/** Nota chalish: id — cholgʻu, m — MIDI, dur — soniya (puflama va kamonli cholgʻularda).
+ *  wide — toʻliq diapazon: yozuvi yoʻq chekka notalar eng yaqin yozuvdan (balandligi oʻzgartirib) chalinadi. */
+export function playNote(id, m, dur = 0.5, t = ac().currentTime + 0.01, wide = false) {
+  const b = BANK[id], n = b && (nearest(b.notes, m) || (wide || !SYNTH[id]?.note ? nearest(b.notes, m, 30) : null));
   if (n) return playBuf(n[1], t, 2 ** ((m - n[0]) / 12), 0.9, SUSTAIN.has(id) ? dur : null, n[2]);
   SYNTH[id]?.note?.(m, t, dur);
 }

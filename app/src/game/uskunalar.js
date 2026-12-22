@@ -6,6 +6,7 @@ import { PHOTO } from '../lib/instphoto.js';
 import { playNote, playHit, degreeName, degreeColor, degreeMidi, loadSampleList, loadInstrument, hasSamples, demoInfo, playDemo, stopDemo, demoPlaying, sampleCredit } from '../lib/instsound.js';
 import { ac } from '../lib/audio.js';
 import { tunesFor, tuneSec } from '../lib/tunes.js';
+import { hasFull, fullHtml, mountFull } from './fullinst.js';
 
 let X = null; // { app, esc, hero, voice, spk, praise }
 const U = { id: null, g: null, timers: [], real: {} };
@@ -23,7 +24,7 @@ export function instPhoto(id, cls = 'uphoto') {
 const photoCredit = id => { const p = PHOTO[id]; return p ? `Rasm: ${X.esc(p.by)}, ${X.esc(p.lic)} — <a href="${X.esc(p.src)}" target="_blank" rel="noopener">Wikimedia Commons</a>` : ''; };
 
 const later = (f, ms) => { U.timers.push(setTimeout(f, ms)); };
-export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g = null; stopDemo(); demoBtn(); tuneStop(); if (U.kStop) { U.kStop(); U.kStop = null; } }
+export function uskStop() { U.timers.forEach(clearTimeout); U.timers = []; U.g = null; stopDemo(); demoBtn(); tuneStop(); if (U.kStop) { U.kStop(); U.kStop = null; } U.full?.destroy(); U.full = null; }
 
 /* ---------- namuna kuylar: oldindan rejalashtiruvchi (lookahead) — toʻxtatilganda kelajakdagi notalar chalinmaydi ---------- */
 let TP = null; // { id, tune, i, t, iv, stops }
@@ -144,6 +145,7 @@ export function vInst(id) {
   const [, secName] = SEC[x.sec];
   X.app.innerHTML = `<div class="wrap usk"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar-${x.sec}">← ${secName}</button><h2>${x.n}</h2><span class="mut small" id="usrc"></span></div>
   <div class="usk-stage card" style="--c:${x.color}"><div class="uart">${instArt(id)}</div><p class="mut small uhow">${how}</p><div class="ukeys${mel ? '' : ' hits'}">${row}</div></div>
+  ${hasFull(id) ? `<section class="card ufull" id="ufull"><h3>Toʻliq cholgʻu — haqiqiy diapazon</h3>${fullHtml(id, X.esc)}</section>` : ''}
   <div id="udemo" class="udemo" hidden></div><p id="ucred" class="mut small ucred" hidden></p>
   <div class="grid2"><section class="card"><h3>Haqiqiy koʻrinishi</h3><figure class="ufig">${instPhoto(id, 'uphoto big')}<figcaption class="mut small">${photoCredit(id)}</figcaption></figure></section>
   <section class="card"><h3>Bilasizmi?</h3><div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(x.fact, 'aziza')}${X.esc(x.fact)}</div></div></section></div>
@@ -151,6 +153,7 @@ export function vInst(id) {
   <div class="utunes">${tunesFor(id).map(t => `<button class="utune" data-act="uTune" data-t="${t.id}" aria-pressed="false"><b>▶ ${X.esc(t.n)}</b><small class="mut">${X.esc(t.d)} · ${Math.round(tuneSec(t))} s</small></button>`).join('')}</div></section>
   <section class="card"><h3>${game[1]}</h3><p class="mut small">${game[2]}</p><div id="ugame" aria-live="polite"><button class="btn tq" data-act="${game[0]}">Boshlash</button></div></section></div>`;
   srcLabel(id);
+  if (hasFull(id)) U.full = mountFull(document.getElementById('ufull'), id);
   loadSampleList(import.meta.env.BASE_URL).then(() => { if (U.id === id) demoBox(id); return hasSamples(id) ? loadInstrument(id) : false; }).then(ok => { U.real[id] = !!ok; if (U.id === id) srcLabel(id); });
 }
 /* haqiqiy ijrodan parcha: «🎧 Haqiqiy ijroni tinglang» */

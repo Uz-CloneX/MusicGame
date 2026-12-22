@@ -2,6 +2,7 @@
 // Oʻyinchi turlari: mehmon (natija shu qurilmada), bola (guruh kodi + rasmli PIN, anonim sessiya),
 // katta (pedagog yoki ota-ona oʻz hisobidan bola nomidan oʻynatadi — play_as).
 import '../styles/app.css';
+import '../styles/full.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';

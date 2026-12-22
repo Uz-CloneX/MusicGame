@@ -72,13 +72,13 @@ Sintezator — elektron cholgʻu, uning ovozi ilovaning oʻzida sintez qilinadi 
 
 | Papka | Notalar | Manba | Muallif | Litsenziya |
 |---|---|---|---|---|
-| `fortepiano` | Cs4, F4, A4, Cs5, F5 | [VSCO 2 CE — Upright Piano](https://freesound.org/people/sgossner/packs/21055/) | Sam Gossner, Simon Dalzell (Versilian Studios) | CC0 1.0 |
-| `arfa` | D4, F4, A4, C5, E5 | [VSCO 2 CE — Harp](https://freesound.org/people/sgossner/packs/21029/) | Versilian Studios | CC0 1.0 |
-| `ksilofon` | G5, C6, G6, C7 | [VSCO 2 CE — Xylophone](https://freesound.org/people/sgossner/packs/21065/) (ksilofon yozilgandan 1 oktava baland jaranglaydi, fayllar haqiqiy balandligi bilan nomlangan) | Versilian Studios | CC0 1.0 |
-| `skripka` | C4, E4, G4, C5, E5 | [VSCO 2 CE — Solo Violin, vibrato sustain](https://freesound.org/people/sgossner/packs/21038/) | Versilian Studios | CC0 1.0 |
-| `fleyta` | C5, E5, A5, C6 | [VSCO 2 CE — Flute, vibrato sustain](https://freesound.org/people/sgossner/packs/21024/) | Versilian Studios | CC0 1.0 |
-| `klarnet` | D4, F4, As4, D5 | [VSCO 2 CE — Clarinet, long sustain](https://freesound.org/people/sgossner/packs/21013/) | Versilian Studios | CC0 1.0 |
-| `truba` | C4, Ds4, G4, As4, D5 | [VSCO 2 CE — Trumpet, sustain](https://freesound.org/people/sgossner/packs/21050/) | Versilian Studios | CC0 1.0 |
+| `fortepiano` | A0, Cs1, F1, A1, Cs2, F2, A2, Cs3, F3, A3, Cs4, F4, A4, Cs5, F5, A5, Cs6, F6, A6, Cs7, F7, A7, C8 (toʻliq 88 klavish) | [VSCO 2 CE — Upright Piano](https://freesound.org/people/sgossner/packs/21055/) | Sam Gossner, Simon Dalzell (Versilian Studios) | CC0 1.0 |
+| `arfa` | E1, B1, D2, F2, A2, C3, E3, G3, B3, D4, F4, A4, C5, E5, G5, B5, D6, F6, A6, B6, D7, F7 | [VSCO 2 CE — Harp](https://freesound.org/people/sgossner/packs/21029/) | Versilian Studios | CC0 1.0 |
+| `ksilofon` | G4, C5, G5, C6, G6, C7, G7, C8 | [VSCO 2 CE — Xylophone](https://freesound.org/people/sgossner/packs/21065/) (ksilofon yozilgandan 1 oktava baland jaranglaydi, fayllar haqiqiy balandligi bilan nomlangan) | Versilian Studios | CC0 1.0 |
+| `skripka` | G3, A3, C4, E4, G4, C5, E5, G5, A5, C6, E6, A6, C7 | [VSCO 2 CE — Solo Violin, vibrato sustain](https://freesound.org/people/sgossner/packs/21038/) | Versilian Studios | CC0 1.0 |
+| `fleyta` | C4, E4, A4, C5, E5, A5, C6, E6, A6, C7 | [VSCO 2 CE — Flute, vibrato sustain](https://freesound.org/people/sgossner/packs/21024/) | Versilian Studios | CC0 1.0 |
+| `klarnet` | D3, F3, As3, D4, F4, As4, D5, F5, As5, D6, F6 | [VSCO 2 CE — Clarinet, long sustain](https://freesound.org/people/sgossner/packs/21013/) | Versilian Studios | CC0 1.0 |
+| `truba` | F3, A3, C4, Ds4, G4, As4, D5, F5, A5, C6 | [VSCO 2 CE — Trumpet, sustain](https://freesound.org/people/sgossner/packs/21050/) | Versilian Studios | CC0 1.0 |
 | `gitara` | C3, Ds3, Fs3, A3, C4 | [Nylon string guitar notes](https://freesound.org/people/j_e_f_f_g/packs/20356/) | j_e_f_f_g | CC0 1.0 |
 | `elektrogitara` | C3, E3, G3, C4 | [Electric guitar notes](https://freesound.org/people/ntnvsl/packs/34051/) | ntnvsl | CC0 1.0 |
 | `saksofon` | C4, E4, Gs4, C5 | [Alto Sax notes](https://freesound.org/people/totalaj/packs/32888/) | totalaj | CC0 1.0 |

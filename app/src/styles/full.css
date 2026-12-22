@@ -1,0 +1,82 @@
+/* «Toʻliq cholgʻu» paneli: klaviatura, dasta (pardali / pardasiz), arfa torlari, plastinkalar, puflama tugmalari */
+.fullinst { margin-top: 8px; }
+.fullinst .fhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+.fullinst .foct { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.fullinst .foct output { min-width: 92px; text-align: center; font-weight: 700; }
+.fscroll { overflow-x: auto; overflow-y: hidden; padding: 10px 6px 14px; border-radius: 14px; background: #2b2420; box-shadow: inset 0 2px 8px rgba(0,0,0,.5); touch-action: pan-x; overscroll-behavior-x: contain; }
+.fscroll:focus-visible { outline: 3px solid #40c4ff; outline-offset: 2px; }
+.fullinst .fnote kbd { display: inline-block; min-width: 1.4em; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-bottom-width: 2px; border-radius: 4px; text-align: center; font: 600 11px/1.4 ui-monospace, Consolas, monospace; }
+
+.fn { position: absolute; appearance: none; margin: 0; padding: 0; border: 0; font: inherit; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.fn i { position: absolute; left: 0; right: 0; bottom: 6px; font: 700 10px/1 system-ui, sans-serif; font-style: normal; text-align: center; pointer-events: none; }
+.fn.want { animation: fwant 0.9s ease-in-out infinite; z-index: 3; }
+@keyframes fwant { 0%, 100% { box-shadow: 0 0 0 3px #ffea00, 0 0 14px 4px rgba(255,234,0,.7); } 50% { box-shadow: 0 0 0 5px #ffea00, 0 0 22px 8px rgba(255,234,0,.9); } }
+.fn.hint { box-shadow: 0 0 0 3px #40c4ff, 0 0 16px 5px rgba(64,196,255,.8) !important; z-index: 3; }
+.fn.ok { box-shadow: 0 0 0 3px #00e676, 0 0 14px 4px rgba(0,230,118,.7) !important; }
+.fn.bad { box-shadow: 0 0 0 3px #ff1744, 0 0 14px 4px rgba(255,23,68,.7) !important; }
+@media (prefers-reduced-motion: reduce) { .fn.want { animation: none; box-shadow: 0 0 0 4px #ffea00; } }
+
+/* ---- klaviatura ---- */
+.fkeys { position: relative; height: 170px; margin: 0 auto; }
+.fkeys .fn.w { top: 0; width: var(--w); height: 100%; background: linear-gradient(180deg, #fff, #f3f1ea 85%, #dedad0); border: 1px solid #6b6b6b; border-radius: 0 0 6px 6px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.06); }
+.fkeys .fn.w i { color: #666; }
+.fkeys .fn.w.c4 { background: linear-gradient(180deg, #fff, #fff6d6 85%, #f2e3b2); }
+.fkeys .fn.b { top: 0; width: calc(var(--w) * .64); height: 62%; z-index: 2; background: linear-gradient(180deg, #3a3a3a, #111 90%); border: 1px solid #000; border-radius: 0 0 4px 4px; box-shadow: 0 3px 3px rgba(0,0,0,.45), inset 0 -4px 0 #2b2b2b; }
+.fkeys.keys .fn.w.on { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 35%, #fff), color-mix(in srgb, var(--c) 55%, #fff)); }
+.fkeys.keys .fn.b.on { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #000), #111); }
+/* organ va sintezator: oʻziga xos rang */
+.fkeys.f-sintezator .fn.w { border-radius: 0 0 3px 3px; }
+.fullinst[data-full="sintezator"] .fscroll { background: #15171c; }
+.fullinst[data-full="organ"] .fscroll { background: #3e2414; }
+.fullinst[data-full="akkordeon"] .fscroll { background: #5d0f14; }
+
+/* ---- plastinkalar (ksilofon, marimba…) ---- */
+.fkeys.bars { height: 190px; }
+.fkeys.bars .fn.w { top: auto; bottom: 0; width: calc(var(--w) - 4px); margin-left: 2px; border-radius: 6px; border: 1px solid #3e1f0a; background: linear-gradient(90deg, #8d4b26, #b9713f 45%, #7a3e1c); box-shadow: 0 3px 0 rgba(0,0,0,.4); }
+.fkeys.bars .fn.b { width: calc(var(--w) * .8); border-radius: 6px; border: 1px solid #2a1406; background: linear-gradient(90deg, #6e3617, #9a5a30 45%, #5f2e12); }
+.fkeys.bars .fn i { color: #ffe9cf; text-shadow: 0 1px 1px #000; }
+.fkeys.bars.f-glokenshpil .fn, .fkeys.bars.f-qongiroqlar .fn, .fkeys.bars.f-timpani .fn { background: linear-gradient(90deg, #90a4ae, #eceff1 45%, #78909c); border-color: #455a64; }
+.fkeys.bars.f-glokenshpil .fn i, .fkeys.bars.f-qongiroqlar .fn i, .fkeys.bars.f-timpani .fn i { color: #263238; text-shadow: none; }
+.fkeys.bars .fn.on { filter: brightness(1.35) saturate(1.3); transform: translateY(2px); }
+
+/* ---- puflama: notalar tugmalari ---- */
+.fkeys.wind { height: 140px; }
+.fkeys.wind .fn.w { top: auto; bottom: 0; width: calc(var(--w) - 4px); margin-left: 2px; height: 78px; border-radius: 40px; border: 2px solid #8d6e1a; background: radial-gradient(circle at 40% 30%, #fff8d1, #e2b32b 60%, #a37f1a); }
+.fkeys.wind .fn.b { top: 0; width: calc(var(--w) * .76); height: 52px; border-radius: 30px; border: 2px solid #5d4400; background: radial-gradient(circle at 40% 30%, #d6b44a, #8d6e1a 70%); }
+.fkeys.wind .fn i { color: #3e2a00; }
+.fkeys.wind .fn.b i { color: #fff3c4; bottom: 5px; font-size: 9px; }
+.fkeys.wind .fn.on { filter: brightness(1.25); transform: scale(.94); }
+.fullinst[data-full="nay"] .fkeys.wind .fn, .fullinst[data-full="qoshnay"] .fkeys.wind .fn, .fullinst[data-full="surnay"] .fkeys.wind .fn, .fullinst[data-full="goboy"] .fkeys.wind .fn, .fullinst[data-full="fagot"] .fkeys.wind .fn, .fullinst[data-full="klarnet"] .fkeys.wind .fn { border-color: #3e2414; background: radial-gradient(circle at 40% 30%, #f3d9a8, #c9a063 60%, #8a5a2b); }
+.fullinst[data-full="fleyta"] .fkeys.wind .fn, .fullinst[data-full="pikkolo"] .fkeys.wind .fn, .fullinst[data-full="garmonika"] .fkeys.wind .fn { border-color: #546e7a; background: radial-gradient(circle at 40% 30%, #ffffff, #cfd8dc 60%, #90a4ae); }
+
+/* ---- arfa va chang torlari ---- */
+.fharp { position: relative; height: 230px; margin: 0 auto; }
+.fharp .fn.s { bottom: 0; width: 20px; background: linear-gradient(90deg, transparent 8px, #e8dcc2 8px, #fff6df 10px, #c9b48a 12px, transparent 12px); }
+.fharp .fn.s.red { background: linear-gradient(90deg, transparent 8px, #e53935 8px, #ff8a80 10px, #b71c1c 12px, transparent 12px); }
+.fharp .fn.s.blue { background: linear-gradient(90deg, transparent 8px, #1e88e5 8px, #90caf9 10px, #0d47a1 12px, transparent 12px); }
+.fharp .fn.s.dark { background: linear-gradient(90deg, transparent 8px, #8d6e63 8px, #bcaaa4 10px, #5d4037 12px, transparent 12px); }
+.fharp .fn.s i { bottom: -2px; color: #ffe0b2; }
+.fharp .fn.s.on { animation: fpluck .25s linear 2; }
+@keyframes fpluck { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.fullinst[data-full="chang"] .fscroll { background: #4e2a12; }
+
+/* ---- dasta: torlar va pardalar ---- */
+.ffret { position: relative; margin: 6px 0 22px; border-radius: 4px; background: linear-gradient(180deg, #5a3a22, #7a5234 50%, #5a3a22); box-shadow: 0 4px 10px rgba(0,0,0,.5); }
+.ffret.fless { background: linear-gradient(180deg, #1c1714, #2e2622 50%, #1c1714); }
+.ffret .fbar { position: absolute; top: 0; bottom: 0; width: 3px; background: linear-gradient(90deg, #90a4ae, #eceff1, #78909c); z-index: 1; }
+.ffret .fdot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #efe6d2; opacity: .85; }
+.ffret .fdot.dbl { box-shadow: 0 -22px 0 #efe6d2, 0 22px 0 #efe6d2; background: transparent; }
+.ffret.fless .fdot { width: 6px; height: 6px; margin: -3px 0 0 -3px; opacity: .45; }
+.ffret .fstr { position: absolute; left: 0; right: 0; height: 30px; }
+.ffret .ftrack { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); background: linear-gradient(180deg, #fff, #b0bec5); box-shadow: 0 1px 1px rgba(0,0,0,.6); z-index: 2; pointer-events: none; }
+.ffret .fn { top: 0; height: 30px; background: transparent; z-index: 3; border-radius: 6px; }
+.ffret .fn.open { background: rgba(0,0,0,.35); }
+.ffret .fn i { bottom: auto; top: 8px; color: #fff; opacity: 0; text-shadow: 0 1px 2px #000; }
+.ffret .fn:hover i, .ffret .fn.on i, .ffret .fn.want i, .ffret .fn.hint i { opacity: 1; }
+.ffret .fn:hover { background: rgba(255,255,255,.12); }
+.ffret .fn.on { background: color-mix(in srgb, var(--c) 70%, transparent); }
+.ffret .fn.want, .ffret .fn.hint { background: rgba(255,234,0,.35); }
+.ffret .fnums { position: absolute; left: 0; right: 0; bottom: -20px; height: 16px; }
+.ffret .fnum { position: absolute; transform: translateX(-50%); font: 700 11px/1 system-ui, sans-serif; color: #d7ccc8; }
+.fullinst[data-full="fleyta"] .fkeys.wind .fn i, .fullinst[data-full="pikkolo"] .fkeys.wind .fn i, .fullinst[data-full="garmonika"] .fkeys.wind .fn i { color: #1c313a; }
+.ffret .fn.open i { opacity: 1; color: #ffe0b2; }
