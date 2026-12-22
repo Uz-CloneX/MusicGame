@@ -1,0 +1,38 @@
+/* Ustaxona qoʻshimchalari: ovoz laboratoriyasi, orkestr dirijyori, sehrli zar, tezkor havolalar */
+.wx h3{margin:14px 0 8px}
+.wx .row{flex-wrap:wrap;gap:10px;margin:10px 0}
+.wx select{padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.wx [aria-pressed=true].btn{outline:3px solid var(--sun);outline-offset:2px}
+.wx .btn.on{animation:wxpulse .9s infinite}
+@keyframes wxpulse{50%{transform:scale(1.05)}}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+/* ovoz pianinosi */
+.vkeys{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;max-width:640px}
+.vkey{min-height:86px;border:0;border-radius:12px 12px 16px 16px;background:hsl(var(--h) 70% 52%);color:#fff;font-weight:800;font-size:16px;text-shadow:0 1px 2px #0008;box-shadow:inset 0 -8px 0 #0003;align-content:end;display:grid;padding-bottom:10px}
+.vkey:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 -3px 0 #0003}
+.vkey:disabled{filter:grayscale(1);opacity:.4;cursor:not-allowed}
+/* orkestr */
+.orkband{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}
+.orkm{position:relative;display:grid;gap:8px;padding:12px;border-radius:16px;background:var(--card);box-shadow:0 0 0 2px var(--line) inset;opacity:.6;transition:opacity .15s}
+.orkm.on{opacity:1;box-shadow:0 0 0 3px var(--tq) inset}
+.orkt{display:grid;gap:2px;text-align:left;border:0;background:none;padding:0 34px 0 0}
+.orkt b{font-size:18px}.orkt small{color:var(--mut)}
+.orkt::before{content:'🔇';position:absolute;top:10px;right:12px;font-size:20px}
+.orkm.on .orkt::before{content:'🔊'}
+.orkn{justify-self:start;min-width:44px;padding:2px 10px;border-radius:10px;background:var(--empty);font-weight:800;text-align:center;transition:background .12s,transform .12s}
+.orkn.hit{background:var(--sun);color:#2b1d14;transform:scale(1.15)}
+.orknow{font:800 28px/1 "Baloo 2",sans-serif;color:var(--tq-ink)}
+/* sehrli zar */
+.zar{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.zcell{position:relative;display:grid;justify-items:center;gap:2px;padding:10px 4px 6px;border-radius:14px;background:hsl(var(--h) 70% 92%);color:#2b1d14;box-shadow:inset 0 -6px 0 hsl(var(--h) 60% 55%);transition:transform .1s}
+.zcell b{font-size:18px}.zcell small{font-size:11px;white-space:nowrap}
+.zcell.on{transform:translateY(-6px) scale(1.06);background:hsl(var(--h) 80% 75%)}
+.zcell.lock{outline:3px solid var(--sun)}
+.zlk{border:0;background:none;font-size:20px;min-height:36px;min-width:36px;padding:0}
+.zsaved{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media (max-width:560px){.zar,.vkeys{grid-template-columns:repeat(4,1fr)}}
+/* tezkor havolalar */
+.wlinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.wlink{display:grid;gap:2px;padding:14px 16px;border-radius:16px;background:var(--card);color:var(--ink);text-decoration:none;box-shadow:0 0 0 2px var(--line) inset,0 3px 0 var(--line)}
+.wlink:hover,.wlink:focus-visible{box-shadow:0 0 0 3px var(--tq) inset,0 5px 0 var(--tq)}
+.wlink b{font-size:18px}.wlink small{color:var(--mut)}

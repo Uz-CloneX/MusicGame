@@ -4,6 +4,7 @@
 import '../styles/app.css';
 import '../styles/full.css';
 import '../styles/chal.css';
+import '../styles/work.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR } from '../lib/content.js';
@@ -20,6 +21,7 @@ import { vDjSection, vGear, djStop, initDj } from './dj.js';
 import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './learn.js';
 import { vChal, chalStop, CHACT, initChal } from './chal.js';
 import { vDjSchool, initDjSchool } from './djschool.js';
+import { workExtraHtml, mountWorkExtra, workExtraStop, WXACT, initWorkshop } from './workshop.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
 import { canListen, listen } from '../lib/speech.js';
@@ -403,13 +405,14 @@ function vFinal(m = 'asosiy') {
 const WR = [{ m: 71, c: '#e94f8a', n: 'Si' }, { m: 69, c: '#f2b21c', n: 'Lya' }, { m: 66, c: '#3a9d4a', n: 'Fa#' }, { m: 64, c: '#0f8b8d', n: 'Mi' }, { m: 62, c: '#2f5fb3', n: 'Re' }, { d: 'tak', c: '#8a4b20', n: 'Tak' }, { d: 'bum', c: '#d7263d', n: 'Bum' }];
 const W = { grid: WR.map(() => Array(12).fill(0)), on: false, step: 0, timer: null, bpm: 110, inst: 'dutor' };
 // Kuy yasash cholgʻulari; sh — oktava siljishi (yozib olingan notalar diapazoniga tushishi uchun)
-const WINST = [['dutor', 'Dutor', -12], ['rubob', 'Rubob', 0], ['tanbur', 'Tanbur', -12], ['gijjak', 'Gʻijjak', 0], ['chang', 'Chang', 0], ['nay', 'Nay', 12], ['surnay', 'Surnay', 0]];
+const WINST = [['dutor', 'Dutor', -12], ['rubob', 'Rubob', 0], ['tanbur', 'Tanbur', -12], ['gijjak', 'Gʻijjak', 0], ['chang', 'Chang', 0], ['nay', 'Nay', 12], ['surnay', 'Surnay', 0],
+  ['fortepiano', 'Fortepiano', 0], ['marimba', 'Marimba', 0], ['ksilofon', 'Ksilofon', 12], ['gitara', 'Gitara', -12], ['skripka', 'Skripka', 0], ['fleyta', 'Fleyta', 12], ['saksofon', 'Saksofon', -12]];
 const WSH = Object.fromEntries(WINST.map(([k, , s]) => [k, s]));
 function wNote(i, t) {
   const r = WR[i];
   if (r.d) return playHit('doira', r.d, t);
   if (W.inst === 'rubob') return pluck(r.m, t, 0.9, 0.5); // rubob yozuvi hali yoʻq — sintez
-  playNote(W.inst, r.m + (WSH[W.inst] || 0), Math.min(0.9, 60 / W.bpm / 2 * 0.95), t);
+  playNote(W.inst, r.m + (WSH[W.inst] || 0), Math.min(0.9, 60 / W.bpm / 2 * 0.95), t, true);
 }
 function wTick() {
   const t = ac().currentTime + 0.02;
@@ -424,17 +427,20 @@ const PADS = [['dutor', 'Dutor', '#c97b3a'], ['rubob', 'Rubob', '#a0522d'], ['ta
   ['nay', 'Nay', '#3a9d4a'], ['surnay', 'Surnay', '#7a4a1f'], ['karnay', 'Karnay', '#e0a419'], ['doira', 'Doira', '#d7263d'], ['nogora', 'Nogʻora', '#6f5148'],
   ['qongiroq', 'Qoʻngʻiroqcha', '#2f5fb3'], ['tarvuz', 'Raqs kuyi', '#0f8b8d']];
 const PAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'q', 'w'];
-const WORK_IDS = [...new Set([...WINST.map(x => x[0]), ...PADS.map(x => x[0])])].filter(k => INST[k] || k === BELL_ID);
+// oldindan yuklash: sahna cholgʻulari (kuy yasash cholgʻusi tanlanganda yuklanadi)
+const WORK_IDS = [...new Set(PADS.map(x => x[0]))].filter(k => INST[k] || k === BELL_ID);
 function pad(k) { stopAll(); PH[k]?.(ac().currentTime + 0.02, true); if (INST[k]) loadInstrument(k); } // hali yuklanmagan boʻlsa — navbatsiz
 function vWork() {
-  app.innerHTML = `<div class="wrap ws"><div><h1>Musiqa ustaxonasi</h1><p class="mut">Erkin ijod burchagi: kataklarni bosib oʻz kuyingizni yarating yoki milliy cholgʻularni chalib koʻring.</p></div>
+  app.innerHTML = `<div class="wrap ws"><div><h1>Musiqa ustaxonasi</h1><p class="mut">Erkin ijod burchagi: kataklarni bosib oʻz kuyingizni yarating, cholgʻularni chalib koʻring, ovozingizdan pianino yasang, orkestrni boshqaring va sehrli zar bilan yangi kuylar toping!</p></div>
   <section class="card"><div class="row" style="justify-content:space-between"><h2>Kuy yasash</h2><div class="row"><select id="winst" aria-label="Cholgʻu">${WINST.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
   <label class="ck">Surʼat <input type="range" style="width:140px" id="wbpm" min="70" max="160" value="${W.bpm}"></label></div></div>
   <div class="row" style="margin:12px 0"><button class="btn tq" data-act="wPlay">${W.on ? 'Toʻxtatish' : 'Chalish'}</button><button class="btn ghost sm" data-act="wPre" data-p="usul">Doira usuli</button><button class="btn ghost sm" data-act="wPre" data-p="kuy">Namuna kuy</button><button class="btn ghost sm" data-act="wPre" data-p="clr">Tozalash</button></div>
   <div class="sg">${W.grid.map((r, i) => r.map((v, j) => `<button class="${v ? 'on' : ''}" style="--rc:${WR[i].c}" data-act="cell" data-r="${i}" data-c="${j}" aria-label="${WR[i].n} ${j + 1}" aria-pressed="${!!v}"></button>`).join('')).join('')}</div>
   <p class="mut small">Yuqoridagi 5 qator — kuy pardalari (Re, Mi, Fa#, Lya, Si), pastki 2 qator — doiraning «tak» va «bum» zarbalari.</p></section>
-  <section><h2>Cholgʻular sahnasi</h2><p class="mut">Bosing yoki klaviaturadagi 1–9, 0, Q, W tugmalarini bosing.</p><div class="pads">${PADS.map(([k, n, c], i) => `<button class="pad" style="--c:${c}" data-act="pad" data-k="${k}"><span class="part">${INST[k] ? instArt(k) : icon(k, '')}</span><span>${n}</span><kbd>${PAD_KEYS[i].toUpperCase()}</kbd></button>`).join('')}</div></section></div>`;
+  <section><h2>Cholgʻular sahnasi</h2><p class="mut">Bosing yoki klaviaturadagi 1–9, 0, Q, W tugmalarini bosing.</p><div class="pads">${PADS.map(([k, n, c], i) => `<button class="pad" style="--c:${c}" data-act="pad" data-k="${k}"><span class="part">${INST[k] ? instArt(k) : icon(k, '')}</span><span>${n}</span><kbd>${PAD_KEYS[i].toUpperCase()}</kbd></button>`).join('')}</div></section>
+  ${workExtraHtml()}</div>`;
   $('#winst').value = W.inst;
+  mountWorkExtra();
   warm([...new Set([W.inst, 'doira', ...WORK_IDS])]);
 }
 
@@ -713,7 +719,8 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
-Object.assign(ACT, UACT, SACT, LGACT, T2ACT, CHACT);
+Object.assign(ACT, UACT, SACT, LGACT, T2ACT, CHACT, WXACT);
+initWorkshop({ esc, toast, voice });
 initChal({ app, esc, hero, voice, spk, praise: pr });
 initDjSchool({ app, esc, hero, voice, spk, praise: pr });
 initTasks2({ R: () => R, render: () => { if (R) vStation(); }, markTime, pr, fbHtml, nextRow, esc });
@@ -748,6 +755,7 @@ function route(force) {
   const h = location.hash.slice(1) || 'xarita';
   if (h !== lastRoute) voice.stop();
   if (!h.startsWith('ustaxona')) wStop();
+  if (h !== lastRoute) workExtraStop();
   if (!h.startsWith('uskuna')) uskStop();
   if (h !== lastRoute) { studioStop(); learnStop(); djStop(); chalStop(); }
   document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-') || h === 'chal' || h.startsWith('chal-') || h.startsWith('djmaktab')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
