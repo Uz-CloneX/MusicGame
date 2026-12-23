@@ -10,8 +10,7 @@ import { playNote, playHit, loadSampleList, loadInstrument, hasSamples } from '.
 import { ac, osc } from '../lib/audio.js';
 import { hasFull, fullHtml, mountFull } from './fullinst.js';
 import { instPhoto } from './uskunalar.js';
-import { LESSONS as DJL, djTotal } from './djschool.js';
-const DJN = DJL.length;
+import { DJ_N as DJN, djTotal } from './djmeta.js';
 
 let X = null; // { app, esc, hero, voice, spk, praise }
 export function initChal(ctx) { X = ctx; }

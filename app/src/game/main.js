@@ -19,10 +19,8 @@ import { voice } from '../lib/voice.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
 import { vUsk, vInst, vQuiz as vUskQuiz, vFarq, uskStop, UACT, initUsk } from './uskunalar.js';
 import { vComposer, vDj, studioStop, SACT, initStudio } from './studio.js';
-import { vDjSection, vGear, djStop, initDj } from './dj.js';
 import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './learn.js';
 import { vChal, chalStop, CHACT, initChal } from './chal.js';
-import { vDjSchool, initDjSchool } from './djschool.js';
 import { workExtraHtml, mountWorkExtra, workExtraStop, WXACT, initWorkshop } from './workshop.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
@@ -758,11 +756,25 @@ const ACT = {
 Object.assign(ACT, UACT, SACT, LGACT, T2ACT, T3ACT, CHACT, WXACT);
 initWorkshop({ esc, toast, voice });
 initChal({ app, esc, hero, voice, spk, praise: pr });
-initDjSchool({ app, esc, hero, voice, spk, praise: pr });
+// DJ boʻlimi (pult, treklar, DJ maktabi) — ogʻir, shuning uchun faqat kerak boʻlganda yuklanadi
+let DJM = null, djP = null;
+function loadDj() {
+  return djP ||= Promise.all([import('./dj.js'), import('./djschool.js')]).then(([d, s]) => {
+    d.initDj({ app, esc, hero, voice, spk });
+    s.initDjSchool({ app, esc, hero, voice, spk, praise: pr });
+    return (DJM = { ...d, ...s });
+  }).catch(e => { djP = null; throw e; });
+}
+const djStop = () => DJM?.djStop();
+// sahifa yuklanguncha foydalanuvchi boshqa sahifaga oʻtib ketgan boʻlsa — chizilmaydi
+function djRoute(h, f) {
+  app.innerHTML = '<div class="wrap"><p class="mut" role="status">Yuklanmoqda…</p></div>';
+  loadDj().then(M => { if ((location.hash.slice(1) || 'xarita') === h) f(M); })
+    .catch(() => { if ((location.hash.slice(1) || 'xarita') === h) app.innerHTML = '<div class="wrap"><p class="note">DJ boʻlimini yuklab boʻlmadi. Internetni tekshirib, sahifani yangilang.</p></div>'; });
+}
 initTasks2({ R: () => R, render: () => { if (R) vStation(); }, markTime, pr, fbHtml, nextRow, esc });
 initUsk({ app, esc, hero, voice, spk, praise: pr });
 initStudio({ app, esc, hero, voice, spk, praise: pr });
-initDj({ app, esc, hero, voice, spk });
 initLearnGame({ app, esc, hero, voice, spk, chatAllowed, heroName: h => HER[h]?.n || 'Aziza' });
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b, e); });
 document.addEventListener('submit', e => {
@@ -801,7 +813,7 @@ function route(force) {
   }
   else if (h === 'djmaktab' || h.startsWith('djmaktab-')) {
     R = null;
-    if (lastRoute !== h || !document.querySelector('.chal, .djpage')) { stopAll(); vDjSchool(h.slice(9)); }
+    if (lastRoute !== h || !document.querySelector('.chal, .djpage')) { stopAll(); djRoute(h, M => M.vDjSchool(h.slice(9))); }
   }
   else if (h === 'organish' || h.startsWith('organish-') || h.startsWith('mavzu-')) {
     R = null;
@@ -820,7 +832,7 @@ function route(force) {
     if (lastRoute !== h || !document.querySelector('.usk')) {
       stopAll();
       if (h === 'uskunalar-oyin') vUskQuiz(true, 'milliy'); else if (h === 'uskunalar-oyin-z') vUskQuiz(true, 'zamonaviy'); else if (h === 'uskunalar-farq') vFarq(true);
-      else if (h === 'uskunalar-bastakor') vComposer(); else if (h === 'uskunalar-loop') vDj(); else if (h === 'uskunalar-dj') vDjSection(); else if (h.startsWith('uskunalar-dj-')) vGear(h.slice(13)); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(h.slice(10));
+      else if (h === 'uskunalar-bastakor') vComposer(); else if (h === 'uskunalar-loop') vDj(); else if (h === 'uskunalar-dj') djRoute(h, M => M.vDjSection()); else if (h.startsWith('uskunalar-dj-')) djRoute(h, M => M.vGear(h.slice(13))); else if (h.startsWith('uskuna-')) vInst(h.slice(7)); else vUsk(h.slice(10));
     }
   }
   else { R = null; stopAll(); if (h === 'ustaxona') vWork(); else if (h.startsWith('mukofot')) vFinal(curMap(h)); else vMap(curMap(h)); }

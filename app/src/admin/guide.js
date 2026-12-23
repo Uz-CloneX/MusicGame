@@ -30,9 +30,13 @@ function guideHtml(admin) {
     ])),
     step(4, 'Oʻyinda nimalar bor', ul([
       `<b>Sayohat</b> — asosiy xarita («Musiqiy ertaklar olami»): bekatlar, qahramonlar, topshiriqlar, yulduzlar va mozaika. Tadqiqot natijalari aynan shu xaritadan olinadi.`,
-      '<b>Qoʻshimcha sayohatlar</b> — Maqomlar saroyi, Xalq qoʻshiqlari qishlogʻi, Cholgʻular vodiysi, Bayram kuylari, Raqs va ritm oroli. Ularni administrator yopib qoʻyishi mumkin.',
+      '<b>Qoʻshimcha sayohatlar</b> — Maqomlar saroyi, Xalq qoʻshiqlari qishlogʻi, Cholgʻular vodiysi, Bayram kuylari, Raqs va ritm oroli, shuningdek zamonaviy sayohatlar: Kosmik musiqa stansiyasi, Simfonik orkestr shahri, Yulduzlar sahnasi. Ularni administrator yopib qoʻyishi mumkin.',
+      '<b>Shartli oʻyinlar</b> (zamonaviy sayohatlarda): «Qaysi biri?» (baland/past, tez/sekin, kuchli, uzun), «Zarbni ushla» (metronom bilan), «Kuyni chal» (darsdagi kuy), «Blits» (vaqt bilan cholgʻu topish). Har birida 🎯 <b>shart</b> yozilgan (masalan, «kamida 3 tasini toping»); bajarilmasa, bola qayta urinadi. 📘 <b>«Avval oʻrganing»</b> tugmasi tegishli darsga olib boradi, darsdan «↩ Topshiriqqa qaytish» bilan oʻsha topshiriqqa qaytiladi.',
       '<b>Uskunalar</b> — uch boʻlim: <b>milliy cholgʻular</b> (14 ta), <b>zamonaviy cholgʻular</b> (36 ta) va <b>DJ va elektron uskunalar</b> (6 ta: DJ pulti, vinil pleyer, DJ mikser, sempler, drum-mashina, launchpad — haqiqiysidek ishlaydi). Har bir cholgʻuning haqiqiy surati, chizmasi, oʻz ovozi va 3 ta namuna kuyi/ritmi bor; bola uni ekranda chaladi. Oʻyinlar: «Qaysi milliy cholgʻu?», «Qaysi zamonaviy cholgʻu?», «Milliymi yoki zamonaviymi?», shuningdek «Bastakor» (nota yoʻlida kuy tuzish) va kichkintoylar uchun «Loop studiyasi».',
       '<b>Oʻrganish</b> — 7 ta boʻlim (Tinglaymiz, Kuylaymiz, Ritm va harakat, Cholgʻular olami, Musiqa savodi, Ijod qilamiz, Musiqa va madaniyat) va ulardagi tayyor mavzular, shuningdek siz tuzgan mavzular.',
+      '<b>Chalishni oʻrganamiz</b> (Oʻrganish → katta karta yoki cholgʻu sahifasidagi «🎓 Chalishni oʻrganish») — har bir cholgʻuda 30 ta dars, 3 darajada: «Tingla», «Qadamma-qadam» (yonib turgan notani bosish) va «Birga chal» (metronom bilan). Yulduzlar shu qurilmada saqlanadi. Kuylar — xalq va klassik meros hamda ilova uchun yozilgan oʻzbekona kuylar.',
+      '<b>DJ maktabi</b> — haqiqiy DJ pultida 13 ta bosqichma-bosqich dars (trek yuklash, krossfeyder, tempo, SYNC, EQ, halqa, effektlar, birinchi miks) va 20 ta zamonaviy trek.',
+      '<b>Musiqa ustaxonasi</b> — erkin ijod: kuy yasash kataklari, cholgʻular sahnasi, 🎙 Ovoz laboratoriyasi (bola oʻz ovozini yozib, effektlar bilan tinglaydi va «ovoz pianinosi»da chaladi; yozuv hech qayerga yuborilmaydi), 🎼 Orkestr dirijyori va 🎲 Sehrli zar (tasodifiy kuy yaratish).',
       '<b>Suhbat</b> — guruh kodi bilan kirgan bola ertak qahramoni bilan gaplashadi (mikrofon yoki tugmalar). Suhbatlar sizga koʻrinadi.'
     ])),
     step(5, 'Bolalarni kuzatish', ul([
@@ -63,7 +67,7 @@ function guideHtml(admin) {
   ];
   if (admin) parts.push(step(9, 'Administrator uchun', ul([
     `${b('Foydalanuvchilar')} — yangi pedagoglarni tasdiqlash, bloklash, rolini oʻzgartirish.`,
-    `${b('Bekatlar')} — bekatlarni sayohatlar boʻyicha tahrirlash, yangi bekat va topshiriqlar (AI yordamida ham).`,
+    `${b('Bekatlar')} — bekatlarni sayohatlar boʻyicha tahrirlash, yangi bekat va topshiriqlar (AI yordamida ham). Har bir topshiriqqa «Avval oʻrganing» havolasini qoʻshish mumkin (masalan, <i>#chal-fortepiano-yulduzcha</i>, <i>#djmaktab-5</i>, <i>#uskuna-doira</i>); shartli oʻyinlarda shartni (savollar soni, kerakli toʻgʻri javoblar, xatolar chegarasi) shu yerda oʻzgartirasiz.`,
     `${b('Sozlamalar')} — bekatlarni tartib bilan ochish, qoʻshimcha sayohatlarni yopish, Azizaning salomi, namunaviy bekatlarni tiklash va <b>zaxira nusxa</b> (pilot davomida haftasiga bir marta oling).`,
     `${b('Tadqiqot')} → «Pilot rejasi» — pilot va diagnostika sanalarini, tadqiqotchi ismi va telefonini kiritish (rozilik xatida chiqadi; telefonni faqat pedagoglar koʻradi). Birinchi marta ochilganda sanalar taklif sifatida toʻldirilgan boʻladi. Natijalar Excel faylga dissertatsiya jadvallari koʻrinishida yuklanadi.`
   ])));
@@ -71,7 +75,9 @@ function guideHtml(admin) {
     '<b>Bola rasmli parolni unutdi.</b> «Guruhlar va bolalar» → bolaning qatoridagi «Parol» — yangisini qoʻying yoki olib tashlang.',
     '<b>Guruh kodi begonaga tarqalib ketdi.</b> Guruh kartochkasidagi «Yangi kod» tugmasini bosing; eski kod ishlamay qoladi.',
     '<b>Natija koʻrinmayapti.</b> Bola oʻz nomi bilan kirganini tekshiring (mehmon emas). Internet boʻlmagan boʻlsa, «Oʻyinchi» tugmasida ⏳ belgisi turadi — internet qaytgach natija oʻzi yuboriladi. Panelda «↻ Yangilash»ni bosing.',
-    '<b>Ovoz chiqmayapti.</b> Qurilma ovozini va brauzer ruxsatini tekshiring; oʻyindagi «Ovoz» tugmasi qahramonning gapirishini yoqadi.'
+    '<b>Ovoz chiqmayapti.</b> Qurilma ovozini va brauzer ruxsatini tekshiring; oʻyindagi «Ovoz» tugmasi qahramonning gapirishini yoqadi.',
+    '<b>Ovoz laboratoriyasi yozmayapti.</b> Brauzer mikrofonga ruxsat soʻraydi — «Ruxsat berish»ni bosing. Rad etilgan boʻlsa, manzil satridagi qulf belgisi orqali mikrofonni yoqing.',
+    '<b>Pilot paytida qoʻshimcha sayohatlar kerakmi?</b> Tadqiqot natijalari faqat asosiy xaritadan olinadi. Tajriba guruhi faqat asosiy xaritani oʻynashi kerak boʻlsa, administrator «Sozlamalar»da qoʻshimcha sayohatlarni yopadi; «Uskunalar», «Oʻrganish» va «Ustaxona» ochiq qoladi.'
   ])}</section>`);
   return `<div class="gd">${parts.join('')}</div>`;
 }

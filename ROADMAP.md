@@ -1,6 +1,6 @@
 # Loyiha rejasi — «Musiqiy ertaklar olamiga sayohat»
 
-Yangilangan: 2026-12-21
+Yangilangan: 2026-12-23
 
 ## Bajarilgan
 
@@ -43,17 +43,16 @@ Yangilangan: 2026-12-21
 
   Rasmlarni rassom chizishi yoki AI rasm vositasida yaratish mumkin. Har bir rasmda qahramon bir xil turishi kerak, faqat yuz qismi oʻzgaradi. Batafsil koʻrsatma alohida beriladi.
 
-### 7. «Uskunalar» boʻlimi — milliy cholgʻular
+### 7. «Uskunalar» boʻlimi — ✅ bajarildi (11–14-qatorlar)
 
-- Barcha oʻzbek milliy cholgʻulari real koʻrinishda: dutor, rubob, tanbur, gʻijjak, chang, doira, nay, qoʻshnay, surnay, karnay, sato va boshqalar.
-- Bola ekranda cholgʻuni chaladi: torlarni chertadi, doirani uradi, nay teshiklarini bosadi.
-- Oʻyinlar:
-  - «Qaysi cholgʻu?» — ovozdan tanish;
-  - ritmni takrorlash;
-  - kuyni qaytarish (aks-sado).
-- **Musiqa yaratish:** notalar orqali oddiy kuy tuzish va ijro etish. Notalar oʻrgatiladi.
-- **DJ rejimi:** milliy cholgʻular sadolaridan tayyor loop'lar, temp, aralashtirish. Bola oʻz kompozitsiyasini yaratib, saqlaydi.
-- **Kerak boʻladi — ovoz yozuvlari** (tadqiqotchi yozib beradi). Har bir cholgʻuning har bir notasi va asosiy zarblari alohida fayl boʻlishi kerak. Yozib olish boʻyicha koʻrsatma beriladi.
+- 14 ta milliy va 36 ta zamonaviy cholgʻu, 6 ta DJ uskunasi; haqiqiy suratlar, ochiq litsenziyali haqiqiy ovoz yozuvlari (VSCO 2 CE, Freesound CC0, Wikimedia Commons), toʻliq diapazon.
+- Haligacha sintez ovozida: rubob, qoʻshnay, sato, qayroq (ochiq litsenziyali sifatli yozuv topilmadi). Tadqiqotchi yozib bersa, `public/samples/README.md` boʻyicha ulanadi.
+
+### 19. Pilotdan oldingi yakuniy tekshiruv — ⏳ hozir bajarilmoqda (2026-12-23)
+
+- Pedagog qoʻllanmasiga 14–18-qatorlardagi yangi boʻlimlar qoʻshildi (Chalishni oʻrganamiz, DJ maktabi, Ustaxona, zamonaviy sayohatlar, shartli oʻyinlar).
+- Butun ilovaning regressiya sinovi (barcha `ui-*` skriptlari), jonli saytdagi barcha sahifalar, yuklanish tezligi va maxsus imkoniyatlar (axe) tekshiruvi.
+- Pilot uchun qaror (tadqiqotchiniki): tajriba guruhi faqat asosiy xaritani oʻynaydimi yoki qoʻshimcha sayohatlar ham ochiq qoladimi (Sozlamalar → «Qoʻshimcha sayohatlar bolalarga koʻrinsin»).
 
 ### 8. «Oʻrganish» boʻlimi — ✅ bajarildi
 

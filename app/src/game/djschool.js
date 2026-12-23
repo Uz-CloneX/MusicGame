@@ -7,12 +7,12 @@ import { STYLES, TRACK_IDS } from '../lib/dj/music.js';
 import { DS } from './dj/decks.js';
 import { vGear, djStop } from './dj.js';
 
+import { DJ_KEY as KEY, DJ_SID as SID, DJ_N, djStars, djTotal } from './djmeta.js';
+export { djStars, djTotal };
+
 let X = null;
 export function initDjSchool(ctx) { X = ctx; }
-const KEY = 'mq.chal.v1', SID = 'dj';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-export const djStars = n => load()[SID]?.['d' + n] || 0;
-export const djTotal = () => Object.values(load()[SID] || {}).reduce((a, b) => a + b, 0);
 function save(n, s) { const all = load(); all[SID] ||= {}; if (s > (all[SID]['d' + n] || 0)) { all[SID]['d' + n] = s; try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* */ } } }
 const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
@@ -72,6 +72,7 @@ export const LESSONS = [
 
 /* ---------- sahifalar ---------- */
 const L = { n: 0, i: 0, iv: 0, m: {}, t0: 0, hints: 0 };
+if (LESSONS.length !== DJ_N) console.warn(`djmeta.js DJ_N (${DJ_N}) ≠ darslar soni (${LESSONS.length})`);
 export function djSchoolStop() { clearInterval(L.iv); L.iv = 0; document.querySelectorAll('.djhint').forEach(e => e.classList.remove('djhint')); }
 export function vDjSchool(path = '') {
   djSchoolStop();
