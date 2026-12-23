@@ -32,8 +32,10 @@ export async function vLearn(sec = '') {
   const back = S0 ? '<div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Boʻlimlar</button></div>' : '';
   X.app.innerHTML = `<div class="wrap learn">${back}${S0 ? '' : HEAD}<p class="mut">Yuklanmoqda…</p></div>`;
   let T = [];
+  const h0 = location.hash;
   try { T = sb ? await loadTopics() : []; } catch { T = null; }
-  if (my !== G.seq) return;
+  // yuklanguncha boshqa sahifaga oʻtilgan boʻlsa — chizilmaydi
+  if (my !== G.seq || location.hash !== h0) return;
   const err = T === null ? '<p class="note">Mavzularni yuklab boʻlmadi. Internetni tekshirib, sahifani yangilang.</p>' : '';
   const by = {};
   for (const t of T || []) (by[secOf(t)] ||= []).push(t);
@@ -70,8 +72,9 @@ export async function vTopic(id) {
   const my = ++G.seq;
   X.app.innerHTML = `<div class="wrap learn"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Boʻlimlar</button></div><p class="mut">Yuklanmoqda…</p></div>`;
   let t = null, failed = false;
+  const h0 = location.hash;
   try { t = sb ? await loadTopic(id) : null; } catch { t = null; failed = true; }
-  if (my !== G.seq) return;
+  if (my !== G.seq || location.hash !== h0) return;
   G.topic = t;
   if (!t) {
     const msg = !failed ? 'Bu mavzu topilmadi yoki hali ochilmagan.'
