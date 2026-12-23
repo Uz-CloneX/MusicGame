@@ -1,4 +1,5 @@
-// «Chalishni oʻrganamiz» kuylar kutubxonasi: har bir cholgʻu uchun 30 ta kuy (zarbli cholgʻular uchun — 30 ta ritm).
+// «Chalishni oʻrganamiz» kuylar kutubxonasi: har bir cholgʻu uchun 30 ta kuy (zarbli cholgʻular uchun — 30 ta ritm),
+// milliy kuy chalinadigan cholgʻularda yana 6 ta oʻz uslubidagi kuy (jami 36).
 // Kuylar: mualliflik huquqi muddati tugagan (ommaviy mulk) mumtoz asarlar, xalq va bolalar qoʻshiqlari hamda
 // shu ilova uchun yozilgan oʻzbekona va zamonaviy kuylar. Har bir cholgʻu oʻz davri/uslubiga mos kuylarni oladi
 // va kuy cholgʻuning haqiqiy diapazoniga koʻchiriladi (ranges.js).
@@ -32,7 +33,8 @@ export function parseRhy(s) {
 }
 
 // janrlar: bolalar, xalq (jahon xalq kuylari), barokko, klassik, romantik, marsh, jazz, bas (bas yoʻllari), zamon (zamonaviy), uzbek
-export const GENRES = { bolalar: 'Bolalar qoʻshigʻi', xalq: 'Xalq kuyi', barokko: 'Barokko (XVII–XVIII asr)', klassik: 'Mumtoz musiqa (XVIII asr)', romantik: 'Romantik davr (XIX asr)', marsh: 'Marsh', jazz: 'Jaz va regtaym', bas: 'Bas yoʻli', zamon: 'Zamonaviy uslub', uzbek: 'Oʻzbekona kuy' };
+export const GENRES = { bolalar: 'Bolalar qoʻshigʻi', xalq: 'Xalq kuyi', barokko: 'Barokko (XVII–XVIII asr)', klassik: 'Mumtoz musiqa (XVIII asr)', romantik: 'Romantik davr (XIX asr)', marsh: 'Marsh', jazz: 'Jaz va regtaym', bas: 'Bas yoʻli', zamon: 'Zamonaviy uslub', uzbek: 'Oʻzbekona kuy',
+  torli: 'Torli cholgʻular uslubi', nafas: 'Puflama cholgʻular uslubi', kamon: 'Kamonli cholgʻular uslubi' };
 const ORIG = 'ushbu ilova uchun yozilgan';
 // [id, nomi, kelib chiqishi, janrlar, daraja (1–3), temp, yozuv, oʻlchov (3 — vals)]
 const MEL = [
@@ -144,8 +146,33 @@ const MEL = [
   ['davra', 'Doʻstlar davrasi', 'Oʻzbekona kuy, ' + ORIG, 'uzbek', 2, 112, 'c e g g2 e f a a2 f e g c+ b a g f e d c3 c e g g2 e f a c+2 a g f e d e c3', 3],
   ['choqqi', 'Choʻqqi', 'Oʻzbekona kuy, ' + ORIG, 'uzbek', 3, 100, 'a- c e a2 g f e d e2 c d e f g a b c+2 b a g a e f d e3 r a- c e a c+ b a g f e d c b- a-3'],
   ['shalola', 'Sharshara', 'Oʻzbekona kuy, ' + ORIG, 'uzbek', 2, 112, 'e+ d+ c+ b a g a b c+ b a g f e f g a g f e d c d e c4'],
-  ['boglar', 'Vodiy bogʻlari', 'Oʻzbekona raqs kuyi, ' + ORIG, 'uzbek', 2, 116, 'g/ g/ c+ g e g/ g/ c+ g e a/ a/ g f e d e f g2 g/ g/ c+ g e g/ g/ c+ g e a f d b- c2']
+  ['boglar', 'Vodiy bogʻlari', 'Oʻzbekona raqs kuyi, ' + ORIG, 'uzbek', 2, 116, 'g/ g/ c+ g e g/ g/ c+ g e a/ a/ g f e d e f g2 g/ g/ c+ g e g/ g/ c+ g e a f d b- c2'],
+  // ---- cholgʻu uslubidagi kuylar (ilova uchun yozilgan): har bir milliy cholgʻu oilasiga 6 tadan ----
+  // torli (rubob, dutor, tanbur, chang): chertib takrorlanadigan notalar, ochiq tor sadosi, arpejio
+  ['chertim', 'Rubob chertimi', 'Chertib chalinadigan quvnoq kuy, ' + ORIG, 'torli uzbek', 1, 116, 'c/ c/ e c/ c/ g c/ c/ e d2 d/ d/ f d/ d/ a g/ f/ e/ d/ c2'],
+  ['dutornavo', 'Dutor navosi', 'Ikki tor sadosidagi sokin kuy, ' + ORIG, 'torli uzbek', 1, 88, 'g- c d e d c g-2 c d e f e d c2 e f g a g f e d c d e d c2 r2'],
+  ['tanburyoli', 'Tanbur yoʻli', 'Maqom uslubidagi salobatli kuy, ' + ORIG, 'torli uzbek', 2, 84, 'e2 f g a. g/ f e f2 e d e2 r2 a2 b c+ b. a/ g a f2 e d e4'],
+  ['changsado', 'Chang sadosi', 'Choʻpchalar bilan urib chalinadigan kuy, ' + ORIG, 'torli uzbek', 2, 108, 'c/ e/ g/ c+/ g/ e/ c/ e/ d/ f/ a/ d+/ a/ f/ d/ f/ e/ g/ c+/ e+/ d+/ c+/ b/ a/ g/ f/ e/ d/ c2'],
+  ['qishloqtoy', 'Qishloq toʻyi', 'Torli cholgʻular uchun raqs kuyi, ' + ORIG, 'torli uzbek', 2, 132, 'g g/ a/ g f e e/ f/ e d c c/ d/ e g f e d2 g g/ a/ g f e e/ f/ g a g f e d c2 r2'],
+  ['bulogim', 'Togʻ bulogʻi', 'Tez chertimli kuy, ' + ORIG, 'torli uzbek', 3, 120, 'e/ g/ a/ b/ a/ g/ e e/ g/ a/ c+/ b/ a/ g a/ b/ c+/ d+/ e+ d+/ c+/ b/ a/ g/ b/ a2 e/ d/ c/ b-/ a-2 e/ g/ a/ b/ a2'],
+  // puflama (nay, qoʻshnay, surnay): choʻziluvchi notalar, bezaklar, chorlov — tor diapazonda (qoʻshnay — Fa⁴…Do⁶)
+  ['qoshnaysado', 'Qoʻshnay sadosi', 'Puflab chalinadigan sokin kuy, ' + ORIG, 'nafas uzbek', 1, 100, 'g2 a g f e f2 g a b c+ b2 a2 g a g f e f g2 f e d e c4'],
+  ['xorazmoyin', 'Xorazmcha oʻyin', 'Xorazm uslubidagi tez raqs kuyi, ' + ORIG, 'nafas uzbek', 2, 138, 'a/ a/ g/ a/ c+ a g/ g/ f/ g/ a g f/ g/ a/ f/ g/ f/ e/ d/ e2 d2 a/ a/ g/ a/ c+ d+ c+/ b/ a/ g/ a2 g/ f/ e/ f/ g/ f/ e/ d/ d2 r2'],
+  ['yaylov', 'Yaylov qoʻshigʻi', 'Nay uchun choʻpon kuyi, ' + ORIG, 'nafas uzbek', 1, 84, 'e2 g a b2 a2 g a g e d2 e2 g2 a b d+2 b2 a g e d e4'],
+  ['surnaysado', 'Surnay chorlovi', 'Bayram chorlovi, ' + ORIG, 'nafas uzbek', 2, 112, 'c2 g2 g/ a/ g/ f/ e c d2 a2 a/ bb/ a/ g/ f d e/ f/ g/ a/ bb a g/ a/ g/ f/ e2 f/ e/ d/ e/ f/ e/ d/ bb-/ c4'],
+  ['bayramsayil', 'Bayram sayli', 'Quvnoq sayil kuyi, ' + ORIG, 'nafas uzbek', 2, 126, 'g/ g/ a/ b/ c+ g a/ a/ g/ f/ e c d/ e/ f/ g/ a f g2 r2 g/ g/ a/ b/ c+ e+ d+/ c+/ b/ a/ g2 a/ g/ f/ e/ d g c2 r2'],
+  ['vodiyshamol', 'Vodiy shamoli', 'Bezakli kuy (hijoz tuzilmasida), ' + ORIG, 'nafas uzbek', 3, 96, 'd2 e// f#// g. a2 g f# g/ a/ bb a/ g/ f# g2 r2 a2 bb// a// g. f# g a2 g/ f#/ eb/ f#/ g f# d4'],
+  // kamonli (sato, gʻijjak): sekin, kuychan, nola va bezaklar bilan
+  ['kamonnavo', 'Kamon navosi', 'Kamon bilan chalinadigan sokin kuy, ' + ORIG, 'kamon uzbek', 1, 72, 'a-2 c d e2 d2 c d e g e3 r a2 g e d e c2 d c b- c a-4'],
+  ['oqshom', 'Oqshom navosi', 'Salobatli kuy, ' + ORIG, 'kamon uzbek', 2, 66, 'e2 f. e/ d e f g a2 g. f/ e3 r a b c+ b a g a f g f e d e4'],
+  ['sokintun', 'Sokin tun', 'Kamonli cholgʻu uchun alla, ' + ORIG, 'kamon uzbek', 2, 76, 'g-2 c e2 d c2 d e3 g2 a g2 e d2 c d3 g-2 c e2 g f2 e d2 b- c3', 3],
+  ['kuzyaprogi', 'Kuz yaprogʻi', 'Pastga tushib boruvchi sokin kuy, ' + ORIG, 'kamon uzbek', 1, 80, 'c+2 b a g2 e2 a g e d e2 r2 g2 a g e d c2 d e d b- c4'],
+  ['togohangi', 'Togʻ ohangi', 'Nola va bezakli kuy, ' + ORIG, 'kamon uzbek', 3, 84, 'd2 f// e// d. a2 g// f// e. f/ g/ a bb a g2 f e d+2 c+// bb// a. g/ a/ bb a g f/ e/ f/ g/ e/ d/ c#/ e/ d4'],
+  ['bobohikoya', 'Bobomning hikoyasi', 'Hikoya qiluvchi kuy, ' + ORIG, 'kamon uzbek', 2, 92, 'e g a b a2 g e d e g a e3 r b d+ e+ d+ b2 a g a g e d e4']
 ];
+// cholgʻu oilasi → uslub kuylari belgisi
+const FAM_TAG = { chertma: 'torli', urma: 'torli', puflama: 'nafas', kamonli: 'kamon' };
+const FAM_TAGS = Object.values(FAM_TAG);
 // [id, nomi, tavsif, daraja, temp, yozuv, oʻlchov]
 const RHY_M = [ // milliy zarbli cholgʻular (doira, nogʻora, changovuz, qayroq, karnay) — usullar, ilova uchun yozilgan
   ['qadam', 'Qadam usuli', 'bir tekis «bum — tak»', 1, 96, 'B t B t B t B t B t B t B2 r2'],
@@ -226,6 +253,8 @@ const PROF = {
   qongiroqlar: 'bolalar klassik xalq', timpani: 'marsh bas klassik bolalar'
 };
 export const PER = 30;
+/** Milliy kuy chalinadigan cholgʻularda 30 ta umumiy oʻzbekona kuydan tashqari oʻz uslubidagi 6 ta kuy bor */
+export const EXTRA = 6;
 const mk = ([id, n, d, g, lvl, bpm, s, ts]) => ({ id, n, d, g: g.split(' '), lvl, bpm, ts: ts || 4, notes: parseMel(s) });
 export const SONGS = MEL.map(mk);
 export const SONG = Object.fromEntries(SONGS.map(s => [s.id, s]));
@@ -254,8 +283,13 @@ export function lessonsFor(id) {
   if (kind !== 'mel') return [];
   const fits = s => { const sh = fitShift(id, s.notes); return sh == null ? null : { ...s, kind, shift: sh, g0: s.g[0] === 'uzbek' || s.d.includes(GENRES[s.g[0]]) ? '' : GENRES[s.g[0]] }; };
   let out;
-  if (x.sec === 'milliy') out = SONGS.filter(s => s.g.includes('uzbek')).map(fits).filter(Boolean);
-  else {
+  if (x.sec === 'milliy') {
+    // oʻz oilasining uslub kuylari + 30 ta umumiy oʻzbekona kuy
+    const tag = FAM_TAG[x.fam], own = SONGS.filter(s => tag && s.g.includes(tag)).map(fits).filter(Boolean);
+    const gen = SONGS.filter(s => s.g.includes('uzbek') && !FAM_TAGS.some(t => s.g.includes(t))).map(fits).filter(Boolean).slice(0, PER);
+    return [...own.slice(0, EXTRA), ...gen].sort((a, b) => a.lvl - b.lvl);
+  }
+  {
     const prof = (PROF[id] || 'bolalar xalq klassik').split(' '), pools = prof.map(g => SONGS.filter(s => s.g.includes(g) && !s.g.includes('uzbek')));
     const seen = new Set(); out = [];
     // har bir janrdan navbat bilan (birinchi janrlar koʻproq) — xilma-xillik uchun

@@ -19,7 +19,7 @@ export function studioStop() {
 
 /* ================= Bastakor ================= */
 export const STEPS = ST, BAR = BR;
-export const COMPOSER_INST = ['dutor', 'rubob', 'tanbur', 'gijjak', 'chang', 'nay', 'qoshnay', 'surnay', 'fortepiano', 'skripka', 'arfa', 'fleyta', 'saksofon', 'truba'];
+export const COMPOSER_INST = ['dutor', 'rubob', 'tanbur', 'gijjak', 'sato', 'chang', 'nay', 'qoshnay', 'surnay', 'fortepiano', 'skripka', 'arfa', 'fleyta', 'saksofon', 'truba'];
 const LS = 'mq-songs';
 // notes[i]: null — pauza, 0..7 — nota (Do..Do²), -1 — oldingi notaning davomi (yarim nota)
 const C = { notes: Array(STEPS).fill(null), cur: 0, len: 1, inst: 'dutor', bpm: 96, drum: true, playing: false, pl: -1 };
@@ -57,6 +57,12 @@ export const DEMOS = [
 
 const loadSongs = () => { try { const s = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(s) ? s.filter(x => x && validSong(x.a)) : []; } catch { return []; } };
 const saveSongs = s => { try { localStorage.setItem(LS, JSON.stringify(s.slice(0, 20))); } catch { /* joy yoʻq */ } };
+/** «Mening kuylarim» roʻyxatiga tashqaridan kuy qoʻshish («Yangi kuy yaratishni oʻrganamiz» darsidan) */
+export function composerSave(n, notes, inst, bpm) {
+  if (!validSong(notes)) return false;
+  const s = loadSongs(); s.unshift({ n: String(n).slice(0, 30), i: COMPOSER_INST.includes(inst) ? inst : 'dutor', b: bpm >= 60 && bpm <= 160 ? bpm : 96, d: true, a: notes.slice() }); saveSongs(s);
+  return true;
+}
 const cBase = () => (INST[C.inst]?.base >= 72 ? 72 : 60);
 
 // ----- nota yoʻli (SVG): umumiy chizgich lib/staff.js da -----

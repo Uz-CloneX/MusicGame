@@ -11,6 +11,7 @@ import { ac, osc } from '../lib/audio.js';
 import { hasFull, fullHtml, mountFull } from './fullinst.js';
 import { instPhoto } from './uskunalar.js';
 import { DJ_N as DJN, djTotal } from './djmeta.js';
+import { KY_N, kyTotal } from './kuyyarat.js';
 
 let X = null; // { app, esc, hero, voice, spk, praise }
 export function initChal(ctx) { X = ctx; }
@@ -49,12 +50,13 @@ export function vChal(path = '') {
   const L = lessonOf(id, sid); if (!L) { location.hash = 'chal-' + id; return; }
   return vLesson(id, L);
 }
-const icard = x => { const s = instStars(x.id); return `<a class="ucard chcard" href="#chal-${x.id}" style="--c:${x.color}"><span class="uimg">${instPhoto(x.id)}</span><b>${X.esc(x.n)}</b><small class="chst" aria-label="${s} ta yulduz">★ ${s} / ${PER * 3}</small></a>`; };
+const icard = x => { const s = instStars(x.id), n = lessonsFor(x.id).length || PER; return `<a class="ucard chcard" href="#chal-${x.id}" style="--c:${x.color}"><span class="uimg">${instPhoto(x.id)}</span><b>${X.esc(x.n)}</b><small class="chst" aria-label="${s} ta yulduz">★ ${s} / ${n * 3}</small></a>`; };
 function vHome() {
-  const intro = 'Qaysi cholgʻuni chalishni oʻrganamiz? Har bir cholgʻuda 30 ta kuy bor. Avval tinglaymiz, keyin qadamma-qadam chalamiz!';
+  const intro = 'Qaysi cholgʻuni chalishni oʻrganamiz? Har bir cholgʻuda 30 tadan ortiq kuy bor. Avval tinglaymiz, keyin qadamma-qadam chalamiz!';
   X.app.innerHTML = `<div class="wrap chal"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Oʻrganish</button></div>
-  <div class="hero"><div><h1>Chalishni oʻrganamiz</h1><p class="mut">Cholgʻuni tanlang: har birida darajalarga boʻlingan 30 ta kuy (zarbli cholgʻularda — 30 ta ritm) va qadamma-qadam darslar.</p></div></div>
+  <div class="hero"><div><h1>Chalishni oʻrganamiz</h1><p class="mut">Cholgʻuni tanlang: har birida darajalarga boʻlingan 30 ta kuy (milliy kuy cholgʻularida — 36 ta, oʻz uslubidagi 6 ta kuy bilan; zarbli cholgʻularda — 30 ta ritm) va qadamma-qadam darslar.</p></div></div>
   ${bubble(intro)}
+  <a class="lchal djcta" href="#kuyyarat"><span class="lci" aria-hidden="true">✍️</span><span><b>Yangi kuy yaratishni oʻrganamiz</b><br><small class="mut">${KY_N} ta dars: beshta sehrli nota, kuyning uyi, savol-javob, naqsh, ritm, oʻzbekona usul va birinchi kuyingiz · ★ ${kyTotal()} / ${KY_N * 3}</small></span></a>
   <a class="lchal djcta" href="#djmaktab"><span class="lci" aria-hidden="true">🎧</span><span><b>DJ maktabi</b><br><small class="mut">${DJN} ta dars: haqiqiy DJ pultida trek yuklash, krossfeyder, SYNC, EQ, halqa, effektlar va birinchi miks · ★ ${djTotal()} / ${DJN * 3}</small></span></a>
   ${SECTIONS.map(([s, n, d]) => `<section><h2>${n}</h2><p class="mut small">${d}</p><div class="ucards">${INSTRUMENTS.filter(x => x.sec === s && lessonsFor(x.id).length).map(icard).join('')}</div></section>`).join('')}</div>`;
 }

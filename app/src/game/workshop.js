@@ -201,7 +201,7 @@ function diceSave() {
 }
 
 /* =================== umumiy =================== */
-const LINKS = [['#chal', '🎓 Chalishni oʻrganish', 'Har bir cholgʻuda 30 ta kuy'], ['#djmaktab', '🎧 DJ maktabi', '13 ta dars, 20 ta trek'],
+const LINKS = [['#chal', '🎓 Chalishni oʻrganish', 'Har bir cholgʻuda 30 tadan ortiq kuy'], ['#kuyyarat', '✍️ Kuy yaratish', '8 ta bastakorlik darsi'], ['#djmaktab', '🎧 DJ maktabi', '13 ta dars, 20 ta trek'],
   ['#uskunalar-bastakor', '🎹 Bastakor', 'Notalar bilan kuy yozish'], ['#uskunalar-loop', '🔁 Loop studiyasi', 'Ritm halqalari'], ['#uskunalar-dj', '🎚 DJ uskunalari', 'Pult, mikser, vinil']];
 const linksHtml = () => `<section><h2>Yana ijod qilamiz</h2><div class="wlinks">${LINKS.map(([h, n, d]) => `<a class="wlink" href="${h}"><b>${n}</b><small>${d}</small></a>`).join('')}</div></section>`;
 export const workExtraHtml = () => labHtml() + orkHtml() + diceHtml() + linksHtml();

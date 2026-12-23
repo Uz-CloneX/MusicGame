@@ -1,0 +1,21 @@
+/* «Yangi kuy yaratishni oʻrganamiz» — kataklar, ritm va usul tanlovi */
+.kxbox{display:grid;gap:12px}
+.kxslots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;padding:10px;border-radius:14px;background:light-dark(#fbf3e4,#10213d)}
+.kxslots.wide{grid-template-columns:repeat(8,minmax(0,1fr));row-gap:10px}
+@media (max-width:420px){.kxslots{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kxs{min-height:54px;border:0;border-radius:12px;background:var(--card);box-shadow:inset 0 -6px 0 var(--kc),0 0 0 2px var(--line) inset;color:var(--ink);font:800 15px/1.1 Nunito,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;transition:transform .1s}
+.kxs.empty{box-shadow:0 0 0 2px var(--line) inset;background:repeating-linear-gradient(45deg,transparent 0 6px,light-dark(#0000000a,#ffffff0d) 6px 12px)}
+.kxs.cur{outline:3px solid var(--sun);outline-offset:1px;transform:translateY(-3px)}
+.kxs.fix{background:light-dark(#efe6d6,#1c2c48);cursor:default}
+.kxs.fix::after{content:" 🔒";font-size:11px}
+.kxs.pl{background:color-mix(in srgb,var(--kc) 40%,#fff);color:#1b1b1b;box-shadow:inset 0 -6px 0 var(--kc),0 0 0 3px var(--kc);transform:scale(1.08)}
+.kxtools{align-items:center;gap:8px}
+.kxtools select{font:inherit;padding:4px 8px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.kxopts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kxopts .btn[aria-pressed=true]{outline:3px solid var(--sun);outline-offset:2px}
+.kxrh{display:inline-flex;gap:2px;width:64px;height:10px;vertical-align:middle;margin-left:4px}
+.kxrh i{display:block;border-radius:3px;background:currentColor;opacity:.65}
+.kxplay{gap:8px}
+.kxmsg{margin:0;font-weight:700;min-height:1.4em}
+.kxmsg.ok{color:light-dark(#1b6e20,#8be08f)}
+.kxlearn p{margin:0}

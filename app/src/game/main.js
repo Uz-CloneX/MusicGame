@@ -6,6 +6,7 @@ import '../styles/full.css';
 import '../styles/chal.css';
 import '../styles/work.css';
 import '../styles/tasks3.css';
+import '../styles/kuy.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR, learnOf } from '../lib/content.js';
@@ -21,6 +22,7 @@ import { vUsk, vInst, vQuiz as vUskQuiz, vFarq, uskStop, UACT, initUsk } from '.
 import { vComposer, vDj, studioStop, SACT, initStudio } from './studio.js';
 import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './learn.js';
 import { vChal, chalStop, CHACT, initChal } from './chal.js';
+import { vKuy, kuyStop, KYACT, initKuy } from './kuyyarat.js';
 import { workExtraHtml, mountWorkExtra, workExtraStop, WXACT, initWorkshop } from './workshop.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
@@ -753,9 +755,10 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
-Object.assign(ACT, UACT, SACT, LGACT, T2ACT, T3ACT, CHACT, WXACT);
+Object.assign(ACT, UACT, SACT, LGACT, T2ACT, T3ACT, CHACT, WXACT, KYACT);
 initWorkshop({ esc, toast, voice });
 initChal({ app, esc, hero, voice, spk, praise: pr });
+initKuy({ app, esc, hero, voice, spk, praise: pr });
 // DJ boʻlimi (pult, treklar, DJ maktabi) — ogʻir, shuning uchun faqat kerak boʻlganda yuklanadi
 let DJM = null, djP = null;
 function loadDj() {
@@ -805,11 +808,15 @@ function route(force) {
   if (!h.startsWith('ustaxona')) wStop();
   if (h !== lastRoute) workExtraStop();
   if (!h.startsWith('uskuna')) uskStop();
-  if (h !== lastRoute) { studioStop(); learnStop(); djStop(); chalStop(); if (R && !h.startsWith('bekat-')) tasks3Stop(R); }
-  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-') || h === 'chal' || h.startsWith('chal-') || h.startsWith('djmaktab')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  if (h !== lastRoute) { studioStop(); learnStop(); djStop(); chalStop(); kuyStop(); if (R && !h.startsWith('bekat-')) tasks3Stop(R); }
+  document.querySelectorAll('#nav a').forEach(a => { const k = a.getAttribute('href').slice(1); (h === k || (k === 'xarita' && (h.startsWith('bekat-') || h.startsWith('mukofot') || h.startsWith('xarita-'))) || (k === 'uskunalar' && h.startsWith('uskuna')) || (k === 'organish' && (h.startsWith('mavzu-') || h.startsWith('organish-') || h === 'chal' || h.startsWith('chal-') || h.startsWith('djmaktab') || h.startsWith('kuyyarat')))) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (h === 'chal' || h.startsWith('chal-')) {
     R = null;
     if (lastRoute !== h || !document.querySelector('.chal')) { stopAll(); vChal(h.slice(5)); }
+  }
+  else if (h === 'kuyyarat' || h.startsWith('kuyyarat-')) {
+    R = null;
+    if (lastRoute !== h || !document.querySelector('.kx')) { stopAll(); vKuy(h.slice(9)); }
   }
   else if (h === 'djmaktab' || h.startsWith('djmaktab-')) {
     R = null;

@@ -1,7 +1,7 @@
 // «Chalishni oʻrganamiz»: kuylar kutubxonasi — yozuv, har bir cholgʻuda 30 ta dars, diapazonga sigʻishi
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMel, parseRhy, SONGS, RHYTHMS_M, RHYTHMS_Z, lessonsFor, lessonNotes, fitShift, PER } from '../src/lib/songs.js';
+import { parseMel, parseRhy, SONGS, RHYTHMS_M, RHYTHMS_Z, lessonsFor, lessonNotes, fitShift, PER, EXTRA } from '../src/lib/songs.js';
 import { INSTRUMENTS, INST } from '../src/lib/instruments.js';
 import { rangeOf, isBlack } from '../src/lib/ranges.js';
 
@@ -17,7 +17,8 @@ test('Kutubxona: nomlar yagona, kuylar yetarli', () => {
   const ids = SONGS.map(s => s.id);
   assert.equal(new Set(ids).size, ids.length, 'kuy id takrorlanmasin');
   assert.ok(SONGS.length >= 100);
-  assert.equal(SONGS.filter(s => s.g.includes('uzbek')).length, 30);
+  assert.equal(SONGS.filter(s => s.g.includes('uzbek') && !/torli|nafas|kamon/.test(s.g.join())).length, 30);
+  for (const g of ['torli', 'nafas', 'kamon']) assert.equal(SONGS.filter(s => s.g.includes(g) && s.g.includes('uzbek') && s.d.includes('ushbu ilova uchun yozilgan')).length, EXTRA, g);
   assert.equal(RHYTHMS_M.length, 30); assert.equal(RHYTHMS_Z.length, 30);
   for (const s of SONGS) {
     assert.ok(/^[a-z0-9]+$/.test(s.id), s.id);
@@ -28,9 +29,9 @@ test('Kutubxona: nomlar yagona, kuylar yetarli', () => {
 
 test('Har bir cholgʻuda 30 ta dars, hammasi haqiqiy diapazonda', () => {
   for (const x of INSTRUMENTS) {
-    const L = lessonsFor(x.id);
-    assert.equal(L.length, PER, `${x.id}: ${L.length}`);
-    assert.equal(new Set(L.map(s => s.id)).size, PER, x.id + ' takror');
+    const L = lessonsFor(x.id), want = x.sec === 'milliy' && L[0]?.kind === 'mel' ? PER + EXTRA : PER;
+    assert.equal(L.length, want, `${x.id}: ${L.length}`);
+    assert.equal(new Set(L.map(s => s.id)).size, want, x.id + ' takror');
     for (let i = 1; i < L.length; i++) assert.ok(L[i - 1].lvl <= L[i].lvl, x.id + ' daraja tartibi');
     const r = rangeOf(x.id);
     for (const s of L) {
@@ -43,6 +44,7 @@ test('Har bir cholgʻuda 30 ta dars, hammasi haqiqiy diapazonda', () => {
       } else assert.ok(lessonNotes(s).every(([v]) => v == null || [0, 1, 2].includes(v)));
     }
     if (x.sec === 'milliy' && r) assert.ok(L.every(s => s.g.includes('uzbek')), x.id + ': milliy cholgʻuga oʻzbekona kuylar');
+    if (x.sec === 'milliy' && r) { const fam = { chertma: 'torli', urma: 'torli', puflama: 'nafas', kamonli: 'kamon' }[x.fam]; assert.equal(L.filter(s => s.g.includes(fam)).length, EXTRA, x.id + ': oʻz uslubidagi kuylar'); }
   }
   assert.equal(lessonsFor('yoq').length, 0);
 });
