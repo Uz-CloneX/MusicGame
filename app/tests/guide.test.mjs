@@ -74,6 +74,30 @@ test('har bir sahifa uchun gap: ikkala qahramon, toʻgʻri emotsiya, boʻsh emas
   for (const g of GUIDES) assert.ok(GREET[g].includes(HER[g].n.slice(0, 6)), `${g}: salomda oʻz ismi`);
 });
 
+test('ovoz paketi: kalitlar barqaror, har qahramonning oʻz ovozi, manifestdagi fayllar mavjud', async () => {
+  const { VOICE, voiceOf, voiceKey, voiceText } = await import('../supabase/functions/_shared/voicekey.js');
+  const { guideTexts, guideRoutes } = await import('../src/game/guidetext.js');
+  const { existsSync, readFileSync } = await import('node:fs');
+  for (const k of Object.keys(HER)) assert.ok(VOICE[k], `${k}: ovozi bor`);
+  assert.notEqual(voiceOf('barchin'), voiceOf('alpomish'));
+  assert.equal(voiceText('  Salom,\n  doʻstim! '), 'Salom, doʻstim!');
+  assert.equal(voiceKey('Leda', 'Salom!'), voiceKey('Leda', ' Salom! '), 'boʻshliqlar kalitga taʼsir qilmaydi');
+  assert.notEqual(voiceKey('Leda', 'Salom!'), voiceKey('Puck', 'Salom!'));
+  assert.match(voiceKey('Leda', 'x'), /^[0-9a-z]{6,12}$/);
+  for (const g of GUIDES) {
+    const t = guideTexts(g);
+    assert.ok(t.length > 100 && t.includes(GREET[g]), `${g}: ${t.length} ta gap`);
+    // har bir (jim boʻlmagan) sahifa gapi paket roʻyxatida bor
+    for (const h of guideRoutes()) { const l = guideLine(h, g); if (!l.quiet) assert.ok(t.includes(l.text), `${g} ${h}`); }
+  }
+  const mf = new URL('../public/voice/manifest.json', import.meta.url);
+  if (existsSync(mf)) {
+    const m = JSON.parse(readFileSync(mf, 'utf8'));
+    assert.equal(m.n, m.keys.length);
+    for (const k of m.keys) assert.ok(existsSync(new URL(`../public/voice/${k}.mp3`, import.meta.url)), `${k}.mp3`);
+  }
+});
+
 test('AI suhbat: yoʻlboshchi oʻz fe’li bilan gapiradi', () => {
   for (const g of GUIDES) {
     const p = chatPrompt({ hero: g, message: 'Salom' });

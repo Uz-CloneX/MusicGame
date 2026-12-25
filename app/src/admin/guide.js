@@ -77,7 +77,7 @@ function guideHtml(admin) {
     '<b>Bola rasmli parolni unutdi.</b> «Guruhlar va bolalar» → bolaning qatoridagi «Parol» — yangisini qoʻying yoki olib tashlang.',
     '<b>Guruh kodi begonaga tarqalib ketdi.</b> Guruh kartochkasidagi «Yangi kod» tugmasini bosing; eski kod ishlamay qoladi.',
     '<b>Natija koʻrinmayapti.</b> Bola oʻz nomi bilan kirganini tekshiring (mehmon emas). Internet boʻlmagan boʻlsa, «Oʻyinchi» tugmasida ⏳ belgisi turadi — internet qaytgach natija oʻzi yuboriladi. Panelda «↻ Yangilash»ni bosing.',
-    '<b>Ovoz chiqmayapti.</b> Qurilma ovozini va brauzer ruxsatini tekshiring; oʻyindagi «Ovoz» tugmasi qahramonning gapirishini yoqadi.',
+    '<b>Ovoz chiqmayapti.</b> Qurilma ovozini va brauzer ruxsatini tekshiring; oʻyindagi «Ovoz» tugmasi qahramonning gapirishini yoqadi. Qahramonlar oʻzbekcha ovozi oldindan yozib olingan (Barchinoy va Alpomishning asosiy sahifalardagi gaplari); hali yozilmagan gaplar faqat matn boʻlib chiqadi yoki qurilmada oʻzbekcha/turkcha ovoz boʻlsa, shu ovozda oʻqiladi. Sahifa ochilgach birinchi marta ekranni bosish kerak — brauzer ovozni faqat shundan keyin ruxsat beradi.',
     '<b>Ovoz laboratoriyasi yozmayapti.</b> Brauzer mikrofonga ruxsat soʻraydi — «Ruxsat berish»ni bosing. Rad etilgan boʻlsa, manzil satridagi qulf belgisi orqali mikrofonni yoqing.',
     '<b>Pilot paytida qoʻshimcha sayohatlar kerakmi?</b> Tadqiqot natijalari faqat asosiy xaritadan olinadi. Tajriba guruhi faqat asosiy xaritani oʻynashi kerak boʻlsa, administrator «Sozlamalar»da qoʻshimcha sayohatlarni yopadi; «Uskunalar», «Oʻrganish» va «Ustaxona» ochiq qoladi.'
   ])}</section>`);

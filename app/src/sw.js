@@ -54,6 +54,6 @@ self.addEventListener('fetch', e => {
   if (u.origin !== self.location.origin) return;
   if (req.mode === 'navigate') return e.respondWith(page(req));
   if (u.pathname.startsWith(BASE + 'assets/') || PRECACHE.includes(u.pathname)) return e.respondWith(asset(req));
-  // qahramon rasmlari va cholgʻu ovozlari: roʻyxat (.json) — avval tarmoq, fayllar — keshdan
-  if (u.pathname.startsWith(BASE + 'heroes/') || u.pathname.startsWith(BASE + 'samples/')) return e.respondWith(u.pathname.endsWith('.json') ? page(req) : asset(req));
+  // qahramon rasmlari, cholgʻu ovozlari va qahramonlar nutqi: roʻyxat (.json) — avval tarmoq, fayllar — keshdan
+  if (u.pathname.startsWith(BASE + 'heroes/') || u.pathname.startsWith(BASE + 'samples/') || u.pathname.startsWith(BASE + 'voice/')) return e.respondWith(u.pathname.endsWith('.json') ? page(req) : asset(req));
 });

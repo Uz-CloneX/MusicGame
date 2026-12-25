@@ -13,6 +13,7 @@
     "ai:check": "node scripts/ai-connect.mjs",
     "heroes": "node scripts/heroes.mjs",
     "samples": "node scripts/samples.mjs",
+    "voice": "node scripts/gen-voice.mjs",
     "ai:connect": "node scripts/ai-connect.mjs --connect",
     "server:setup": "node server/setup.mjs",
     "server:start": "node server/start.mjs",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
+    "@breezystack/lamejs": "^1.2.7",
     "@electric-sql/pglite": "^0.6.2",
     "vite": "^8.4.2"
   },

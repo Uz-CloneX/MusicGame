@@ -5,7 +5,7 @@ import { GUIDES, guideId, setGuideId } from '../lib/guidehero.js';
 import { guideLine, guideName, GREET, BYE, EMOS } from './guidetext.js';
 
 let X = null;              // { hero, esc, voice, info(h) }
-let lastH = null, line = null, my = 0, hideT = 0, emoT = 0, pend = false, chooserOpen = false;
+let lastH = null, line = null, my = 0, hideT = 0, emoT = 0, pend = false, busy = false, chooserOpen = false;
 const COLOR = { barchin: '#c2185b', alpomish: '#1f3f8a' };
 const $ = s => document.querySelector(s);
 
@@ -25,7 +25,10 @@ export function initCompanion(x) {
   document.addEventListener('keydown', wake, true);
   document.addEventListener('mq:emo', e => flash(e.detail));
   X.voice.onChange?.(syncMute);
-  X.voice.onSpeak?.(st => { if (st === 'end' && line && !$('#yb').classList.contains('closed')) autoClose(); });
+  X.voice.onSpeak?.(st => {
+    if (st === 'start') clearTimeout(hideT);
+    else if (line && !busy && !$('#yb').classList.contains('closed')) autoClose();
+  });
 }
 
 /** Sahifa almashganda main.js chaqiradi (sahifa chizilgandan keyin) */
@@ -40,7 +43,8 @@ export function companionRoute(h) {
 
 function show(gid, ln, extra = '') {
   const el = $('#yb'); if (!el) return;
-  line = { ...ln, text: extra ? `${extra} ${ln.text}` : ln.text, gid };
+  // salom va sahifa gapi alohida aytiladi (har biri oldindan yozib olingan ovoz)
+  line = { ...ln, text: extra ? `${extra} ${ln.text}` : ln.text, parts: extra ? [extra, ln.text] : [ln.text], gid };
   my++;
   el.hidden = false;
   document.documentElement.classList.add('has-yb');
@@ -66,7 +70,11 @@ function speakNow() {
   if (!line) return;
   clearTimeout(hideT);
   if (!X.voice.auto) { autoClose(true); return; }
-  X.voice.speak(line.text, 'guide');
+  const n = ++my; // oldingi aytilayotgan gap (qayta bosilganda) toʻxtaydi
+  busy = true;
+  (async () => {
+    for (const p of line.parts) { if (n !== my) return; await X.voice.speak(p, 'guide'); }
+  })().finally(() => { if (n === my) { busy = false; autoClose(); } });
 }
 // ovoz boʻlmasa — matnni oʻqib chiqishga yetadigan vaqtdan keyin, ovoz tugasa — biroz kutib yopiladi
 function autoClose(silent) {
@@ -142,10 +150,10 @@ export const CPACT = {
   gdSay: () => { clearTimeout(hideT); speakNow(); },
   gdMute: () => {
     X.voice.setAuto(!X.voice.auto);
-    if (!X.voice.auto) X.voice.stop(); else speakNow();
+    if (!X.voice.auto) { my++; busy = false; X.voice.stop(); } else speakNow();
     syncMute();
   },
-  gdHide: () => { X.voice.stop(); $('#yb')?.classList.add('closed'); },
+  gdHide: () => { my++; busy = false; X.voice.stop(); $('#yb')?.classList.add('closed'); },
   gdPick: () => openChooser(true),
   gdClose: () => closeChooser(),
   gdChoose: b => choose(b.dataset.g)

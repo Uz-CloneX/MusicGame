@@ -4,7 +4,7 @@
 import { MAPS, HER } from '../lib/content.js';
 import { SECTION } from '../../supabase/functions/_shared/learn-sec.js';
 import { INST } from '../lib/instruments.js';
-import { lessonOf } from '../lib/songs.js';
+import { lessonsFor } from '../lib/songs.js';
 
 export const EMOS = ['joy', 'wow', 'think', 'praise', 'cheer', 'dance'];
 
@@ -85,8 +85,8 @@ export function pageLine(h, info = {}) {
     const [id, sid] = h.slice(5).split('-'), x = INST[id];
     if (!x) return L('joy', 'Cholgʻuni tanla!');
     if (!sid) return L('joy', `${x.n}da qaysi kuyni chalamiz? Osonidan boshlaymiz — yulduzlar yigʻib, qiyinrogʻiga oʻtamiz!`);
-    const les = lessonOf(id, sid);
-    return L('cheer', `${les ? `«${les.n}» kuyini oʻrganamiz! ` : ''}Avval «Tingla»ni bos, keyin yonib turgan tugmalarni ketma-ket bos. Shoshilmaymiz!`);
+    // kuy nomi sahifada yozilgan; gap umumiy — oldindan yozib olingan ovoz hamma darsda ishlaydi
+    return L('cheer', 'Yangi kuyni oʻrganamiz! Avval «Tingla»ni bos, keyin yonib turgan tugmalarni ketma-ket bos. Shoshilmaymiz!');
   }
   if (h === 'djmaktab') return L('dance', 'DJ maktabiga xush kelibsan! Har bir darsda haqiqiy DJ pultida bitta yangi usulni oʻrganamiz.');
   if (h.startsWith('djmaktab-')) return L('dance', 'Topshiriqni oʻqib beraman — koʻrsatilgan tugmani top va bos!', true);
@@ -103,3 +103,21 @@ export function guideLine(h, gid, info = {}) {
   return { emo: p.emo, quiet: p.quiet, text: `${pick(my[p.emo], h)} ${p.body}` };
 }
 export const guideName = gid => HER[gid]?.n || 'Aziza';
+
+/** Yoʻlboshchi gapiradigan barcha sahifalar (ovoz paketi shular uchun oldindan yoziladi) */
+export function guideRoutes() {
+  const ids = Object.keys(INST);
+  // tartib — muhimlik boʻyicha (bepul limitda avval asosiy sahifalar yoziladi)
+  return ['xarita', 'uskunalar', 'organish', 'ustaxona', 'uskunalar-milliy', 'uskunalar-zamonaviy', 'chal', 'kuyyarat', 'mukofot', 'chal-dutor-x',
+    'uskunalar-oyin', 'uskunalar-farq', 'uskunalar-bastakor', 'djmaktab', 'uskunalar-loop', 'uskunalar-dj',
+    ...MAPS.filter(m => m.id !== 'asosiy').map(m => 'xarita-' + m.id),
+    ...Object.keys(GEARX).map(g => 'uskunalar-dj-' + g), ...ids.map(id => 'uskuna-' + id),
+    ...Object.keys(SECTION).map(s => 'organish-' + s),
+    ...ids.filter(id => lessonsFor(id).length).map(id => 'chal-' + id), '?'];
+}
+/** Ovoz paketi uchun yoʻlboshchi gaplari: [{gid, text}] (takrorlarsiz) */
+export function guideTexts(gid) {
+  const set = new Set([GREET[gid], BYE[gid]]);
+  for (const h of guideRoutes()) { const l = guideLine(h, gid); if (!l.quiet) set.add(l.text); }
+  return [...set];
+}
