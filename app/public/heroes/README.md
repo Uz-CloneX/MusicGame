@@ -14,6 +14,10 @@ Har bir qahramon uchun alohida papka ochiladi:
 | `bobo` | Ali bobo |
 | `chol` | Chol |
 | `usta` | Usta |
+| `barchin` | Barchinoy — qizlar tanlaydigan yoʻlboshchi (atlas koʻylak, zarli nimcha, gulli doʻppi, mayda kokillar, doira) |
+| `alpomish` | Alpomish — oʻgʻil bolalar tanlaydigan yoʻlboshchi (yoʻl-yoʻl chopon, belbogʻ, chust doʻppi, orqasida doʻmbira) |
+
+Yoʻlboshchilar uchun rasm boʻlmasa, ularning SVG chizmasi emotsiyalari bilan ishlaydi (quvonch, hayrat, oʻylash, maqtash, dalda, raqs). Rasm qoʻyilsa, emotsiyalardan faqat «quvonch» (`joy.png`) koʻrinadi.
 
 ## Har bir papkadagi fayllar
 

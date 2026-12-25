@@ -8,7 +8,7 @@ import { STEPS as ST, BAR as BR, staffY, yToDeg, staffSvg, noteSvg, clef, staffL
 let X = null; // { app, esc, hero, voice, spk, praise }
 const T = { timers: [], dj: null, fxUsed: false };
 const later = (f, ms) => { T.timers.push(setTimeout(f, ms)); };
-const say = text => { if (X.voice.auto) X.voice.speak(text, 'aziza'); };
+const say = text => { if (X.voice.auto) X.voice.speak(text, 'guide'); };
 
 export function studioStop() {
   T.timers.forEach(clearTimeout); T.timers = [];
@@ -89,7 +89,7 @@ export function vComposer() {
   warmInst(C.inst);
   const intro = 'Rangli tugmalarni bosib, nota yoʻliga notalar qoʻying. Keyin «Chalish» ni bosing — kuyingizni tanlangan cholgʻu chaladi!';
   X.app.innerHTML = `<div class="wrap usk studio"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar">← Uskunalar</button><h2>Bastakor</h2><span class="mut small">Notalar bilan kuy yarating</span></div>
-  <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
+  <div class="ugide"><div class="mini-hero">${X.hero('guide')}</div><div class="bubble">${X.spk(intro, 'guide')}${X.esc(intro)}</div></div>
   <div class="card cbox">
     <div class="ctools">
       <span class="mut small">Nota:</span>
@@ -265,7 +265,7 @@ export function vDj() {
   const intro = 'Siz — DJ! Treklarni yoqing: avval ritm, keyin bas va kuy. Hammasi bir tempda chalinadi. Effekt tugmalarini ham bosib koʻring!';
   const groups = ['Ritm', 'Bas', 'Kuy'];
   X.app.innerHTML = `<div class="wrap usk studio"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar-dj">← DJ uskunalari</button><h2>Loop studiyasi</h2><span class="mut small" id="djbar">4 taktli halqa</span></div>
-  <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
+  <div class="ugide"><div class="mini-hero">${X.hero('guide')}</div><div class="bubble">${X.spk(intro, 'guide')}${X.esc(intro)}</div></div>
   <div class="card djbox">
     <div class="djtop"><button class="btn tq" id="djplay" data-act="djStart">▶ Boshlash</button><div class="djsteps" aria-hidden="true">${'<i></i>'.repeat(16)}</div></div>
     ${groups.map(g => `<div class="djgroup"><span class="djg">${g}</span><div class="djtracks">${DJ_TRACKS.filter(x => x[2] === g).map(([id, n, , col]) => `<button class="djt${D.on[id] ? ' on' : ''}" data-act="djToggle" data-t="${id}" style="--c:${col}" aria-pressed="${!!D.on[id]}"${id === 'kuyim' && !m ? ' disabled title="Avval Bastakorda kuy yarating"' : ''}><b>${n}</b>${id === 'kuyim' ? `<small>${m ? X.esc(m.n) + ' · ' + INST[m.i].n : 'Bastakorda kuy yarating'}</small>` : ''}</button>`).join('')}</div></div>`).join('')}

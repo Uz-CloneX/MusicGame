@@ -48,7 +48,7 @@ export function vDjSection() {
   djStop();
   const intro = 'Bu yerda haqiqiy DJ va elektron musiqa uskunalari bor. Har birini tanlab, xuddi haqiqiysidek chalib koʻring!';
   X.app.innerHTML = `<div class="wrap usk djsec"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar">← Uskunalar</button><h2>DJ va elektron uskunalar</h2><span class="mut small">${GEAR.length} ta uskuna</span></div>
-  <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
+  <div class="ugide"><div class="mini-hero">${X.hero('guide')}</div><div class="bubble">${X.spk(intro, 'guide')}${X.esc(intro)}</div></div>
   <div class="ucards djcards">${GEAR.map(g => `<a class="ucard djcard" href="#uskunalar-dj-${g.id}" style="--c:${g.color}"><span class="uimg">${photo(g.id)}</span><b>${g.n}</b><small class="mut">${g.s}</small></a>`).join('')}</div>
   <section><h2>Kichkintoylar uchun</h2><div class="ucards"><a class="ucard scard" href="#uskunalar-loop" style="--c:#6a1b9a"><span class="uthumb">${ICON_LOOP}</span><b>Loop studiyasi</b><small class="mut">Ritm, bas va kuyni tugmalar bilan yoqish</small></a></div></section></div>`;
 }

@@ -5,8 +5,11 @@
 //   browser_tr — oʻzbekcha ovoz boʻlmasa, turkcha ovoz (lotin yozuvini taxminan toʻgʻri oʻqiydi)
 // Birinchi ishlagani tanlanadi; u ishdan chiqsa, keyingisiga oʻtiladi.
 import { sb, SUPABASE_URL, SUPABASE_KEY } from './supabase.js';
+import { heroKey } from './guidehero.js';
 
-const CLAUDE_VOICE = { aziza: 'airy', zumrad: 'airy', dehqon: 'rounded', bobo: 'rounded', chol: 'rounded', usta: 'buttery' };
+const CLAUDE_VOICE = { aziza: 'airy', zumrad: 'airy', barchin: 'airy', alpomish: 'buttery', dehqon: 'rounded', bobo: 'rounded', chol: 'rounded', usta: 'buttery' };
+// brauzer ovozida qahramonlar ovoz balandligi bilan farqlanadi (qizcha — ingichka, bolakay — biroz ingichka)
+const PITCH = { barchin: 1.35, alpomish: 1.12, aziza: 1.25, zumrad: 1.25, dehqon: 0.85, bobo: 0.8, chol: 0.85 };
 const QUIET = ['rate_limited', 'busy', 'viewer_stopped', 'interrupted', 'replaced', 'cancelled', 'stopped'];
 const fatal = code => Object.assign(new Error(code), { code, fatal: true });
 
@@ -87,10 +90,10 @@ const PROVIDERS = {
 function browserVoice(name, v, ss) {
     return {
       name,
-      speak(text) {
+      speak(text, hero) {
         return new Promise(res => {
           const u = new SpeechSynthesisUtterance(text);
-          u.voice = v; u.lang = v.lang; u.rate = 0.95;
+          u.voice = v; u.lang = v.lang; u.rate = 0.95; u.pitch = PITCH[hero] || 1;
           u.onend = u.onerror = res;
           ss.cancel(); ss.speak(u);
         });
@@ -126,6 +129,7 @@ export const voice = {
   onSpeak(f) { speakers.add(f); return () => speakers.delete(f); },
   stop() { n++; if (active) active.stop(); emit('end'); },
   async speak(text, hero) {
+    hero = heroKey(hero); // 'guide' → tanlangan yoʻlboshchi
     text = String(text || '').trim().slice(0, 1200);
     if (!active || !text) return;
     const my = ++n, p = active;

@@ -1,5 +1,7 @@
 // SVG rasmlar: cholgʻu belgilari, qahramonlar, yulduzlar, mozaika.
 import { HER, RTOK } from './content.js';
+import { heroKey } from './guidehero.js';
+import { guideSvg, isGuideArt } from './guideart.js';
 
 const IC={
  dutor:'<g transform="rotate(28 50 50)"><rect x="47" y="4" width="6" height="58" rx="3" fill="#8a4b20"/><circle cx="44" cy="10" r="3" fill="#5a3410"/><circle cx="56" cy="14" r="3" fill="#5a3410"/><ellipse cx="50" cy="74" rx="18" ry="22" fill="#c97b3a"/><ellipse cx="50" cy="76" rx="11" ry="14" fill="#e7a35d"/><path d="M49 8V92M51 8V92" stroke="#fff6" stroke-width=".8"/></g>',
@@ -55,11 +57,13 @@ function setHeroImages(man,base='/'){HBASE=base;for(const k of Object.keys(HIMG)
  return Object.keys(HIMG)}
 const heroSrc=(k,f)=>{const m=HIMG[k];return `${HBASE}heroes/${k}/${f}.${m.ext}${m.v?'?v='+encodeURIComponent(m.v):''}`};
 const heroFrames=k=>HIMG[k]?['base',...HIMG[k].frames].map(f=>heroSrc(k,f)):[];
-function heroImg(key,bd){const m=HIMG[key],cls={blink:'h-blink',m1:'h-m h-m1',m2:'h-m h-m2',m3:'h-m h-m3',joy:'h-joy'};
- return `<span class="hero-svg hero-img" data-hero="${key}" aria-hidden="true" style="--bd:-${bd}s;aspect-ratio:${m.w}/${m.h}"><span class="h-all"><img src="${heroSrc(key,'base')}" alt="" draggable="false">${['m1','m2','m3','blink','joy'].filter(f=>m.frames.includes(f)).map(f=>`<img class="${cls[f]}" src="${heroSrc(key,f)}" alt="" draggable="false">`).join('')}</span></span>`}
-function hero(k){const key=HER[k]?k:'aziza',h=HER[key],sk='#f6cfa8',my=h.beard?81:76,bd=((key.charCodeAt(0)*7+key.length*13)%40)/10;
- if(HIMG[key])return heroImg(key,bd);
- let s=`<svg class="hero-svg" data-hero="${key}" viewBox="0 0 120 200" aria-hidden="true" style="--bd:-${bd}s">`;
+function heroImg(key,bd,g){const m=HIMG[key],cls={blink:'h-blink',m1:'h-m h-m1',m2:'h-m h-m2',m3:'h-m h-m3',joy:'h-joy'};
+ return `<span class="hero-svg hero-img" data-hero="${key}"${g?' data-guide="1"':''} aria-hidden="true" style="--bd:-${bd}s;aspect-ratio:${m.w}/${m.h}"><span class="h-all"><img src="${heroSrc(key,'base')}" alt="" draggable="false">${['m1','m2','m3','blink','joy'].filter(f=>m.frames.includes(f)).map(f=>`<img class="${cls[f]}" src="${heroSrc(key,f)}" alt="" draggable="false">`).join('')}</span></span>`}
+// k='guide' — bola tanlagan yoʻlboshchi (Barchinoy / Alpomish), tanlanmagan boʻlsa Aziza
+function hero(k){const g=k==='guide';k=heroKey(k);const key=HER[k]?k:'aziza',h=HER[key],sk='#f6cfa8',my=h.beard?81:76,bd=((key.charCodeAt(0)*7+key.length*13)%40)/10;
+ if(HIMG[key])return heroImg(key,bd,g);
+ if(isGuideArt(key))return guideSvg(key,bd,g);
+ let s=`<svg class="hero-svg" data-hero="${key}"${g?' data-guide="1"':''} viewBox="0 0 120 200" aria-hidden="true" style="--bd:-${bd}s">`;
  s+=`<ellipse cx="60" cy="194" rx="34" ry="5" fill="#0002"/><g class="h-all"><ellipse cx="48" cy="190" rx="10" ry="6" fill="#5a3410"/><ellipse cx="72" cy="190" rx="10" ry="6" fill="#5a3410"/>`;
  if(h.girl)s+=`<path d="M40 70q-8 40 -2 80M80 70q8 40 2 80" stroke="#2b1a12" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="38" cy="152" r="5" fill="${h.r2}"/><circle cx="82" cy="152" r="5" fill="${h.r2}"/>`;
  s+=`<path d="M30 188L42 96Q60 86 78 96L90 188Z" fill="${h.robe}"/>`;

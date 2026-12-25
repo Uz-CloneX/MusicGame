@@ -37,8 +37,8 @@ export function chalStop() {
   C.full?.destroy(); C.full = null;
 }
 const later = (f, ms) => C.timers.push(setTimeout(f, ms));
-const say = t => { if (X.voice.auto && t) X.voice.speak(t, 'aziza'); };
-const bubble = (text, h = 'aziza') => `<div class="ugide"><div class="mini-hero">${X.hero(h)}</div><div class="bubble">${X.spk(text, h)}${X.esc(text)}</div></div>`;
+const say = t => { if (X.voice.auto && t) X.voice.speak(t, 'guide'); };
+const bubble = (text, h = 'guide') => `<div class="ugide"><div class="mini-hero">${X.hero(h)}</div><div class="bubble">${X.spk(text, h)}${X.esc(text)}</div></div>`;
 
 /* ---------- sahifalar ---------- */
 export function vChal(path = '') {

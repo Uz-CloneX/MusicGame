@@ -63,7 +63,7 @@ async function tunePlay(id, tid, btn) {
   };
   me.iv = setInterval(pump, 50); pump();
 }
-const say = text => { if (X.voice.auto) X.voice.speak(text, 'aziza'); };
+const say = text => { if (X.voice.auto) X.voice.speak(text, 'guide'); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const ICON_STAFF = `<svg viewBox="0 0 200 90" aria-hidden="true">${[0, 1, 2, 3, 4].map(k => `<line x1="8" x2="192" y1="${22 + k * 11}" y2="${22 + k * 11}" stroke="#5b4636" stroke-width="2"/>`).join('')}${[[40, 77, '#e53935'], [72, 60, '#fdd835'], [104, 44, '#00acc1'], [136, 55, '#43a047'], [168, 38, '#8e24aa']].map(([x, y, c]) => `<line x1="${x + 8}" x2="${x + 8}" y1="${y}" y2="${y - 34}" stroke="#2b1d14" stroke-width="2.5"/><ellipse cx="${x}" cy="${y}" rx="9" ry="6.5" transform="rotate(-20 ${x} ${y})" fill="${c}" stroke="#2b1d14"/>`).join('')}</svg>`;
@@ -80,7 +80,7 @@ export function vUsk(sec = '') {
   const intro = 'Bu yerda oʻzbek milliy cholgʻulari, zamonaviy cholgʻular hamda DJ va elektron uskunalar bor. Boʻlimni tanlang!';
   const collage = s => ofSec(s).slice(0, 4).map(x => instPhoto(x.id, 'ucol')).join('');
   X.app.innerHTML = `<div class="wrap usk"><div class="hero"><div><h1>Uskunalar</h1><p class="mut">Cholgʻularni bosib, chalib koʻring: har birining haqiqiy ovozi va fotosurati bor.</p></div></div>
-  <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
+  <div class="ugide"><div class="mini-hero">${X.hero('guide')}</div><div class="bubble">${X.spk(intro, 'guide')}${X.esc(intro)}</div></div>
   <div class="usecs">${SECTIONS.map(([s, n, d, c]) => `<a class="usec" href="#uskunalar-${s}" style="--c:${c}"><span class="ucols">${collage(s)}</span><b>${n}</b><small class="mut">${d}</small><span class="ucount">${ofSec(s).length} ta cholgʻu</span></a>`).join('')}
     <a class="usec" href="#uskunalar-dj" style="--c:#6a1b9a"><span class="ucols">${DJ_COL.map(id => `<img class="ucol" src="${import.meta.env?.BASE_URL || '/'}img/inst/${id}.jpg" width="${PHOTO[id]?.w || 4}" height="${PHOTO[id]?.h || 3}" alt="" loading="lazy" decoding="async">`).join('')}</span><b>DJ va elektron uskunalar</b><small class="mut">DJ pulti, vinil pleyer, mikser, sempler, drum-mashina va launchpad — haqiqiysidek ishlaydi</small><span class="ucount">6 ta uskuna</span></a></div>
   <section><h2>Oʻyinlar</h2><div class="ucards">
@@ -97,7 +97,7 @@ function vSection(sec) {
   const intro = sec === 'milliy' ? 'Bular — oʻzbek xalqining milliy cholgʻulari. Birini tanlab, chalib koʻring!' : 'Bular — butun dunyoda chalinadigan zamonaviy cholgʻular. Birini tanlab, chalib koʻring!';
   X.app.innerHTML = `<div class="wrap usk"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="uskunalar">← Uskunalar</button><h2>${n}</h2><a class="btn ghost sm" href="#uskunalar-${other[0]}">${other[1]} →</a></div>
   <p class="mut">${d}</p>
-  <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
+  <div class="ugide"><div class="mini-hero">${X.hero('guide')}</div><div class="bubble">${X.spk(intro, 'guide')}${X.esc(intro)}</div></div>
   <div class="row"><a class="btn pom" href="#uskunalar-oyin${sec === 'milliy' ? '' : '-z'}">Oʻyin: Qaysi cholgʻu?</a><a class="btn ghost" href="#uskunalar-farq">Milliymi yoki zamonaviymi?</a></div>
   ${FAMILIES.map(([f, fn, fd]) => {
     const L = ofSec(sec).filter(x => x.fam === f);
@@ -148,7 +148,7 @@ export function vInst(id) {
   ${hasFull(id) ? `<section class="card ufull" id="ufull"><h3>Toʻliq cholgʻu — haqiqiy diapazon</h3>${fullHtml(id, X.esc)}</section>` : ''}
   <div id="udemo" class="udemo" hidden></div><p id="ucred" class="mut small ucred" hidden></p>
   <div class="grid2"><section class="card"><h3>Haqiqiy koʻrinishi</h3><figure class="ufig">${instPhoto(id, 'uphoto big')}<figcaption class="mut small">${photoCredit(id)}</figcaption></figure></section>
-  <section class="card"><h3>Bilasizmi?</h3><div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(x.fact, 'aziza')}${X.esc(x.fact)}</div></div></section></div>
+  <section class="card"><h3>Bilasizmi?</h3><div class="ugide"><div class="mini-hero">${X.hero('guide')}</div><div class="bubble">${X.spk(x.fact, 'guide')}${X.esc(x.fact)}</div></div></section></div>
   <section class="card"><h3>Namuna ${mel ? 'kuylar' : 'ritmlar'}</h3><p class="mut small">${x.n} oʻz ovozi bilan chaladi — kuy chalinayotganda ${mel ? 'notalar' : 'zarblar'} yorishadi. Qayta bossangiz, toʻxtaydi.</p>
   <div class="utunes">${tunesFor(id).map(t => `<button class="utune" data-act="uTune" data-t="${t.id}" aria-pressed="false"><b>▶ ${X.esc(t.n)}</b><small class="mut">${X.esc(t.d)} · ${Math.round(tuneSec(t))} s</small></button>`).join('')}</div></section>
   <section class="card"><h3>${game[1]}</h3><p class="mut small">${game[2]}</p><div id="ugame" aria-live="polite"><button class="btn tq" data-act="${game[0]}">Boshlash</button></div></section></div>`;
@@ -286,7 +286,7 @@ export function vQuiz(reset = true, sec = Q.sec) {
   if (Q.round >= ROUNDS) {
     const msg = Q.score === ROUNDS ? 'Barakalla! Hamma cholgʻuni topdingiz!' : Q.score >= 3 ? 'Juda yaxshi! Cholgʻularni yaxshi taniysiz.' : 'Yaxshi harakat! Cholgʻularni yana tinglab koʻring.';
     say(msg);
-    X.app.innerHTML = `<div class="wrap usk"><div class="bar">${back}<h2>${title}</h2></div><div class="card uquiz-end"><div class="mini-hero">${X.hero('aziza')}</div><h2>${X.spk(msg, 'aziza')} ${X.esc(msg)}</h2><p class="big">${Q.score} / ${ROUNDS}</p><button class="btn tq" data-act="uQuizNew">Yana oʻynash</button></div></div>`;
+    X.app.innerHTML = `<div class="wrap usk"><div class="bar">${back}<h2>${title}</h2></div><div class="card uquiz-end"><div class="mini-hero">${X.hero('guide')}</div><h2>${X.spk(msg, 'guide')} ${X.esc(msg)}</h2><p class="big">${Q.score} / ${ROUNDS}</p><button class="btn tq" data-act="uQuizNew">Yana oʻynash</button></div></div>`;
     return;
   }
   const done = Q.ans != null, ok = Q.ans === Q.target;
@@ -311,7 +311,7 @@ export function vFarq(reset = true) {
   if (F.round >= ROUNDS) {
     const msg = F.score === ROUNDS ? 'Barakalla! Milliy va zamonaviy cholgʻularni ajoyib farqlaysiz!' : F.score >= 3 ? 'Juda yaxshi! Cholgʻularni yaxshi farqlaysiz.' : 'Yaxshi harakat! Cholgʻularni yana tinglab koʻring.';
     say(msg);
-    X.app.innerHTML = `<div class="wrap usk"><div class="bar">${back}<h2>Milliymi yoki zamonaviymi?</h2></div><div class="card uquiz-end"><div class="mini-hero">${X.hero('aziza')}</div><h2>${X.spk(msg, 'aziza')} ${X.esc(msg)}</h2><p class="big">${F.score} / ${ROUNDS}</p><button class="btn tq" data-act="uFarqNew">Yana oʻynash</button></div></div>`;
+    X.app.innerHTML = `<div class="wrap usk"><div class="bar">${back}<h2>Milliymi yoki zamonaviymi?</h2></div><div class="card uquiz-end"><div class="mini-hero">${X.hero('guide')}</div><h2>${X.spk(msg, 'guide')} ${X.esc(msg)}</h2><p class="big">${F.score} / ${ROUNDS}</p><button class="btn tq" data-act="uFarqNew">Yana oʻynash</button></div></div>`;
     return;
   }
   const done = F.ans != null, x = INST[F.target], ok = F.ans === x.sec;

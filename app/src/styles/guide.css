@@ -1,0 +1,96 @@
+/* Yoʻlboshchi qahramonlar (Barchinoy, Alpomish): emotsiyalar, pastki burchakdagi yordamchi va tanlov oynasi */
+
+/* ---------- rasm qismlari va emotsiyalar ---------- */
+.hero-guide{overflow:visible}
+.hero-guide .g-pl{transform-box:view-box;transform-origin:45px 100px;transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.hero-guide .g-pr{transform-box:view-box;transform-origin:75px 100px;transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.hero-guide .h-armr{transform-origin:75px 100px}
+.hero-guide .g-brow{transform-box:fill-box;transform-origin:center;transition:transform .3s}
+.hero-guide .g-eyw{transform-box:fill-box;transform-origin:center;transition:transform .3s}
+.hero-guide .g-eyj,.hero-guide .g-mj,.hero-guide .g-mw,.hero-guide .g-mt,.hero-guide .g-spark{display:none}
+/* gapirayotganda ogʻiz faqat gapirish shakllarida */
+html[data-spk="barchin"] .hero-guide[data-hero="barchin"] :is(.g-mj,.g-mw,.g-mt),
+html[data-spk="alpomish"] .hero-guide[data-hero="alpomish"] :is(.g-mj,.g-mw,.g-mt){display:none!important}
+
+[data-emo="joy"] .hero-guide .g-pl,[data-emo="dance"] .hero-guide .g-pl{transform:rotate(120deg)}
+[data-emo="joy"] .hero-guide .g-pr,[data-emo="dance"] .hero-guide .g-pr{transform:rotate(-120deg)}
+:is([data-emo="joy"],[data-emo="praise"],[data-emo="dance"]) .hero-guide .h-eyes{display:none}
+:is([data-emo="joy"],[data-emo="praise"],[data-emo="dance"]) .hero-guide .g-eyj{display:inline}
+:is([data-emo="joy"],[data-emo="praise"],[data-emo="dance"]) .hero-guide .h-m0{display:none}
+:is([data-emo="joy"],[data-emo="praise"],[data-emo="dance"]) .hero-guide .g-mj{display:inline}
+:is([data-emo="joy"],[data-emo="praise"]) .hero-guide .g-spark{display:inline;animation:gtwinkle 1.2s ease-in-out infinite}
+[data-emo="joy"] .hero-guide .h-all{animation:gjump .55s ease-in-out 3}
+
+[data-emo="wow"] .hero-guide .g-pl{transform:rotate(38deg)}
+[data-emo="wow"] .hero-guide .g-pr{transform:rotate(-38deg)}
+[data-emo="wow"] .hero-guide .g-brow{transform:translateY(-3px)}
+[data-emo="wow"] .hero-guide .g-eyw{transform:scale(1.22)}
+[data-emo="wow"] .hero-guide .h-m0{display:none}
+[data-emo="wow"] .hero-guide .g-mw{display:inline}
+
+[data-emo="think"] .hero-guide .g-pr{transform:rotate(-150deg)}
+[data-emo="think"] .hero-guide .g-brow.r{transform:translateY(-3.5px) rotate(6deg)}
+[data-emo="think"] .hero-guide .g-eyw{transform:translate(1.5px,-2px)}
+[data-emo="think"] .hero-guide .h-m0{display:none}
+[data-emo="think"] .hero-guide .g-mt{display:inline}
+
+[data-emo="praise"] .hero-guide .g-pr{transform:rotate(-125deg)}
+[data-emo="praise"] .hero-guide .h-all{animation:gjump .55s ease-in-out 2}
+
+[data-emo="cheer"] .hero-guide .g-pl{transform:rotate(22deg)}
+[data-emo="cheer"] .hero-guide .g-pr{transform:rotate(-60deg)}
+[data-emo="cheer"] .hero-guide .g-brow.l{transform:rotate(-9deg)}
+[data-emo="cheer"] .hero-guide .g-brow.r{transform:rotate(9deg)}
+
+[data-emo="dance"] .hero-guide .h-all{transform-origin:60px 192px;animation:gdance 1s ease-in-out infinite}
+[data-emo="dance"] .hero-guide .g-pl{animation:garml 1s ease-in-out infinite}
+[data-emo="dance"] .hero-guide .g-pr{animation:garmr 1s ease-in-out infinite}
+
+@keyframes gjump{50%{transform:translateY(-7%)}}
+@keyframes gdance{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(-2%)}}
+@keyframes garml{0%,100%{transform:rotate(130deg)}50%{transform:rotate(80deg)}}
+@keyframes garmr{0%,100%{transform:rotate(-80deg)}50%{transform:rotate(-130deg)}}
+@keyframes gtwinkle{50%{opacity:.35;transform:scale(.9)}}
+
+/* ---------- pastki burchakdagi yoʻlboshchi ---------- */
+html.has-yb body{padding-bottom:96px}
+.yb{position:fixed;left:10px;bottom:10px;z-index:31;display:flex;align-items:flex-end;gap:6px;max-width:min(460px,calc(100vw - 20px));pointer-events:none}
+.yb[hidden]{display:none}
+.yb>*{pointer-events:auto}
+.yb-h{border:0;padding:0;background:none;width:88px;height:124px;flex:none;cursor:pointer;position:relative;filter:drop-shadow(0 4px 5px rgba(0,0,0,.25));border-radius:16px}
+.yb-h .hero-svg{width:100%;height:100%;display:block}
+.yb-h:focus-visible{outline:3px solid var(--gc,#0c7c7e);outline-offset:2px}
+.yb.closed .yb-h:after{content:"💬";position:absolute;right:-4px;top:6px;font-size:20px;background:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.yb-b{background:#fff;color:#2b1d14;border:3px solid var(--gc,#0c7c7e);border-radius:18px 18px 18px 4px;padding:8px 11px 7px;margin-bottom:34px;box-shadow:0 6px 18px rgba(0,0,0,.2);animation:gpop .3s ease-out}
+.yb.closed .yb-b{display:none}
+.yb-n{display:block;color:var(--gc,#0c7c7e);font-size:14px;font-weight:900;letter-spacing:.02em}
+.yb-t{margin:2px 0 6px;font-weight:700;font-size:16px;line-height:1.4}
+.yb-c{display:flex;flex-wrap:wrap;gap:6px}
+.yb-c button{border:0;border-radius:999px;background:#f3eee8;color:#2b1d14;font-weight:800;font-size:13px;padding:6px 11px;min-height:34px;cursor:pointer}
+.yb-c button:hover{background:#e9e1d8}
+.yb-c button:focus-visible{outline:3px solid var(--gc,#0c7c7e);outline-offset:1px}
+.yb-c button[hidden]{display:none}
+@keyframes gpop{from{opacity:0;transform:translateY(8px) scale(.96)}}
+@media(max-width:600px){
+  html.has-yb body{padding-bottom:80px}
+  .yb-h{width:60px;height:86px}
+  .yb-b{margin-bottom:20px;padding:8px 10px 6px}
+  .yb-t{font-size:14.5px}
+  .yb-c button{font-size:12px;padding:5px 9px}
+}
+
+/* ---------- tanlov oynasi ---------- */
+html.gch-open{overflow:hidden}
+.gch{position:fixed;inset:0;z-index:60;background:rgba(20,12,6,.55);display:grid;place-items:center;padding:16px;overflow:auto}
+.gch-in{background:#fffaf2;color:#2b1d14;border-radius:24px;padding:22px 20px 18px;max-width:640px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:gpop .35s ease-out}
+.gch-in h2{margin:0 0 6px;font-size:clamp(22px,5vw,30px)}
+.gch-in p{margin:0 0 14px;font-weight:600}
+.gch-g{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
+.gch-c{border:0;border-radius:20px;background:#fff;color:#2b1d14;padding:12px 10px 14px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;box-shadow:0 0 0 3px var(--gc) inset,0 6px 0 var(--gc);transition:transform .15s}
+.gch-c:hover,.gch-c:focus-visible{transform:translateY(-3px)}
+.gch-c:focus-visible{outline:4px solid #f2b21c;outline-offset:3px}
+.gch-c.on{background:color-mix(in srgb,var(--gc) 10%,#fff)}
+.gch-h{width:min(150px,30vw);aspect-ratio:120/200}
+.gch-h .hero-svg{width:100%;height:100%}
+.gch-c b{font-size:22px;color:var(--gc)}
+.gch-c small{font-weight:700;font-size:14px}

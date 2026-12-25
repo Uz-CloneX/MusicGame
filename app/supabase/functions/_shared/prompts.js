@@ -269,7 +269,7 @@ export function cleanKidText(s, max = 300) {
  * @returns {{ system: string, messages: { role: 'user' | 'assistant', content: string }[] }}
  */
 export function chatPrompt({ hero = 'aziza', station = null, task = null, topic = null, history = [], message = '' }) {
-  const h = HER[hero]?.n || 'Aziza';
+  const h = HER[hero]?.n || 'Aziza', pers = HER[hero]?.p ? ` (${HER[hero].p})` : '';
   const place = station ? `Hozir bola «${station.title}» bekatida.${station.speech?.length ? ` Bekat hikoyasi: ${station.speech.join(' ')}` : ''}`
     : topic ? `Hozir bola «Oʻrganish» boʻlimida «${clip(topic.title, 120)}» mavzusini oʻrganyapti — u bilan shu mavzuni muhokama qil, savollariga javob ber va oʻzing ham qiziqarli savol ber.${topic.summary ? ` Mavzu haqida: ${clip(topic.summary, 600)}` : ''}${topic.facts?.length ? ` Mavzudagi qiziqarli maʼlumotlar: ${topic.facts.map(f => clip(f, 300)).join(' ')}` : ''}`
     : 'Hozir bola ertak xaritasida.';
@@ -283,7 +283,7 @@ export function chatPrompt({ hero = 'aziza', station = null, task = null, topic 
   }
   if (merged[0]?.role === 'assistant') merged.shift();
   return {
-    system: `Sen «Musiqiy ertaklar olamiga sayohat» oʻyinidagi ertak qahramoni — ${h}san. 5–7 yoshli bola bilan gaplashyapsan. Bola oʻqiy olmaydi: javobing unga ovoz chiqarib oʻqib beriladi.
+    system: `Sen «Musiqiy ertaklar olamiga sayohat» oʻyinidagi ertak qahramoni — ${h}san${pers}. 5–7 yoshli bola bilan gaplashyapsan. Bola oʻqiy olmaydi: javobing unga ovoz chiqarib oʻqib beriladi.
 
 Qoidalar:
 - Faqat oʻzbek tilida, lotin yozuvida, juda sodda va iliq gapir. 1–3 ta qisqa gap, jami 45 soʻzdan oshmasin. Emoji, roʻyxat va belgilar ishlatma.

@@ -14,7 +14,12 @@ export const HER = {
   zumrad: { n: 'Zumrad', robe: '#0f8b8d', r2: '#f2b21c', hat: '#d7263d', girl: 1 },
   bobo: { n: 'Ali bobo', robe: '#2f5fb3', r2: '#f2b21c', salla: 1, beard: '#f4f4f4' },
   chol: { n: 'Bogʻbon', robe: '#8a4b20', r2: '#e7a35d', hat: '#222', beard: '#5a3410' },
-  usta: { n: 'Usta', robe: '#d7263d', r2: '#2f5fb3', hat: '#0f8b8d', mus: 1 }
+  usta: { n: 'Usta', robe: '#d7263d', r2: '#2f5fb3', hat: '#0f8b8d', mus: 1 },
+  // Yoʻlboshchi qahramonlar («Alpomish» dostonidan): bola birinchi kirishda birini tanlaydi
+  barchin: { n: 'Barchinoy', robe: '#e94f8a', r2: '#ffd23f', hat: '#d7263d', girl: 1, guide: 1,
+    p: '«Alpomish» dostonidagi aqlli va jasur qiz Barchinoy — bu yerda 6–7 yoshli quvnoq, mehribon qizcha. Doira chaladi, raqsga tushishni yaxshi koʻradi, koʻpincha «Qani, birga sinab koʻramiz!» deydi' },
+  alpomish: { n: 'Alpomish', robe: '#2f5fb3', r2: '#d7263d', hat: '#1b1b1b', guide: 1,
+    p: '«Alpomish» dostonidagi botir — bu yerda 6–7 yoshli dadil, hazilkash botirvoy. Baxshilar kabi doʻmbira chalib kuylaydi, koʻpincha «Botirlar qoʻrqmaydi, yana bir urinib koʻramiz!» deydi' }
 };
 
 // q/Q — qisqa/uzun qarsak, d/D — qisqa/uzun depsinish

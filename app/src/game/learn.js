@@ -16,7 +16,7 @@ export function learnStop() { if (G.stop) { const s = G.stop; G.stop = null; s()
 /** Suhbat uchun joriy mavzu (faqat mavzu sahifasida) */
 export function curTopic() { return (location.hash || '').startsWith('#mavzu-') && G.topic ? G.topic : null; }
 
-const say = (text, h) => { if (X.voice.auto && text) X.voice.speak(text, h || 'aziza'); };
+const say = (text, h) => { if (X.voice.auto && text) X.voice.speak(text, h || 'guide'); };
 const noteBubble = (text, h) => (text ? `<div class="lnote"><div class="mini-hero">${X.hero(h)}</div><p class="bubble">${X.spk(text, h)}${X.esc(text)}</p></div>` : '');
 
 const ico = k => icon(IC[k] ? k : 'nota', '');
@@ -39,7 +39,7 @@ export async function vLearn(sec = '') {
   const err = T === null ? '<p class="note">Mavzularni yuklab boʻlmadi. Internetni tekshirib, sahifani yangilang.</p>' : '';
   const by = {};
   for (const t of T || []) (by[secOf(t)] ||= []).push(t);
-  const bubble = (text, h = 'aziza') => `<div class="ugide"><div class="mini-hero">${X.hero(h)}</div><div class="bubble">${X.spk(text, h)}${X.esc(text)}</div></div>`;
+  const bubble = (text, h = 'guide') => `<div class="ugide"><div class="mini-hero">${X.hero(h)}</div><div class="bubble">${X.spk(text, h)}${X.esc(text)}</div></div>`;
   if (S0) {
     const list = by[sec] || [];
     X.app.innerHTML = `<div class="wrap learn" style="--c:${S0.color}">${back}<div class="hero"><div><h1>${X.esc(S0.n)}</h1><p class="mut">${X.esc(S0.d)}</p></div></div>
@@ -83,7 +83,8 @@ export async function vTopic(id) {
     X.app.innerHTML = `<div class="wrap learn"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="organish">← Boʻlimlar</button></div><p class="note">${msg}</p></div>`;
     return;
   }
-  const h = t.hero || 'aziza', items = t.items || [], sec = SECTION[secOf(t)];
+  // standart qahramon (Aziza) oʻrniga bola tanlagan yoʻlboshchi gapiradi
+  const h = !t.hero || t.hero === 'aziza' ? 'guide' : t.hero, items = t.items || [], sec = SECTION[secOf(t)];
   const facts = items.filter(i => i.kind === 'fact'), links = items.filter(i => i.kind === 'link' && validHref(i.data?.href));
   const media = items.filter(i => i.kind !== 'fact' && i.kind !== 'link');
   const intro = t.summary || `Keling, «${t.title}» mavzusini birga oʻrganamiz!`;

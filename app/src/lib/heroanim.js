@@ -3,6 +3,7 @@
 // Ogʻiz shakli matndan olinadi (har qanday ovoz provayderida ishlaydi, audio oqimiga kirish shart emas):
 //   a → katta ochiq, o / u / oʻ → «o», e / i va boshqa undoshlar → kichik ochiq, m / b / p / v / f va boʻshliq → yopiq.
 import { HER } from './content.js';
+import { heroKey } from './guidehero.js';
 
 const STEP = 72; // ms — bitta harf (oʻzbekcha nutq ≈ 13–14 harf/soniya)
 const root = typeof document !== 'undefined' ? document.documentElement : null;
@@ -36,6 +37,7 @@ function frame() {
 export function startTalk(text, hero) {
   stopTalk();
   if (!root) return;
+  hero = heroKey(hero);
   cur = HER[hero] ? hero : 'aziza';
   frames = visemes(text); i = 0;
   root.dataset.spk = cur;
@@ -54,7 +56,9 @@ let joyTimer = null;
 export function joy(hero, ms = 1600) {
   if (!root) return;
   clearTimeout(joyTimer);
+  hero = heroKey(hero);
   root.dataset.joy = HER[hero] ? hero : 'aziza';
+  document.dispatchEvent(new CustomEvent('mq:emo', { detail: 'joy' })); // yoʻlboshchi ham quvonadi
   joyTimer = setTimeout(() => { delete root.dataset.joy; }, ms);
 }
 

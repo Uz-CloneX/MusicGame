@@ -86,7 +86,7 @@ function vList() {
   const next = LESSONS.findIndex((_, i) => !djStars(i + 1)) + 1;
   const intro = next ? `DJ boʻlishni oʻrganamiz! ${LESSONS.length} ta dars bor — ${next}-darsdan boshlaymiz.` : 'Siz hamma darslarni tugatdingiz — endi haqiqiy DJ siz!';
   X.app.innerHTML = `<div class="wrap chal"><div class="bar"><button class="btn ghost sm" data-act="go" data-h="chal">← Chalishni oʻrganamiz</button><h2>DJ maktabi</h2><span class="chstars">★ ${djTotal()} / ${LESSONS.length * 3}</span></div>
-  <div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(intro, 'aziza')}${X.esc(intro)}</div></div>
+  <div class="ugide"><div class="mini-hero">${X.hero('guide')}</div><div class="bubble">${X.spk(intro, 'guide')}${X.esc(intro)}</div></div>
   <p class="mut">Darsda haqiqiy DJ pulti ochiladi. Kerakli tugma <b>sariq</b> rangda miltillaydi — uni bosing yoki tutqichni suring, dars oʻzi keyingi qadamga oʻtadi.</p>
   <div class="chsongs">${LESSONS.map((l, i) => { const st = djStars(i + 1); return `<a class="chsong${i + 1 === next ? ' next' : ''}" href="#djmaktab-${i + 1}"><b>${i + 1}. ${X.esc(l.n)}</b><small class="mut">${X.esc(l.d)} · ${l.trk.map(t => X.esc(STYLES[t].n)).join(' + ')}</small><span class="chstars" aria-label="${st} ta yulduz">${starStr(st)}</span>${i + 1 === next ? '<span class="chnext">Navbatdagi</span>' : ''}</a>`; }).join('')}</div>
   <section><h2>DJ treklari (${TRACK_IDS.length} ta)</h2><p class="mut small">Hammasi ushbu ilova uchun yozilgan va ilovadagi cholgʻu yozuvlaridan pultning oʻzida yasaladi.</p>
@@ -109,7 +109,7 @@ async function vLesson(n) {
   await vGear('djpult', { back: 'djmaktab', backName: 'DJ maktabi', title: `DJ maktabi · ${n}-dars`, top: html, onStop: djSchoolStop });
   if (L.n !== n || !document.getElementById('djl')) return;
   render();
-  const say = t => { if (X.voice.auto) X.voice.speak(t, 'aziza'); };
+  const say = t => { if (X.voice.auto) X.voice.speak(t, 'guide'); };
   say(les.steps[0].t.replace(/<[^>]+>/g, ''));
   L.iv = setInterval(() => {
     const E = getEngine(); if (!E || L.n !== n) return;
@@ -132,5 +132,5 @@ function finish(n) {
   const r = document.getElementById('djres'), nx = n < LESSONS.length ? n + 1 : 0;
   const head = s === 3 ? 'Ajoyib! Siz haqiqiy DJ siz!' : s === 2 ? 'Juda yaxshi!' : 'Barakalla, dars tugadi!';
   if (r) { r.innerHTML = `<p class="chbig">${starStr(s)}</p><p><b>${head}</b> Dars ${Math.round(sec)} soniyada tugadi. Endi pultda erkin chalib koʻring!</p><div class="row"><a class="btn" href="#djmaktab">Barcha darslar</a>${nx ? `<a class="btn tq" href="#djmaktab-${nx}">Keyingi dars: ${X.esc(LESSONS[nx - 1].n)} →</a>` : ''}</div>`; r.hidden = false; }
-  if (X.voice.auto) X.voice.speak(`${X.praise()} ${head}`, 'aziza');
+  if (X.voice.auto) X.voice.speak(`${X.praise()} ${head}`, 'guide');
 }

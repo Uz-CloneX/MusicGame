@@ -7,6 +7,7 @@ import '../styles/chal.css';
 import '../styles/work.css';
 import '../styles/tasks3.css';
 import '../styles/kuy.css';
+import '../styles/guide.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR, learnOf } from '../lib/content.js';
@@ -17,12 +18,14 @@ import { ac, stopAll, play, playPattern, bell, osc, pluck, clap, stomp, PLAY } f
 import { playNote, playHit, loadSampleList, loadInstrument, BELL_ID } from '../lib/instsound.js';
 import { INST, instArt } from '../lib/instruments.js';
 import { voice } from '../lib/voice.js';
+import { heroKey } from '../lib/guidehero.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
 import { vUsk, vInst, vQuiz as vUskQuiz, vFarq, uskStop, UACT, initUsk } from './uskunalar.js';
 import { vComposer, vDj, studioStop, SACT, initStudio } from './studio.js';
 import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './learn.js';
 import { vChal, chalStop, CHACT, initChal } from './chal.js';
 import { vKuy, kuyStop, KYACT, initKuy } from './kuyyarat.js';
+import { initCompanion, companionRoute, CPACT } from './companion.js';
 import { workExtraHtml, mountWorkExtra, workExtraStop, WXACT, initWorkshop } from './workshop.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
@@ -41,7 +44,7 @@ document.body.innerHTML = `
 </div>${IKAT}</header>
 <main id="app" class="band" tabindex="-1"><div class="wrap"><h1>Musiqiy ertaklar olamiga sayohat</h1><p>Yuklanmoqda…</p></div></main>
 <footer class="band"><div class="wrap">Magistrlik tadqiqoti doirasida yaratilgan interaktiv musiqiy-didaktik kvest-oʻyin · Maktabgacha taʼlimda xalq va zamonaviy qoʻshiqlar vositasida bolalarning etnomadaniy komponentlarini rivojlantirish.</div></footer>
-<button class="chatfab" id="chatfab" data-act="chat" hidden aria-label="Ertak qahramoni bilan suhbat">${hero('aziza')}<span>Suhbat</span></button>
+<button class="chatfab" id="chatfab" data-act="chat" hidden aria-label="Ertak qahramoni bilan suhbat">${hero('guide')}<span>Suhbat</span></button>
 <div id="ov"></div>`;
 const app = $('#app');
 
@@ -66,7 +69,8 @@ const mapHash = m => (m === 'asosiy' ? 'xarita' : 'xarita-' + m);
 const finHash = m => (m === 'asosiy' ? 'mukofot' : 'mukofot-' + m);
 const resOf = sid => (isKid() ? S.results[sid] : S.player === 'guest' ? S.local[sid] : null);
 const pname = () => (!S.player ? 'tanlanmagan' : S.player === 'guest' ? 'Mehmon' : S.player.name);
-const pr = () => PRAISE[(Math.random() * PRAISE.length) | 0];
+// maqtov — yoʻlboshchi qahramon ham quvonadi
+const pr = () => { document.dispatchEvent(new CustomEvent('mq:emo', { detail: 'praise' })); return PRAISE[(Math.random() * PRAISE.length) | 0]; };
 
 // Internet uzilganda natijalar shu qurilmada navbatda turadi (src/lib/outbox.js)
 const outbox = createOutbox((() => { try { return localStorage; } catch { return { getItem: () => null, setItem() { }, removeItem() { } }; } })());
@@ -210,7 +214,7 @@ function vMap(m = 'asosiy') {
 // Murabbiy kartochkasi: ragʻbat, seriya, kunlik maqsad, nishonlar va keyingi qadam
 function coachCard() {
   const c = coach(), msg = kidMessage(c), got = new Set(c.badges), g = Math.min(c.today, c.goal);
-  return `<section class="card coach" aria-label="Murabbiy"><div class="coach-top"><div class="mini-hero">${hero('aziza')}</div><div class="bubble">${spk(msg, 'aziza')}${esc(msg)}</div></div>
+  return `<section class="card coach" aria-label="Murabbiy"><div class="coach-top"><div class="mini-hero">${hero('guide')}</div><div class="bubble">${spk(msg, 'guide')}${esc(msg)}</div></div>
   <div class="cstats"><div class="cs"><b>${c.streak}</b><span>kun ketma-ket</span></div>
   <div class="cs grow"><span>Bugungi maqsad: <b>${g} / ${c.goal}</b> topshiriq</span><span class="goal" role="progressbar" aria-valuemin="0" aria-valuemax="${c.goal}" aria-valuenow="${g}"><i style="width:${g / c.goal * 100}%"></i></span></div>
   ${c.next ? `<button class="btn tq sm" data-act="go" data-h="bekat-${esc(c.next.station)}">${c.next.why === 'new' ? 'Keyingi bekat' : 'Takrorlash'}: ${esc(c.next.title)} →</button>` : ''}</div>
@@ -564,8 +568,8 @@ function chatCtx() {
     return { station: R.st.id, step: R.step >= 0 && R.step < n ? R.step : null, hero: R.st.hero, title: R.st.title };
   }
   const t = curTopic();
-  if (t) return { station: null, step: null, topic: t.id, hero: HER[t.hero] ? t.hero : 'aziza', title: t.title };
-  return { station: null, step: null, hero: 'aziza', title: '' };
+  if (t) return { station: null, step: null, topic: t.id, hero: HER[t.hero] && t.hero !== 'aziza' ? t.hero : heroKey('guide'), title: t.title };
+  return { station: null, step: null, hero: heroKey('guide'), title: '' };
 }
 function defaultChips(ctx) {
   if (ctx.topic) return ['Bu mavzu nima haqida?', 'Menga qiziq maʼlumot ayt', 'Menga savol ber'];
@@ -742,7 +746,7 @@ const ACT = {
     if (!voice.auto) { voice.stop(); return; }
     lastKey = '';
     if (R && (location.hash || '').startsWith('#bekat-')) vStation();
-    else voice.speak('Ovozli yordamchi yoqildi. Endi topshiriqlarni ovoz chiqarib oʻqib beraman.', 'aziza');
+    else voice.speak('Ovozli yordamchi yoqildi. Endi topshiriqlarni ovoz chiqarib oʻqib beraman.', 'guide');
   },
   heroTip: async () => {
     if (!tipAllowed() || !R || R.tipBusy) return;
@@ -755,7 +759,8 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
-Object.assign(ACT, UACT, SACT, LGACT, T2ACT, T3ACT, CHACT, WXACT, KYACT);
+Object.assign(ACT, UACT, SACT, LGACT, T2ACT, T3ACT, CHACT, WXACT, KYACT, CPACT);
+initCompanion({ hero, esc, voice, info: h => (h.startsWith('bekat-') ? { title: S.stations.find(s => s.id === h.slice(6))?.title } : {}) });
 initWorkshop({ esc, toast, voice });
 initChal({ app, esc, hero, voice, spk, praise: pr });
 initKuy({ app, esc, hero, voice, spk, praise: pr });
@@ -778,7 +783,7 @@ function djRoute(h, f) {
 initTasks2({ R: () => R, render: () => { if (R) vStation(); }, markTime, pr, fbHtml, nextRow, esc });
 initUsk({ app, esc, hero, voice, spk, praise: pr });
 initStudio({ app, esc, hero, voice, spk, praise: pr });
-initLearnGame({ app, esc, hero, voice, spk, chatAllowed, heroName: h => HER[h]?.n || 'Aziza' });
+initLearnGame({ app, esc, hero, voice, spk, chatAllowed, heroName: h => HER[heroKey(h)]?.n || 'Aziza' });
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b, e); });
 document.addEventListener('submit', e => {
   if (e.target.id === 'chatF') { e.preventDefault(); chatSend(new FormData(e.target).get('m')); return; }
@@ -846,6 +851,7 @@ function route(force) {
   if (lastRoute !== h && !force) scrollTo(0, 0);
   if (lastRoute !== h) taskBar(h);
   lastRoute = h;
+  companionRoute(h);
 }
 const isMapPage = h => /^(xarita|mukofot)(-|$)/.test(h);
 function rerender() { const h = location.hash.slice(1) || 'xarita'; if (h.startsWith('bekat-')) { if (R) vStation(); } else if (isMapPage(h)) route(true); }
@@ -862,7 +868,7 @@ async function loadHeroImages() {
     // kadrlar oldindan yuklanadi, gapirganda rasm almashinuvi miltillamasin
     await Promise.all(got.flatMap(heroFrames).map(src => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = src; })));
     const fab = document.querySelector('#chatfab .hero-svg');
-    if (fab) fab.outerHTML = hero('aziza');
+    if (fab) fab.outerHTML = hero('guide');
     route();
   } catch { /* SVG qahramonlar bilan davom etamiz */ }
 }

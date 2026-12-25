@@ -43,7 +43,7 @@ export const LESSONS = [
     say: 'Har bir kuyning uyi bor — bu Do notasi. Kuy Do bilan tugasa, uyiga qaytgandek tinch tugaydi. Kuy yarating va oxirgi katakka Do qoʻying!',
     learn: 'Kuy tayanadigan asosiy nota — <b>tonika</b> («uy notasi»). «Namuna» tugmasi avval Re bilan (tugamagandek), keyin Do bilan tugaydigan kuyni chaladi.',
     rule: a => (!filled(a) ? 'Hamma kataklarni toʻldiring.' : !endsHome(a) ? 'Oxirgi katakka Do qoʻying — kuy uyiga qaytsin.' : '') },
-  { n: 'Savol va javob', d: 'Aziza savol beradi — siz kuy bilan javob berasiz', slots: 8, allow: ALL, fixed: [0, 2, 1, 4], demo: [0, 2, 1, 4, 2, 1, 1, 0],
+  { n: 'Savol va javob', d: 'Qahramon savol beradi — siz kuy bilan javob berasiz', slots: 8, allow: ALL, fixed: [0, 2, 1, 4], demo: [0, 2, 1, 4, 2, 1, 1, 0],
     say: 'Men kuy bilan savol beraman: Do, Mi, Re, Sol. Savol Sol notasida osilib qoldi. Endi siz toʻrtta nota bilan javob bering — javob Do bilan tugasin!',
     learn: 'Kuyning birinchi yarmi <b>savol</b> (tugamagan), ikkinchi yarmi <b>javob</b> (uyga qaytadi). Xalq qoʻshiqlari koʻpincha shunday tuzilgan.',
     rule: a => (!filled(a) ? 'Javobning toʻrtta katagini toʻldiring.' : !endsHome(a) ? 'Javob Do notasida tugasin.' : '') },
@@ -97,7 +97,7 @@ const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 const K = { n: 0, a: [], cur: 0, fails: 0, inst: 'rubob', rhy: '', usul: '', bezak: true, timers: [], done: false };
 const later = (f, ms) => K.timers.push(setTimeout(f, ms));
 export function kuyStop() { K.timers.forEach(clearTimeout); K.timers = []; document.querySelectorAll('.kxs.pl').forEach(e => e.classList.remove('pl')); }
-const say = t => { if (X.voice.auto && t) X.voice.speak(t, 'aziza'); };
+const say = t => { if (X.voice.auto && t) X.voice.speak(t, 'guide'); };
 const warm = id => loadSampleList(import.meta.env?.BASE_URL || '/').then(() => loadInstrument(id)).catch(() => {});
 const BPM = 100;
 /** Do notasi cholgʻu diapazoniga sigʻadigan oktavada */
@@ -114,7 +114,7 @@ export function vKuy(path = '') {
   if (!(n >= 1 && n <= KY_N)) { location.hash = 'kuyyarat'; return; }
   return vLesson(n);
 }
-const bubble = t => `<div class="ugide"><div class="mini-hero">${X.hero('aziza')}</div><div class="bubble">${X.spk(t, 'aziza')}${X.esc(t)}</div></div>`;
+const bubble = t => `<div class="ugide"><div class="mini-hero">${X.hero('guide')}</div><div class="bubble">${X.spk(t, 'guide')}${X.esc(t)}</div></div>`;
 function vList() {
   const next = LESSONS.findIndex((_, i) => !kyStars(i + 1)) + 1;
   const intro = next ? `Oʻzingiz kuy yaratishni oʻrganamiz! ${KY_N} ta dars bor — ${next}-darsdan boshlaymiz.` : 'Siz hamma darslarni tugatdingiz — endi haqiqiy bastakorsiz!';
@@ -156,7 +156,7 @@ const isFixed = i => i < (LESSONS[K.n - 1]?.fixed?.length || 0);
 function firstFree() { const i = K.a.findIndex((d, k) => d == null && !isFixed(k)); return i < 0 ? K.a.length - 1 : i; }
 function draw() {
   const el = document.getElementById('kxslots'); if (!el) return;
-  el.innerHTML = K.a.map((d, i) => `<button class="kxs${i === K.cur ? ' cur' : ''}${isFixed(i) ? ' fix' : ''}${d == null ? ' empty' : ''}" data-act="kySlot" data-i="${i}" style="--kc:${d == null ? 'transparent' : degreeColor(d)}" aria-label="${i + 1}-katak: ${d == null ? 'boʻsh' : degreeName(d)}${isFixed(i) ? ' (Azizaning savoli)' : ''}"${isFixed(i) ? ' aria-disabled="true"' : ''}>${d == null ? '' : degreeName(d)}</button>`).join('');
+  el.innerHTML = K.a.map((d, i) => `<button class="kxs${i === K.cur ? ' cur' : ''}${isFixed(i) ? ' fix' : ''}${d == null ? ' empty' : ''}" data-act="kySlot" data-i="${i}" style="--kc:${d == null ? 'transparent' : degreeColor(d)}" aria-label="${i + 1}-katak: ${d == null ? 'boʻsh' : degreeName(d)}${isFixed(i) ? ' (qahramonning savoli)' : ''}"${isFixed(i) ? ' aria-disabled="true"' : ''}>${d == null ? '' : degreeName(d)}</button>`).join('');
 }
 function msg(t, ok) { const m = document.getElementById('kxmsg'); if (m) { m.textContent = t; m.classList.toggle('ok', !!ok); } }
 
@@ -219,7 +219,7 @@ function press(sel, attr, v) { document.querySelectorAll(sel).forEach(b => b.set
 
 export const KYACT = {
   kyNote: b => put(+b.dataset.d),
-  kySlot: b => { const i = +b.dataset.i; if (isFixed(i)) { msg('Bu Azizaning savoli — uni oʻzgartirib boʻlmaydi.'); return; } K.cur = i; const d = K.a[i]; if (d != null) playNote(K.inst, degreeMidi(d, baseOf(K.inst)), 0.4, undefined, true); draw(); },
+  kySlot: b => { const i = +b.dataset.i; if (isFixed(i)) { msg('Bu qahramonning savoli — uni oʻzgartirib boʻlmaydi.'); return; } K.cur = i; const d = K.a[i]; if (d != null) playNote(K.inst, degreeMidi(d, baseOf(K.inst)), 0.4, undefined, true); draw(); },
   kyBack: back,
   kyClear: () => { const L = LESSONS[K.n - 1]; K.a = Array(L.slots).fill(null); (L.fixed || []).forEach((d, i) => { K.a[i] = d; }); K.cur = firstFree(); msg(''); draw(); },
   kyDemo: () => {
