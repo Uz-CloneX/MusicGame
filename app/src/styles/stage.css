@@ -43,3 +43,5 @@ html[data-spk="alpomish"][data-m="1"] .rg[data-hero="alpomish"] .rg-m1,html[data
 .yb-h.rg-box{width:124px;height:124px}
 .gch-h.rg-box{width:100%;max-width:230px;aspect-ratio:1}
 @media(max-width:600px){.yb-h.rg-box{width:88px;height:88px}}
+/* past ekranli noutbuk: sahna va cholgʻu ixchamlashadi */
+@media(max-height:860px) and (min-width:601px){.stg.mini{height:176px;margin-block:8px 12px}.stg.mini .stg-bar{grid-auto-flow:column;bottom:30px}.stg.mini .stg-cap{top:22px;font-size:15px;padding:5px 12px}.stg~.usk-stage{padding:44px 64px 14px}.stg~.usk-stage .uart svg{max-height:19vh}.stg~.usk-stage .ukey{min-height:60px}}
