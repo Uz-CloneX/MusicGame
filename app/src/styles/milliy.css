@@ -134,4 +134,5 @@ footer .wrap{color:#e8eef7}
 }
 @media print{.friz,.siluet,body:before{display:none}footer.band{padding-top:0;background:none}.usk-stage{background:none}}
 
-.pad{background:color-mix(in oklab,var(--c) 58%,#ffb84d);box-shadow:0 6px 0 color-mix(in oklab,var(--c) 80%,#c96a00)}
+.pad{color:var(--navy);box-shadow:0 6px 0 color-mix(in srgb,var(--c) 70%,#3b2a9e)}.pad kbd{opacity:1}
+.pads .pad:nth-child(6n+1){--c:#35ccf0!important}.pads .pad:nth-child(6n+2){--c:#ffc62e!important}.pads .pad:nth-child(6n+3){--c:#ff9a3d!important}.pads .pad:nth-child(6n+4){--c:#6fd25a!important}.pads .pad:nth-child(6n+5){--c:#ff86b8!important}.pads .pad:nth-child(6n+6){--c:#a48bff!important}
