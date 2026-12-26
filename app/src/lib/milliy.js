@@ -1,6 +1,6 @@
 // Oʻzbek milliy meʼmorchiligi bezaklari (SVG): peshtoq, gumbaz, minora, ayvon ustuni, girih va suzani naqshlari.
 // Shakllar umumlashtirilgan: Registon (Samarqand), Kalon va Mir Arab (Buxoro), Ichan-qalʼa (Xiva) ruhida.
-const TQ = '#1aa6bd', TQD = '#0b7a93', KB = '#1f5b9e', KBD = '#173f73', OL = '#ffc83d', QUM = '#efd6a2', QUMD = '#d9b877', OQ = '#fff7e2';
+const TQ = '#1cc8dc', TQD = '#1499d6', KB = '#3d74ee', KBD = '#4a35b8', OL = '#ffd23b', QUM = '#ffe3a6', QUMD = '#ffc978', OQ = '#fffbe8';
 
 /** Sakkiz qirrali girih yulduzi */
 export const star8 = (x, y, r, fill, stroke = '') => `<g transform="translate(${x} ${y})" fill="${fill}"${stroke ? ` stroke="${stroke}"` : ''}><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}"/><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" transform="rotate(45)"/></g>`;

@@ -38,7 +38,7 @@ import { installErrorLog } from '../lib/errlog.js';
 installErrorLog('oyin');
 
 // boʻlimlar: manzil, nom, belgi, rang, qisqa taʼrif (menyu va bosh sahifadagi darvozalar)
-const NAVS = [['xarita', 'Sayohat', 'qush', '#0b7a93', 'Ertaklar boʻylab topshiriqlar'], ['uskunalar', 'Uskunalar', 'dutor', '#c2610c', '50 ta cholgʻu va DJ uskunalari'], ['organish', 'Oʻrganish', 'nota', '#2a7d45', 'Mavzular, chalish va kuy darslari'], ['ustaxona', 'Ustaxona', 'doira', '#b8295a', 'Oʻz kuyingni yasa']];
+const NAVS = [['xarita', 'Sayohat', 'qush', '#18a8e0', 'Ertaklar boʻylab topshiriqlar'], ['uskunalar', 'Uskunalar', 'dutor', '#ff8a1f', '50 ta cholgʻu va DJ uskunalari'], ['organish', 'Oʻrganish', 'nota', '#3fb950', 'Mavzular, chalish va kuy darslari'], ['ustaxona', 'Ustaxona', 'doira', '#f0509a', 'Oʻz kuyingni yasa']];
 const secOfRoute = h => (h.startsWith('uskuna') ? 'uskunalar' : /^(organish|mavzu|chal|djmaktab|kuyyarat)/.test(h) ? 'organish' : h.startsWith('ustaxona') ? 'ustaxona' : 'sayohat');
 document.body.innerHTML = `
 <a class="skip" href="#app">Asosiy qismga oʻtish</a>
