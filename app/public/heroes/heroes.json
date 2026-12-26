@@ -1,1 +1,26 @@
-{}
+{
+ "alpomish": {
+  "ext": "webp",
+  "w": 275,
+  "h": 293,
+  "frames": [
+   "blink",
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "v": "ea4f3289"
+ },
+ "barchin": {
+  "ext": "webp",
+  "w": 291,
+  "h": 289,
+  "frames": [
+   "blink",
+   "m1",
+   "m2",
+   "m3"
+  ],
+  "v": "09a37f34"
+ }
+}

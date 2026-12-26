@@ -12,6 +12,7 @@
     "seed": "node scripts/gen-seed.mjs",
     "ai:check": "node scripts/ai-connect.mjs",
     "heroes": "node scripts/heroes.mjs",
+    "heroes:rig": "node scripts/heroes-rig.mjs && node scripts/heroes.mjs",
     "samples": "node scripts/samples.mjs",
     "voice": "node scripts/gen-voice.mjs",
     "ai:connect": "node scripts/ai-connect.mjs --connect",

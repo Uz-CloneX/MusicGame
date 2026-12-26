@@ -3,6 +3,8 @@
 // oʻsha ishlatiladi: eng yaqin nota olinib, tezligi oʻzgartiriladi. Yoʻq boʻlsa — Web Audio sintezi.
 import { ac, out, noise, osc, pluck, flute, brass, bum, tak, mf, setBells } from './audio.js';
 
+import { emitNote } from './stage/perf.js';
+
 // Bolalar uchun nota nomlari (solfedjio) va ranglari
 export const SOLF = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'Lya', 'Si'];
 export const NOTE_COLORS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#00acc1', '#1e88e5', '#8e24aa'];
@@ -302,6 +304,7 @@ const SUSTAIN = new Set(['gijjak', 'nay', 'qoshnay', 'surnay', 'karnay', 'skripk
 /** Nota chalish: id — cholgʻu, m — MIDI, dur — soniya (puflama va kamonli cholgʻularda).
  *  wide — toʻliq diapazon: yozuvi yoʻq chekka notalar eng yaqin yozuvdan (balandligi oʻzgartirib) chalinadi. */
 export function playNote(id, m, dur = 0.5, t = ac().currentTime + 0.01, wide = false) {
+  emitNote({ id, m, dur, t });
   const b = BANK[id], n = b && (nearest(b.notes, m) || (wide || !SYNTH[id]?.note ? nearest(b.notes, m, 30) : null));
   if (n) return playBuf(n[1], t, 2 ** ((m - n[0]) / 12), 0.9, SUSTAIN.has(id) ? dur : null, n[2]);
   SYNTH[id]?.note?.(m, t, dur);
@@ -321,6 +324,7 @@ setBells((m, t, p) => {
 // alohida yozuvi yoʻq tez-tez zarb: bitta zarb yozuvi ketma-ket chalinadi (uchburchak «trel» — burchak ichida tez urish)
 const ROLL = { uchburchak: { trel: ['jim', 12, 0.065] } };
 export function playHit(id, k, t = ac().currentTime + 0.01) {
+  emitNote({ id, k, t });
   const buf = BANK[id]?.hits?.[k];
   if (buf) return playBuf(buf, t);
   const r = ROLL[id]?.[k], rb = r && BANK[id]?.hits?.[r[0]];

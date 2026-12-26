@@ -118,6 +118,7 @@ footer .wrap{color:#e8eef7}
 .side{background:linear-gradient(180deg,var(--kbd),#3a2790)}.side nav a[aria-current]{color:var(--kbd)}
 .auth-side .lmark{height:84px}.auth-side .logo span b,.auth-side .logo span small{color:var(--tq-ink)}
 
+@media(max-width:1290px){.logo span small{display:none}}
 @media(max-width:760px){
   .gates{grid-template-columns:repeat(2,minmax(0,1fr))}
   .home{margin-inline:12px;align-items:flex-start;min-height:470px;justify-content:center}

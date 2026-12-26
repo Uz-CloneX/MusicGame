@@ -2,9 +2,11 @@
 // keyin har bir sahifada pastki chap burchakda qahramon chiqib, nima qilishni emotsiya bilan aytib beradi.
 // Ovoz voice.js orqali ('guide' kaliti), ogʻiz harakati heroanim.js orqali ishlaydi.
 import { GUIDES, guideId, setGuideId } from '../lib/guidehero.js';
+import { liveHero } from '../lib/stage/stage.js';
 import { guideLine, guideName, GREET, BYE, EMOS } from './guidetext.js';
 
 let X = null;              // { hero, esc, voice, info(h) }
+let H = null; // burchakdagi jonli qahramon
 let lastH = null, line = null, my = 0, hideT = 0, emoT = 0, pend = false, busy = false, chooserOpen = false;
 const COLOR = { barchin: '#c2185b', alpomish: '#1f3f8a' };
 const $ = s => document.querySelector(s);
@@ -53,7 +55,8 @@ function show(gid, ln, extra = '') {
   el.style.setProperty('--gc', COLOR[gid] || '#0c7c7e');
   el.dataset.emo = ln.emo;
   const hb = el.querySelector('.yb-h');
-  if (hb.dataset.g !== gid) { hb.innerHTML = X.hero('guide'); hb.dataset.g = gid; }
+  if (hb.dataset.g !== gid) { H?.stop(); H = liveHero(hb, gid); hb.dataset.g = gid; }
+  H.pose(ln.emo);
   el.querySelector('.yb-n').textContent = guideName(gid);
   el.querySelector('.yb-t').textContent = line.text;
   el.classList.remove('closed');
@@ -86,9 +89,9 @@ function autoClose(silent) {
 }
 function flash(emo) {
   const el = $('#yb'); if (!el || el.hidden || !EMOS.includes(emo)) return;
-  el.dataset.emo = emo;
+  el.dataset.emo = emo; H?.pose(emo);
   clearTimeout(emoT);
-  emoT = setTimeout(() => { if (line) el.dataset.emo = line.emo; }, 2400);
+  emoT = setTimeout(() => { if (line) { el.dataset.emo = line.emo; H?.pose(line.emo); } }, 2400);
 }
 function syncMute() {
   const b = $('#yb .yb-mute'); if (!b) return;
@@ -112,6 +115,7 @@ function openChooser(again) {
 <div class="gch-g">${card('barchin', 'Qizlar uchun · doira chaladi')}${card('alpomish', 'Oʻgʻil bolalar uchun · doʻmbira chaladi')}</div>
 ${again ? '<button type="button" class="btn ghost sm" data-act="gdClose">Bekor qilish</button>' : ''}</div>`;
   document.body.append(ov);
+  for (const c of ov.querySelectorAll('.gch-c')) liveHero(c.querySelector('.gch-h'), c.dataset.g, 'joy');
   document.documentElement.classList.add('gch-open');
   ov.querySelector('.gch-c')?.focus();
   ov.addEventListener('keydown', e => {

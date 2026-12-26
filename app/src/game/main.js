@@ -9,6 +9,7 @@ import '../styles/tasks3.css';
 import '../styles/kuy.css';
 import '../styles/guide.css';
 import '../styles/milliy.css';
+import '../styles/stage.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR, learnOf } from '../lib/content.js';
@@ -19,6 +20,8 @@ import { ac, stopAll, play, playPattern, bell, osc, pluck, clap, stomp, PLAY } f
 import { playNote, playHit, loadSampleList, loadInstrument, BELL_ID } from '../lib/instsound.js';
 import { INST, instArt } from '../lib/instruments.js';
 import { SCENE_REGISTON, SCENE_BUXORO, SCENE_XIVA, panorama, SILUET, logoFull, gate, BRAND, TAGLINE } from '../lib/milliy.js';
+import { mountStage, STACT } from '../lib/stage/stage.js';
+import { stagePlan } from '../lib/stage/stageplan.js';
 import { voice } from '../lib/voice.js';
 import { heroKey } from '../lib/guidehero.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
@@ -792,7 +795,7 @@ const ACT = {
     } catch (e) { if (live()) { R.tip = null; R.tipBusy = false; vStation(); } toast(aiMsg(e)); }
   }
 };
-Object.assign(ACT, UACT, SACT, LGACT, T2ACT, T3ACT, CHACT, WXACT, KYACT, CPACT);
+Object.assign(ACT, UACT, SACT, LGACT, T2ACT, T3ACT, CHACT, WXACT, KYACT, CPACT, STACT);
 initCompanion({ hero, esc, voice, info: pageInfo });
 initWorkshop({ esc, toast, voice });
 initChal({ app, esc, hero, voice, spk, praise: pr });
@@ -887,6 +890,12 @@ function route(force) {
   lastRoute = h;
   companionRoute(h);
 }
+// Jonli sahna: sahifa har safar qayta chizilganda (topshiriq qadamlari) oʻz joyiga qaytariladi
+function stageSync() {
+  const h = location.hash.slice(1) || 'xarita', task = R && h.startsWith('bekat-') && R.step >= 0 ? (R.st.tasks || [])[R.step] : null;
+  mountStage(app, stagePlan(h, { task }), import.meta.env.BASE_URL);
+}
+new MutationObserver(stageSync).observe(app, { childList: true });
 const isMapPage = h => /^(xarita|mukofot)(-|$)/.test(h);
 function rerender() { const h = location.hash.slice(1) || 'xarita'; if (h.startsWith('bekat-')) { if (R) vStation(); } else if (isMapPage(h)) route(true); }
 addEventListener('hashchange', () => route());

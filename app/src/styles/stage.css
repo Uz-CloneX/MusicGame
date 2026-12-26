@@ -1,0 +1,43 @@
+/* Jonli qahramonlar: CharacterRig (rg-*) va CharacterStage (stg-*) */
+.rg{position:absolute;left:50%;bottom:0;transform-origin:50% 100%;pointer-events:none;contain:layout style}
+.rg-l{position:absolute;left:0;top:0;width:0;height:0}
+.rg-all{width:100%;height:100%}
+.rg-all,.rg-head,.rg-u,.rg-f,.rg-art,.rg-bow,.rg-stick{will-change:transform}
+.rg-i,.rg-art{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+.rg-art{left:0;top:0;filter:drop-shadow(0 4px 4px #0004)}
+.rg-art.photo{object-fit:contain;background:#fff;border-radius:14px;padding:4px}
+.rg-blink,.rg-m{opacity:0}.rg.blink .rg-blink{opacity:1}
+html[data-spk="barchin"][data-m="1"] .rg[data-hero="barchin"] .rg-m1,html[data-spk="barchin"][data-m="0"] .rg[data-hero="barchin"] .rg-m1,html[data-spk="barchin"][data-m="2"] .rg[data-hero="barchin"] .rg-m2,html[data-spk="barchin"][data-m="3"] .rg[data-hero="barchin"] .rg-m3,
+html[data-spk="alpomish"][data-m="1"] .rg[data-hero="alpomish"] .rg-m1,html[data-spk="alpomish"][data-m="0"] .rg[data-hero="alpomish"] .rg-m1,html[data-spk="alpomish"][data-m="2"] .rg[data-hero="alpomish"] .rg-m2,html[data-spk="alpomish"][data-m="3"] .rg[data-hero="alpomish"] .rg-m3{opacity:1}
+.rg-bow,.rg-stick{position:absolute;left:0;top:0;transform-origin:0 50%;border-radius:9px}
+.rg-bow{width:128px;height:5px;margin-top:-2px;background:linear-gradient(#5d3a1e 0 45%,#0000 45% 62%,#fff6df 62%);box-shadow:0 1px 2px #0005}
+.rg-stick{height:5px;margin-top:-2px;background:linear-gradient(90deg,#6b3d1c,#b9783f)}
+.rg-stick:after{content:"";position:absolute;right:-5px;top:-4px;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9ec4,#d6246e)}
+.rg-box{position:relative;overflow:visible}
+
+.stg{position:relative;height:clamp(250px,27vw,330px);margin:14px 0 18px;border-radius:26px;overflow:hidden;isolation:isolate;box-shadow:0 0 0 4px var(--sun),0 0 0 9px var(--kb),0 12px 22px #2a2a5c2e;margin-inline:9px}
+.stg.mini{height:clamp(200px,20vw,240px)}
+.stg-back{position:absolute;inset:0;z-index:-1;background:
+  radial-gradient(ellipse 34% 90% at 32% 100%,#fff8,#0000 70%),radial-gradient(ellipse 34% 90% at 68% 100%,#fff8,#0000 70%),
+  linear-gradient(90deg,#c4246c 0 3%,#e8568f 3% 5%,#c4246c 5% 7%,#0000 7% 93%,#c4246c 93% 95%,#e8568f 95% 97%,#c4246c 97%),
+  repeating-linear-gradient(90deg,#d6246e 0 14px,#f0509a 14px 28px) top/100% 18px no-repeat,
+  linear-gradient(light-dark(#8fe3ff,#2d2470),light-dark(#fff1c9,#6a3fa8))}
+/* old chetdagi suzani toʻsiq: rasmning pastki kesigi shu orqada qoladi */
+.stg:after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 50%,var(--sun) 0 4px,#fff 4px 6px,#0000 6.500px) 0 4px/34px 20px,linear-gradient(var(--sun) 0 3px,var(--kb) 3px)}
+.stg-slots{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;padding:0 13% 14px}
+.stg-back svg{position:absolute;left:50%;bottom:24px;height:74%;width:auto;transform:translateX(-50%);opacity:.38}
+.stg-s{position:relative;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;border-radius:22px}
+.stg-s:focus-visible{outline-offset:-6px}
+.stg-s:hover .rg{filter:brightness(1.05)}
+.stg-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.stg-bar{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:4;display:grid;gap:6px;justify-items:center}
+.stg-bar button{border:0;border-radius:999px;background:#fff;color:var(--navy);font:800 14px/1 Nunito,sans-serif;padding:0 14px;min-height:40px;white-space:nowrap;box-shadow:0 3px 0 #0003;cursor:pointer}
+.stg-bar button:first-child{background:var(--sun)}
+.stg-cap{position:absolute;left:50%;top:26px;transform:translateX(-50%);margin:0;z-index:4;font:800 17px/1 "Baloo 2",sans-serif;color:var(--navy);background:#ffffffe0;border-radius:999px;padding:7px 16px;white-space:nowrap}
+.stg-cap:empty{display:none}
+@media(max-width:600px){.stg,.stg.mini{height:290px}.stg-slots{padding-inline:0}.stg-bar{bottom:30px;grid-auto-flow:column}.stg-bar button{font-size:13px;padding:0 11px}.stg .rg{margin-bottom:62px}.stg-cap{display:none}.stg-slots{padding-bottom:0}}
+@media print{.stg{display:none}}
+/* yoʻlboshchi va tanlov oynasidagi jonli rasmlar */
+.yb-h.rg-box{width:124px;height:124px}
+.gch-h.rg-box{width:100%;max-width:230px;aspect-ratio:1}
+@media(max-width:600px){.yb-h.rg-box{width:88px;height:88px}}

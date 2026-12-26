@@ -223,7 +223,7 @@ export async function engine() {
     E.an = c.createAnalyser(); E.an.fftSize = 1024; E.abuf = new Float32Array(1024);
     E.bus.connect(E.mg).connect(E.lim).connect(E.an);
     // chiqish: oddiy (stereo) yoki «quloqchin» rejimi: chap quloq — CUE, oʻng quloq — master
-    E.norm = g(1); E.lim.connect(E.norm).connect(c.destination);
+    E.norm = g(1); E.lim.connect(E.norm).connect(c.destination); tapTo(E.lim);
     E.merge = c.createChannelMerger(2); E.sL = g(0); E.sR = g(0);
     E.cueBus.connect(E.sL).connect(E.merge, 0, 0); E.lim.connect(E.sR).connect(E.merge, 0, 1); E.merge.connect(c.destination);
     E.decks = { A: new Deck(E, 'A'), B: new Deck(E, 'B') };
