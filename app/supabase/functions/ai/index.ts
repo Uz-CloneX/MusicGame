@@ -20,7 +20,7 @@ import {
 import { notesText } from "../_shared/notes.js";
 import { HER, TYPES } from "../_shared/content.js";
 import { coachSummary } from "../_shared/coach.js";
-import { aiConfig, LlmError, openaiChat } from "../_shared/llm.js";
+import { aiConfig, chatWithFallback, LlmError } from "../_shared/llm.js";
 
 const CFG = aiConfig((k) => Deno.env.get(k));
 const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -74,10 +74,11 @@ const mapResult = (r: Record<string, unknown>) => ({
 });
 
 // Tanlangan AI ga bitta soʻrov. Javob — oddiy matn.
-async function ask(p: Prompt, effort: Effort, maxTokens: number): Promise<string> {
+// fast — bola kutib turgan soʻrovlar (suhbat, izoh): tez modellar birinchi
+async function ask(p: Prompt, effort: Effort, maxTokens: number, fast = false): Promise<string> {
   if (!CFG) throw new HttpError(500, "ai_not_configured");
   const messages: Msg[] = p.messages ?? [{ role: "user", content: p.user ?? "" }];
-  if (CFG.provider !== "anthropic") return await openaiChat(CFG, { system: p.system, messages, maxTokens });
+  if (CFG.provider !== "anthropic") return await chatWithFallback(CFG, { system: p.system, messages, maxTokens, effort }, { fast });
   const msg = await claude().beta.messages.create({
     model: CFG.model,
     max_tokens: maxTokens,
@@ -136,7 +137,7 @@ Deno.serve(async (req) => {
         const t = st && Array.isArray(st.tasks) && Number.isInteger(step) ? st.tasks[step] : null;
         if (!t) throw new HttpError(400, "bad_task");
         const answer = (body.answer ?? {}) as Record<string, unknown>;
-        const text = await ask(tipPrompt(st, t, answer), "low", 4000);
+        const text = await ask(tipPrompt(st, t, answer), "low", 4000, true);
         return reply(200, { text, score: evalAnswer(t, answer).score });
       }
 
@@ -163,8 +164,11 @@ Deno.serve(async (req) => {
         const history = (Array.isArray(body.history) ? body.history : []).slice(-8)
           .filter((m): m is { role: string; text: string } => !!m && typeof m === "object" && typeof (m as { text?: unknown }).text === "string")
           .map((m) => ({ role: m.role === "hero" ? "hero" : "kid", text: m.text }));
-        const p = chatPrompt({ hero, station, task, topic, history, message });
-        const out = parseChat(await ask(p, "low", 3000));
+        // bola turgan boʻlim (bekat yoki mavzu boʻlmasa): nomi va qisqa taʼrifi brauzerdan keladi — faqat maʼlumot sifatida
+        const pg = (body.page ?? null) as { title?: unknown; about?: unknown } | null;
+        const page = !station && !topic && pg && typeof pg === "object" && pg.title ? { title: cleanKidText(pg.title, 80), about: cleanKidText(pg.about, 500) } : null;
+        const p = chatPrompt({ hero, station, task, topic, page, history, message });
+        const out = parseChat(await ask(p, "medium", 3000, true));
         // Bolaning suhbati pedagog va ota-onaga koʻrinadi (60 kun saqlanadi)
         if (quota.student) await db.rpc("chat_log_add", { hero, kid_text: message, hero_text: out.text });
         return reply(200, { ...out, hero });

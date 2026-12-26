@@ -1,8 +1,8 @@
 // Ovoz provayderlari. Tartib .env dagi VITE_VOICE_PROVIDERS bilan belgilanadi (vergul bilan):
 //   cloud   — qahramonlarning haqiqiy oʻzbekcha ovozi (Gemini TTS):
 //             1) ilova bilan birga keladigan ovoz paketi (public/voice, scripts/gen-voice.mjs),
-//             2) umumiy kesh — Supabase Storage «tts» (kimdir avval eshitgan gap, kirishsiz ham ishlaydi),
-//             3) Edge Function «tts» — yangi gapni yaratadi va keshga qoʻyadi (bola/pedagog sessiyasi kerak)
+//             2) Edge Function «tts» — umumiy keshni (Storage «tts») tekshiradi, boʻlmasa yangi ovoz yaratadi
+//                (bola/pedagog sessiyasi va manifest.cloud = true kerak)
 //   claude  — sahifa claude.ai ichida ochilganda Claude ovozi (sinov bosqichi uchun)
 //   browser — brauzerning oʻz ovozi, faqat oʻzbekcha ovoz oʻrnatilgan boʻlsa
 //   browser_tr — oʻzbekcha ovoz boʻlmasa, turkcha ovoz (lotin yozuvini taxminan toʻgʻri oʻqiydi)
@@ -41,31 +41,41 @@ const PROVIDERS = {
       a.onerror = () => res(started);
       a.play().catch(e => res(e?.name === 'NotAllowedError')); // ruxsat hali yoʻq — boshqa ovozga oʻtmaymiz
     });
-    async function synth(text, hero) {
-      if (!sb) return null;
+    async function synth(text, hero, cache = true) {
+      if (!CLOUD || !sb) return null;
       const { data: { session } } = await sb.auth.getSession();
       if (!session) return null;
       const r = await fetch(`${SUPABASE_URL}/functions/v1/tts`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, hero })
+        body: JSON.stringify({ text, hero, cache })
       }).catch(() => null);
       if (!r?.ok) return null;
       return URL.createObjectURL(await r.blob());
     }
+    let turn = 0;
     return {
       name: 'cloud',
-      async speak(text, hero) {
+      async speak(text, hero, { live = false } = {}) {
         stopped = false;
-        const k = voiceKey(voiceOf(hero), text);
+        const my = ++turn, gone = () => stopped || my !== turn, k = voiceKey(voiceOf(hero), text);
         if (PACK.has(k)) return playUrl(`${BASE}voice/${k}.mp3`);
         if (made.has(k)) return playUrl(made.get(k));
-        if (!CLOUD) return false; // brauzer ovoziga (boʻlsa) oʻtiladi
-        if (sb && await playUrl(`${SUPABASE_URL}/storage/v1/object/public/tts/${k}.mp3`)) return true;
-        if (stopped) return true;
-        const url = await synth(text, hero);
-        if (stopped) return true;
-        if (!url) return false;
+        if (live) {
+          // AI javobi: gaplar alohida yaratiladi — birinchisi tayyor boʻlishi bilan eshitiladi. Umumiy keshga yozilmaydi.
+          const parts = (text.match(/[^.!?…]+[.!?…]*/g) || [text]).map(s => s.trim()).filter(s => /\p{L}/u.test(s)).slice(0, 5), jobs = parts.map(s => synth(s, hero, false));
+          for (let i = 0; i < jobs.length; i++) {
+            const url = await jobs[i];
+            if (gone()) return true;
+            if (!url) return i > 0;
+            await playUrl(url); URL.revokeObjectURL(url);
+            if (gone()) return true;
+          }
+          return true;
+        }
+        const url = await synth(text, hero); // funksiyaning oʻzi avval umumiy keshni tekshiradi
+        if (gone()) return true;
+        if (!url) return false; // brauzer ovoziga (boʻlsa) oʻtiladi
         made.set(k, url);
         return playUrl(url);
       },
@@ -164,7 +174,8 @@ export const voice = {
   /** Gapirish hodisalari: f('start', matn, qahramon) va f('end') — qahramon animatsiyasi uchun */
   onSpeak(f) { speakers.add(f); return () => speakers.delete(f); },
   stop() { n++; active?.stop(); backup?.stop(); emit('end'); },
-  async speak(text, hero) {
+  /** o.live — AI ning yangi javobi (boʻlaklab yaratiladi, umumiy keshga yozilmaydi) */
+  async speak(text, hero, o = {}) {
     hero = heroKey(hero); // 'guide' → tanlangan yoʻlboshchi
     text = voiceText(text);
     if (!active || !text) return;
@@ -172,10 +183,10 @@ export const voice = {
     backup?.stop();
     emit('start', text, hero);
     try {
-      const ok = await p.speak(text, hero);
+      const ok = await p.speak(text, hero, o);
       if (ok === false && backup && my === n) await backup.speak(text, hero);
     } catch (e) {
-      if (e?.fatal && my === n) { disabled.add(p.name); await pick(); if (active) return voice.speak(text, hero); }
+      if (e?.fatal && my === n) { disabled.add(p.name); await pick(); if (active) return voice.speak(text, hero, o); }
     } finally {
       if (my === n) emit('end'); // yangi gap boshlangan boʻlsa, uning animatsiyasi davom etadi
     }

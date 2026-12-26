@@ -4,9 +4,10 @@
 //
 //   node scripts/gen-voice.mjs            — yetishmayotgan gaplarni yaratish (bor fayllar tashlab ketiladi)
 //   node scripts/gen-voice.mjs --dry      — faqat sanash
-//   node scripts/gen-voice.mjs --only=guide|stations  --limit=50  --prune (roʻyxatda yoʻq fayllarni oʻchirish)
+//   node scripts/gen-voice.mjs --only=guide|stations|chat|songs  --limit=50  --sec=55 (shu soniyadan keyin toʻxtash)  --par=3  --prune (roʻyxatda yoʻq fayllarni oʻchirish)
 //
 // Kalit gitignored app/deploy/supabase/ai.env (AI_API_KEY) dan oʻqiladi va hech qachon chop etilmaydi.
+// Avval Gemini Live ovoz modeli (transkript asl matn bilan solishtiriladi), u ishlamasa — TTS modellari.
 // Bepul tarifda kunlik limit tugasa, skript toʻxtaydi — keyinroq qayta ishga tushirilsa, qolganidan davom etadi.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -14,11 +15,14 @@ import { Mp3Encoder } from '@breezystack/lamejs';
 import { TTS_MODEL, TTS_MODELS, voiceOf, voiceKey, voiceText } from '../supabase/functions/_shared/voicekey.js';
 import { DEF, DEF_MAPS, taskSpeech } from '../supabase/functions/_shared/content.js';
 import { GUIDES } from '../src/lib/guidehero.js';
-import { guideTexts } from '../src/game/guidetext.js';
+import { guideTexts, songTexts } from '../src/game/guidetext.js';
+import { localTexts } from '../src/game/places.js';
+import { liveTts, sameText, similarity } from '../supabase/functions/_shared/livetts.js';
 
 const ROOT = resolve(import.meta.dirname, '..'), OUT = resolve(ROOT, 'public/voice');
 const arg = n => process.argv.find(a => a.startsWith(`--${n}`))?.split('=')[1] ?? (process.argv.includes(`--${n}`) ? true : null);
 const DRY = !!arg('dry'), ONLY = arg('only'), LIMIT = +(arg('limit') || 1e9), PRUNE = !!arg('prune');
+const SEC = +(arg('sec') || 1e9), PAR = +(arg('par') || 3), T0 = Date.now();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** [{hero, text, key}] — muhimi birinchi: yoʻlboshchilar, keyin bekatlar */
@@ -30,12 +34,15 @@ export function voiceList() {
     if (!seen.has(key)) { seen.add(key); out.push({ hero, text, key }); }
   };
   // ikkala yoʻlboshchi navbatma-navbat (limit tugasa ham ikkalasida bir xil sahifalar boʻladi)
-  if (ONLY !== 'stations') { const L = GUIDES.map(g => guideTexts(g)); for (let i = 0; i < Math.max(...L.map(x => x.length)); i++) GUIDES.forEach((g, j) => L[j][i] && add(g, L[j][i])); }
-  if (ONLY !== 'guide') for (const st of [...DEF, ...DEF_MAPS]) {
+  const both = f => { const L = GUIDES.map(f); for (let i = 0; i < Math.max(...L.map(x => x.length)); i++) GUIDES.forEach((g, j) => L[j][i] && add(g, L[j][i])); };
+  if (!ONLY || ONLY === 'guide') both(guideTexts);
+  if (!ONLY || ONLY === 'stations') for (const st of [...DEF, ...DEF_MAPS]) {
     if (st.active === false) continue;
     add(st.hero, (st.speech || []).filter(Boolean).join(' '));
     for (const t of st.tasks || []) add(st.hero, taskSpeech(t));
   }
+  if (!ONLY || ONLY === 'chat') both(localTexts); // suhbatdagi tayyor javoblar
+  if (!ONLY || ONLY === 'songs') both(songTexts);
   return out;
 }
 
@@ -61,7 +68,38 @@ function apiKey() {
 }
 
 class Stop extends Error { }
-let mi = 0; // joriy model (TTS_MODELS); kunlik limit tugasa keyingisiga oʻtiladi
+
+// Live ovozining oʻz transkripti baʼzan jumlani tushirib qoldiradi (audio toʻliq boʻlsa ham) — unda ikkinchi model eshitib yozadi
+const EARS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+async function hear(key, mp3) {
+  for (let k = 0; k < 4; k++) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${EARS[k % 2]}:generateContent`, { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ inlineData: { mimeType: 'audio/mpeg', data: mp3.toString('base64') } }, { text: 'Transcribe this Uzbek audio word for word in Latin script. Output only the transcript.' }] }] }) });
+      if (r.ok) return (await r.json()).candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    } catch { /* keyingi urinish */ }
+    await sleep(4000 * (k + 1));
+  }
+  return null;
+}
+let liveOff = false, quota = 0; // Live uzoq vaqt limitda qolsa — oddiy TTS modellariga oʻtiladi
+async function speech(key, x) {
+  for (let k = 0; !liveOff && k < 4; k++) {
+    try {
+      const r = await liveTts({ key, text: x.text, voice: voiceOf(x.hero), hero: x.hero });
+      quota = 0;
+      if (sameText(x.text, r.transcript)) return r;
+      const heard = await hear(key, encodeMp3(r.pcm, r.sr).mp3);
+      if (heard && similarity(x.text, heard) >= 0.8) return r;
+      console.log(`  mos kelmadi: ${x.text.slice(0, 45)} → ${String(heard ?? r.transcript).slice(0, 60)}`);
+    } catch (e) {
+      if (e.code === 'quota') { k--; if (++quota > 12) { liveOff = true; console.log('  Live: limit tugadi —', e.message.slice(0, 100)); break; } await sleep(12000); continue; }
+      console.log('  Live:', e.code, e.message.slice(0, 100)); await sleep(1500 * (k + 1));
+    }
+  }
+  if (!liveOff) throw new Error(`Live bu gapni toʻgʻri oʻqimadi: ${x.text.slice(0, 50)}`);
+  return tts(key, x.text, voiceOf(x.hero));
+}let mi = 0; // joriy model (TTS_MODELS); kunlik limit tugasa keyingisiga oʻtiladi
 async function tts(key, text, voice) {
   for (let k = 0; k < 8; k++) {
     let r, j;
@@ -119,9 +157,10 @@ if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || proc
   const queue = todo.slice(0, LIMIT);
   const worker = async () => {
     while (queue.length && !stop) {
+      if ((Date.now() - T0) / 1000 > SEC) { stop = 'vaqt tugadi (--sec), qayta ishga tushirsangiz davom etadi'; break; }
       const x = queue.shift();
       try {
-        const { pcm, sr } = await tts(key, x.text, voiceOf(x.hero));
+        const { pcm, sr } = await speech(key, x);
         const { mp3, sec } = encodeMp3(pcm, sr);
         writeFileSync(resolve(OUT, x.key + '.mp3'), mp3);
         done++; bytes += mp3.length;
@@ -133,7 +172,7 @@ if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || proc
       }
     }
   };
-  await Promise.all([worker()]); // bepul tarifda daqiqalik limit kichik — bitta navbat
+  await Promise.all(Array.from({ length: PAR }, worker));
   const n = writeManifest(all);
   console.log(`\nYaratildi: ${done} ta (${Math.round(bytes / 1024)} KB). Paketda: ${n} / ${all.length}.${stop ? ` Toʻxtadi: ${stop}` : ''}`);
 }

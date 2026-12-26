@@ -24,6 +24,8 @@ export function initCompanion(x) {
   document.addEventListener('pointerdown', wake, true);
   document.addEventListener('keydown', wake, true);
   document.addEventListener('mq:emo', e => flash(e.detail));
+  // mavzu yuklangach — uning nomi bilan (jim) yangilanadi
+  document.addEventListener('mq:topic', () => { const g = guideId(); if (g && lastH?.startsWith('mavzu-')) show(g, guideLine(lastH, g, X.info?.(lastH) || {})); });
   X.voice.onChange?.(syncMute);
   X.voice.onSpeak?.(st => {
     if (st === 'start') clearTimeout(hideT);

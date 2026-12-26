@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { DEF, cleanTask, SND, taskCrit } from '../supabase/functions/_shared/content.js';
 import { evalAnswer, tipPrompt, kidPrompt, groupPrompt, genPrompt, parseTasks, stationPrompt, parseStation, chatPrompt, parseChat, cleanKidText, reportPrompt } from '../supabase/functions/_shared/prompts.js';
 import { coachSummary, kidMessage, alertsFor } from '../supabase/functions/_shared/coach.js';
-import { aiConfig, openaiChat, LlmError, PRESETS } from '../supabase/functions/_shared/llm.js';
+import { aiConfig, openaiChat, chatWithFallback, LlmError, PRESETS } from '../supabase/functions/_shared/llm.js';
 
 const zumrad = DEF.find(s => s.id === 'zumrad'), xazina = DEF.find(s => s.id === 'xazina'), tarvuz = DEF.find(s => s.id === 'tarvuz');
 
@@ -164,4 +164,18 @@ test('universal ulagich: provayder tanlash va OpenAI-mos soʻrov', async () => {
   await assert.rejects(openaiChat(g, { messages: [] }, async () => { throw new TypeError('net'); }), e => e.code === 'busy');
   const filtered = async () => new Response(JSON.stringify({ choices: [{ message: { content: '' }, finish_reason: 'content_filter' }] }));
   await assert.rejects(openaiChat(g, { messages: [] }, filtered), e => e.code === 'refused');
+});
+
+test('zaxira model: band yoki yopilgan model oʻrniga keyingisi javob beradi', async () => {
+  const cfg = aiConfig(k => ({ AI_PROVIDER: 'gemini', AI_API_KEY: 'k', AI_MODEL: 'asosiy', AI_FALLBACKS: 'tez1, tez2,asosiy' })[k]);
+  assert.deepEqual(cfg.fallbacks, ['tez1', 'tez2']);
+  const run = async (plan, o) => {
+    const asked = [];
+    const fetchFn = async (_u, i) => { const m = JSON.parse(i.body).model; asked.push(m); const s = plan[m]; return s === 'ok' ? new Response(JSON.stringify({ choices: [{ message: { content: 'Salom' } }] })) : new Response('x', { status: s }); };
+    try { return { text: await chatWithFallback(cfg, { messages: [] }, { ...o, fetchFn }), asked }; } catch (e) { return { code: e.code, asked }; }
+  };
+  assert.deepEqual(await run({ asosiy: 503, tez1: 404, tez2: 'ok' }, {}), { text: 'Salom', asked: ['asosiy', 'tez1', 'tez2'] });
+  assert.deepEqual(await run({ asosiy: 'ok', tez1: 'ok' }, { fast: true }), { text: 'Salom', asked: ['tez1'] });
+  assert.deepEqual(await run({ asosiy: 503, tez1: 429, tez2: 404 }, {}), { code: 'busy', asked: ['asosiy', 'tez1', 'tez2'] });
+  assert.deepEqual(await run({ asosiy: 401 }, {}), { code: 'ai_not_configured', asked: ['asosiy'] });
 });

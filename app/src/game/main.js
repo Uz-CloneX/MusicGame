@@ -26,6 +26,7 @@ import { vLearn, vTopic, learnStop, curTopic, LGACT, initLearnGame } from './lea
 import { vChal, chalStop, CHACT, initChal } from './chal.js';
 import { vKuy, kuyStop, KYACT, initKuy } from './kuyyarat.js';
 import { initCompanion, companionRoute, CPACT } from './companion.js';
+import { placeInfo, pageForAI, localAnswer } from './places.js';
 import { workExtraHtml, mountWorkExtra, workExtraStop, WXACT, initWorkshop } from './workshop.js';
 import { aiEnabled, callAI, aiMsg } from '../lib/ai.js';
 import { coachSummary, kidMessage, BADGES, BADGE } from '../lib/coach.js';
@@ -559,9 +560,18 @@ function afterPick() { if (R && R.step < 0) ACT.next(); else route(true); }
 
 /* ---------- gapiradigan agent: ertak qahramoni bilan suhbat ---------- */
 // Bola mikrofon orqali gapiradi yoki tayyor tugmalarni bosadi; qahramon ovoz chiqarib javob beradi.
-const C = { msgs: [], chips: [], busy: false, err: '', mic: null };
+const C = { msgs: [], chips: [], busy: false, err: '', mic: null, at: null, loc: {} };
 const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
-function chatAllowed() { return aiEnabled && isKid(); }
+// Suhbat hamma boʻlimda ochiq. Guruh kodi bilan kirgan bola — AI bilan; mehmon — tayyor javoblar bilan gaplashadi.
+function chatAllowed() { return true; }
+const chatAI = () => aiEnabled && isKid() && !NET.offline;
+const curHash = () => location.hash.slice(1) || 'xarita';
+function pageInfo(h = curHash()) {
+  if (h.startsWith('bekat-')) { const st = S.stations.find(s => s.id === h.slice(6)); return { title: st?.title, types: (st?.tasks || []).map(t => t.type) }; }
+  if (h.startsWith('mavzu-')) return { title: curTopic()?.title };
+  return {};
+}
+const curPlace = () => placeInfo(curHash(), heroKey('guide'), pageInfo());
 function chatCtx() {
   if (R && (location.hash || '').startsWith('#bekat-')) {
     const n = (R.st.tasks || []).length;
@@ -572,20 +582,23 @@ function chatCtx() {
   return { station: null, step: null, hero: heroKey('guide'), title: '' };
 }
 function defaultChips(ctx) {
+  if (!chatAI()) return curPlace().chips; // tayyor javobi bor savollar
   if (ctx.topic) return ['Bu mavzu nima haqida?', 'Menga qiziq maʼlumot ayt', 'Menga savol ber'];
   if (ctx.step != null) return ['Yordam ber', 'Bu qanday cholgʻu?', 'Menga topishmoq ayt'];
   if (ctx.station) return ['Bu bekat nima haqida?', 'Menga topishmoq ayt', 'Qoʻshiq aytib ber'];
-  return ['Dutor haqida aytib ber', 'Menga topishmoq ayt', 'Alla nima?', 'Qaysi bekatga boray?'];
+  return curPlace().chips;
 }
 function chatModal() {
-  const ctx = chatCtx(), h = HER[ctx.hero]?.n || 'Aziza', chips = C.chips.length ? C.chips : defaultChips(ctx);
-  const greet = `Salom! Men ${h}man. Menga musiqa haqida savol ber yoki pastdagi tugmalardan birini bos!`;
+  // boshqa boʻlimga oʻtilsa — suhbat yangidan, shu boʻlim haqidagi gap bilan boshlanadi
+  if (C.at !== curHash()) Object.assign(C, { at: curHash(), msgs: [], chips: [], err: '', loc: {} });
+  const ctx = chatCtx(), h = HER[ctx.hero]?.n || 'Aziza', chips = C.chips.length ? C.chips : defaultChips(ctx), ai = chatAI();
+  const greet = ctx.station ? `Men ${h}man. «${ctx.title}» bekatidamiz. Topshiriq qiyin boʻlsa, soʻra — yoʻl koʻrsataman!` : curPlace().greet;
   modal(`<div class="chat"><div class="chat-h"><div class="mini-hero">${hero(ctx.hero)}</div><div><h2>${esc(h)} bilan suhbat</h2><p class="mut small">${canListen ? 'Mikrofonni bosib gapiring yoki tugmani tanlang.' : 'Tugmani tanlang yoki savolingizni yozing.'}</p></div></div>
   <div class="chat-log" id="chatLog" aria-live="polite">${[{ role: 'hero', text: greet, hero: ctx.hero }, ...C.msgs].map(m => m.role === 'kid' ? `<div class="cm kid"><span>${esc(m.text)}</span></div>` : `<div class="cm hero"><span class="bubble">${spk(m.text, m.hero)}${esc(m.text)}</span></div>`).join('')}${C.busy ? '<div class="cm hero"><span class="bubble typing" aria-label="Oʻylayapti"><i></i><i></i><i></i></span></div>' : ''}</div>
   ${C.err ? `<p class="note" role="alert">${esc(C.err)}</p>` : ''}
   <div class="chips">${chips.map(c => `<button class="btn ghost sm" data-act="chatChip" data-t="${esc(c)}" ${C.busy ? 'disabled' : ''}>${esc(c)}</button>`).join('')}</div>
   <form id="chatF" class="chat-in">${canListen ? `<button type="button" class="mic ${C.mic ? 'on' : ''}" data-act="chatMic" aria-label="${C.mic ? 'Tinglashni toʻxtatish' : 'Gapirish'}" ${C.busy ? 'disabled' : ''}>${MIC}</button>` : ''}<input name="m" maxlength="300" autocomplete="off" placeholder="${C.mic ? 'Tinglayapman…' : 'Savolingiz…'}" aria-label="Xabar"><button class="btn tq sm" ${C.busy ? 'disabled' : ''}>Yuborish</button></form>
-  <div class="row" style="justify-content:space-between"><span class="mut small">Suhbat tarbiyachingiz va ota-onangizga ham koʻrinadi.</span><button class="btn ghost sm" data-act="chatClose">Yopish</button></div></div>`);
+  <div class="row" style="justify-content:space-between"><span class="mut small">${ai ? 'Suhbat tarbiyachingiz va ota-onangizga ham koʻrinadi.' : 'Hozir qahramon tayyor javoblardan gapiradi. AI bilan erkin suhbat uchun guruh kodi bilan kiring.'}</span><button class="btn ghost sm" data-act="chatClose">Yopish</button></div></div>`);
   const log = $('#chatLog'); if (log) log.scrollTop = log.scrollHeight;
 }
 const chatOpen = () => isModalOpen() && !!$('.chat');
@@ -594,18 +607,29 @@ async function chatSend(text) {
   if (!text || C.busy) return;
   if (C.mic) { C.mic.stop(); C.mic = null; }
   voice.stop(); stopAll();
-  const ctx = chatCtx(), history = C.msgs.slice(-8).map(m => ({ role: m.role, text: m.text }));
-  C.msgs.push({ role: 'kid', text }); C.busy = true; C.err = ''; C.chips = [];
+  if (C.at !== curHash()) Object.assign(C, { at: curHash(), msgs: [], chips: [], err: '', loc: {} });
+  const place = curPlace(), at = C.at, ctx = chatCtx(), history = C.msgs.slice(-8).map(m => ({ role: m.role, text: m.text }));
+  C.msgs.push({ role: 'kid', text }); C.err = ''; C.chips = [];
+  const local = () => { const a = localAnswer(text, place, C.loc); if (!a) return false; C.msgs.push({ role: 'hero', text: a.text, hero: ctx.hero }); C.chips = a.chips; C.busy = false; if (chatOpen()) chatModal(); voice.speak(a.text, ctx.hero); return true; };
+  if (!chatAI()) {
+    if (!local()) { C.err = 'Bu savolga tayyor javobim yoʻq. Guruh kodi bilan kirsangiz, AI bilan erkin gaplashamiz.'; C.chips = place.chips; if (chatOpen()) chatModal(); }
+    return;
+  }
+  C.busy = true;
   chatModal();
   try {
-    const r = await callAI('chat', { message: text, station: ctx.station, step: ctx.step, hero: ctx.hero, history, ...(ctx.topic ? { topic: ctx.topic } : {}) });
+    const r = await callAI('chat', { message: text, station: ctx.station, step: ctx.step, hero: ctx.hero, history, ...(ctx.topic ? { topic: ctx.topic } : {}), ...(!ctx.station && !ctx.topic ? { page: pageForAI(place) } : {}) });
+    if (C.at !== at) { C.busy = false; return; } // javob kelguncha bola boshqa boʻlimga oʻtib ketdi
     C.msgs.push({ role: 'hero', text: r.text, hero: r.hero || ctx.hero }); C.chips = r.chips || [];
     if (C.msgs.length > 30) C.msgs = C.msgs.slice(-30);
     C.busy = false;
     if (chatOpen()) chatModal();
-    voice.speak(r.text, r.hero || ctx.hero);
+    voice.speak(r.text, r.hero || ctx.hero, { live: true });
   } catch (e) {
-    C.busy = false; C.err = aiMsg(e);
+    C.busy = false;
+    if (C.at !== at) return;
+    if (local()) return; // AI band — tayyor javob bor boʻlsa, bola javobsiz qolmaydi
+    C.err = aiMsg(e); C.chips = place.chips;
     if (chatOpen()) chatModal();
   }
 }
@@ -613,7 +637,7 @@ async function chatSend(text) {
 /* ---------- hodisalar ---------- */
 const ACT = {
   go: b => { location.hash = b.dataset.h; },
-  chat: () => { if (!chatAllowed()) return toast('Suhbat uchun avval guruh kodi bilan kiring.'); C.err = ''; chatModal(); },
+  chat: () => { C.err = ''; chatModal(); },
   chatClose: () => { if (C.mic) { C.mic.stop(); C.mic = null; } voice.stop(); close(); },
   chatChip: b => chatSend(b.dataset.t),
   chatMic: b => {
@@ -760,7 +784,7 @@ const ACT = {
   }
 };
 Object.assign(ACT, UACT, SACT, LGACT, T2ACT, T3ACT, CHACT, WXACT, KYACT, CPACT);
-initCompanion({ hero, esc, voice, info: h => (h.startsWith('bekat-') ? { title: S.stations.find(s => s.id === h.slice(6))?.title } : {}) });
+initCompanion({ hero, esc, voice, info: pageInfo });
 initWorkshop({ esc, toast, voice });
 initChal({ app, esc, hero, voice, spk, praise: pr });
 initKuy({ app, esc, hero, voice, spk, praise: pr });

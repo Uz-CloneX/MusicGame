@@ -8,6 +8,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { Mp3Encoder } from "npm:@breezystack/lamejs@1.2.7";
 import { TTS_MODEL, voiceOf, voiceKey, voiceText } from "../_shared/voicekey.js";
+import { liveTts } from "../_shared/livetts.js";
 import { HER } from "../_shared/content.js";
 
 const KEY = Deno.env.get("GEMINI_TTS_KEY") ?? (Deno.env.get("AI_PROVIDER") === "gemini" ? Deno.env.get("AI_API_KEY") : undefined);
@@ -70,7 +71,7 @@ Deno.serve(async (req) => {
 
   const auth = req.headers.get("Authorization");
   if (!auth?.startsWith("Bearer ")) return json(401, { error: "auth_required" });
-  let body: { text?: unknown; hero?: unknown };
+  let body: { text?: unknown; hero?: unknown; cache?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -82,10 +83,12 @@ Deno.serve(async (req) => {
   const hero = HER[String(body.hero ?? "") as keyof typeof HER] ? String(body.hero) : "aziza";
   const voice = voiceOf(hero), key = voiceKey(voice, text), path = `${key}.mp3`;
   const url = Deno.env.get("SUPABASE_URL")!;
-  const head = { ...cors(req), "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=604800" };
+  const head = { ...cors(req), "Content-Type": "audio/mpeg", "Cache-Control": body.cache === false ? "no-store" : "public, max-age=604800" };
 
   // kesh: boshqa bola allaqachon eshitgan boʻlsa — limit sarflanmaydi
-  const hit = await fetch(`${url}/storage/v1/object/public/tts/${path}`).catch(() => null);
+  // cache: false — AI suhbat javobi: bolaning suhbatiga oid gap ochiq omborga yozilmaydi
+  const cache = body.cache !== false;
+  const hit = !cache ? null : await fetch(`${url}/storage/v1/object/public/tts/${path}`).catch(() => null);
   if (hit?.ok) return new Response(await hit.arrayBuffer(), { headers: head });
 
   const db = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!, {
@@ -96,11 +99,15 @@ Deno.serve(async (req) => {
   if (!quota?.ok) return json(quota?.error === "daily_limit" ? 429 : 403, { error: quota?.error ?? "forbidden" });
 
   try {
-    const { pcm, sr } = await gemini(text, voice);
+    // avval Live ovoz modeli (bepul limiti katta), ishlamasa — oddiy TTS
+    const { pcm, sr } = await liveTts({ key: KEY!, text, voice, hero, timeoutMs: 45000 }).catch((e) => {
+      console.error("Live TTS:", e instanceof Error ? e.message : e);
+      return gemini(text, voice);
+    });
     const audio = mp3(pcm, sr);
     // umumiy keshga yozish (service role); xato boʻlsa ham ovoz qaytariladi
     const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (svc) {
+    if (svc && cache) {
       const admin = createClient(url, svc, { auth: { persistSession: false, autoRefreshToken: false } });
       const { error: upErr } = await admin.storage.from("tts").upload(path, audio, { contentType: "audio/mpeg", upsert: true, cacheControl: "604800" });
       if (upErr) console.error("TTS kesh:", upErr.message);

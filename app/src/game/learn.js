@@ -95,6 +95,7 @@ export async function vTopic(id) {
   ${media.length ? `<section><h2>Koʻramiz va tinglaymiz</h2><div class="litems">${media.map(it => itemHtml(it, h)).join('')}</div></section>` : ''}
   ${links.length ? `<section><h2>Mashq qilamiz</h2><div class="lgos">${links.map(l => `<a class="btn tq" href="${X.esc(l.data.href)}">▶ ${X.esc(l.title || 'Mashqqa oʻtish')}</a>`).join('')}</div>${links.map(l => noteBubble(l.ai_note, h)).join('')}</section>` : ''}
   ${!items.length ? '<p class="mut">Bu mavzuga hali materiallar qoʻshilmagan.</p>' : ''}</div>`;
+  document.dispatchEvent(new CustomEvent('mq:topic')); // yoʻlboshchi mavzu nomini aytadi
   say(intro, h);
 }
 

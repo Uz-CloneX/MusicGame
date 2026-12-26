@@ -16,10 +16,10 @@ npm run voice          # yetishmayotgan gaplarni yaratadi (bor fayllar tashlab k
 npm run voice -- --dry # faqat sanaydi
 ```
 
-Kalit: gitignored `deploy/supabase/ai.env` dagi `AI_API_KEY` (Gemini). **Bepul tarifda har bir TTS modeli kuniga
-atigi 10 ta soʻrov beradi** (4 ta model navbat bilan ishlatiladi — kuniga ~35–40 ta gap). Toʻliq paket (~514 gap)
-uchun Google AI Studio'da toʻlovni yoqish kerak — narxi butun paket uchun taxminan 1–2 dollar.
-Toʻlov yoqilgach: `supabase secrets unset TTS_PROVIDER` (tts funksiyasini yoqish) va `npm run voice -- --cloud=on`.
+Kalit: gitignored `deploy/supabase/ai.env` dagi `AI_API_KEY` (Gemini). Asosiy yoʻl — Gemini **Live** ovoz modeli
+(`_shared/livetts.js`): bir vaqtda 3 ta ulanish, daqiqasiga taxminan 8 ta gap. Har bir yozuv qayta eshitib tekshiriladi,
+matnga mos kelmasa — qayta yoziladi. Live ishlamasa, oddiy TTS modellari ishlatiladi (bepul tarifda har biriga kuniga 10 ta soʻrov).
+Yozish uzilib qolsa, `npm run voice` qolgan joyidan davom etadi.
 
 Matn oʻzgarsa (masalan, `src/game/guidetext.js`), kalit ham oʻzgaradi — `npm run voice` yangi gapni yozadi;
 eskilarini `npm run voice -- --prune` oʻchiradi.

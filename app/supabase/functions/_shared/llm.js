@@ -39,17 +39,44 @@ export function aiConfig(env) {
   const baseUrl = (g('AI_BASE_URL') || PRESETS[provider] || '').replace(/\/+$/, '');
   const apiKey = g('AI_API_KEY'), model = g('AI_MODEL');
   if (!baseUrl || !model || (!apiKey && provider !== 'ollama')) return null;
-  return { provider, baseUrl, apiKey, model };
+  // zaxira modellar: AI_FALLBACKS (vergul bilan) yoki Gemini uchun standart roʻyxat
+  const fb = g('AI_FALLBACKS') ? g('AI_FALLBACKS').split(',') : provider === 'gemini' ? GEMINI_FALLBACKS : [];
+  return { provider, baseUrl, apiKey, model, fallbacks: fb.map(s => s.trim()).filter(s => s && s !== model) };
+}
+
+/** Tez (yengil) modellar birinchi turadi — bola uzoq kutmasligi uchun */
+export const GEMINI_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
+
+/**
+ * Navbat bilan bir nechta modelda soʻrash: model band, sekin, yopilgan yoki boʻsh javob bersa — keyingisiga oʻtiladi.
+ * fast — bola suhbati: avval tez modellar, asosiy model oxirida; aks holda avval asosiy model.
+ * @param {{ provider: string, model: string, baseUrl?: string, apiKey?: string, fallbacks?: string[] }} cfg
+ * @param {{ system?: string, messages: { role: string, content: string }[], maxTokens?: number, effort?: string }} req
+ * @param {{ fast?: boolean, fetchFn?: typeof fetch }} [o]
+ */
+export async function chatWithFallback(cfg, req, { fast = false, fetchFn = globalThis.fetch } = {}) {
+  const fb = cfg.fallbacks || [], list = fast ? [...fb.slice(0, 2), cfg.model] : [cfg.model, ...fb];
+  let last = null;
+  for (let i = 0; i < list.length; i++) {
+    const timeoutMs = list.length === 1 ? 100000 : fast ? 12000 : i === 0 ? 40000 : 25000;
+    try { return await openaiChat({ ...cfg, model: list[i] }, { ...req, timeoutMs }, fetchFn); }
+    catch (e) {
+      // kalit xato yoki mazmun rad etilgan boʻlsa, boshqa model yordam bermaydi
+      if (!(e instanceof LlmError) || e.code === 'ai_not_configured' || e.code === 'refused') throw e;
+      last = e.code === 'busy' || !last ? e : last;
+    }
+  }
+  throw last;
 }
 
 /**
  * OpenAI-mos /chat/completions.
  * @param {{ provider: string, model: string, baseUrl?: string, apiKey?: string }} cfg
- * @param {{ system?: string, messages: { role: string, content: string }[], maxTokens?: number }} req
+ * @param {{ system?: string, messages: { role: string, content: string }[], maxTokens?: number, effort?: string, timeoutMs?: number }} req
  * @param {typeof fetch} [fetchFn]
  * @returns {Promise<string>}
  */
-export async function openaiChat(cfg, { system, messages, maxTokens = 2000 }, fetchFn = globalThis.fetch) {
+export async function openaiChat(cfg, { system, messages, maxTokens = 2000, effort, timeoutMs = 0 }, fetchFn = globalThis.fetch) {
   const headers = { 'Content-Type': 'application/json' };
   if (cfg.apiKey) headers.Authorization = `Bearer ${cfg.apiKey}`;
   if (cfg.provider === 'openrouter') { headers['X-Title'] = 'Musiqiy ertaklar olamiga sayohat'; }
@@ -58,8 +85,10 @@ export async function openaiChat(cfg, { system, messages, maxTokens = 2000 }, fe
     r = await fetchFn(`${cfg.baseUrl}/chat/completions`, {
       method: 'POST',
       headers,
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
       body: JSON.stringify({
         model: cfg.model,
+        ...(effort && cfg.provider === 'gemini' ? { reasoning_effort: effort } : {}),
         max_tokens: maxTokens,
         messages: [...(system ? [{ role: 'system', content: system }] : []), ...messages]
       })

@@ -9,7 +9,7 @@ globalThis.localStorage = { getItem: k => (mem.has(k) ? mem.get(k) : null), setI
 const { GUIDES, guideId, setGuideId, heroKey } = await import('../src/lib/guidehero.js');
 const { hero } = await import('../src/lib/art.js');
 const { HER, MAPS } = await import('../src/lib/content.js');
-const { guideLine, pageLine, GREET, EMOS } = await import('../src/game/guidetext.js');
+const { guideLine, guideRoutes, songTexts, LESSON_N, GREET, EMOS } = await import('../src/game/guidetext.js');
 const { INSTRUMENTS } = await import('../src/lib/instruments.js');
 const { SECTIONS } = await import('../supabase/functions/_shared/learn-sec.js');
 const { chatPrompt } = await import('../supabase/functions/_shared/prompts.js');
@@ -65,13 +65,56 @@ test('har bir sahifa uchun gap: ikkala qahramon, toʻgʻri emotsiya, boʻsh emas
     assert.notEqual(guideLine(h, 'barchin').text, guideLine(h, 'alpomish').text, `${h}: har qahramonning oʻz gapi`);
   }
   // sahifaning oʻzi gapiradigan joylarda yoʻlboshchi jim turadi
-  for (const h of ['bekat-zumrad', 'mavzu-x', 'kuyyarat-1', 'djmaktab-1']) assert.equal(pageLine(h).quiet, true, h);
-  for (const h of ['xarita', 'uskuna-dutor', 'chal', 'ustaxona']) assert.equal(pageLine(h).quiet, false, h);
-  assert.match(guideLine('bekat-zumrad', 'barchin', { title: 'Zumrad va Qimmat' }).text, /«Zumrad va Qimmat» bekatiga/);
-  assert.match(pageLine('uskuna-dutor').body, /Dutor/);
-  assert.match(pageLine('uskuna-nay').body, /puflab/);
-  assert.match(pageLine('xarita-kosmos').body, /Kosmik/);
+  for (const h of ['bekat-zumrad', 'mavzu-x', 'kuyyarat-1', 'djmaktab-1']) assert.equal(guideLine(h, 'barchin').quiet, true, h);
+  for (const h of ['xarita', 'uskuna-dutor', 'chal', 'ustaxona']) assert.equal(guideLine(h, 'barchin').quiet, false, h);
+  assert.match(guideLine('bekat-zumrad', 'barchin', { title: 'Zumrad va Qimmat', types: ['rhythm'] }).text, /«Zumrad va Qimmat» bekatiga.*ritm/);
+  assert.match(guideLine('mavzu-x', 'alpomish', { title: 'Alla' }).text, /«Alla»/);
   for (const g of GUIDES) assert.ok(GREET[g].includes(HER[g].n.slice(0, 6)), `${g}: salomda oʻz ismi`);
+});
+
+test('gaplar takrorlanmaydi: har sahifaning mazmuni ham, boshlanishi ham boshqacha', () => {
+  for (const g of GUIDES) {
+    const seen = new Map(), open = new Map();
+    const all = [...guideRoutes(), ...Array.from({ length: LESSON_N.kuyyarat }, (_, i) => 'kuyyarat-' + (i + 1)), ...Array.from({ length: LESSON_N.djmaktab }, (_, i) => 'djmaktab-' + (i + 1))];
+    for (const h of all) {
+      const t = guideLine(h, g).text, o = t.split(/\s+/).slice(0, 3).join(' ');
+      assert.ok(!seen.has(t), `${g}: ${h} va ${seen.get(t)} bir xil gapiradi`); seen.set(t, h);
+      assert.ok(!open.has(o), `${g}: ${h} va ${open.get(o)} bir xil boshlanadi: «${o}»`); open.set(o, h);
+    }
+    const s = songTexts(g); assert.ok(s.length > 150 && s.every(t => !/undefined|null|\s{2}/.test(t)), `${g}: kuy darslari`);
+  }
+  assert.equal(LESSON_N.djmaktab, 13); assert.equal(LESSON_N.kuyyarat, 8);
+  // bir xil idli kuy va ritm adashmaydi
+  assert.notEqual(guideLine('chal-dutor-yulduzcha', 'barchin').text, guideLine('chal-dutor-qozichoq', 'barchin').text);
+});
+
+test('suhbat: har boʻlimda oʻz salomi, savollari va tayyor javoblari', async () => {
+  const { placeInfo, localAnswer, pageForAI, localTexts } = await import('../src/game/places.js');
+  const routes = guideRoutes().filter(h => h !== '?'), about = new Map(), facts = new Set();
+  for (const h of routes) {
+    const p = placeInfo(h, 'barchin');
+    assert.ok(p.title && p.about.length > 20 && p.fact.length > 20 && p.chips.length === 3, h);
+    if (!h.startsWith('mukofot-')) { assert.ok(!about.has(p.about), `${h} = ${about.get(p.about)}`); about.set(p.about, h); }
+    facts.add(p.fact);
+    for (const c of p.chips) assert.ok(localAnswer(c, p, {})?.text, `${h}: «${c}» ga javob bor`);
+    assert.ok(pageForAI(p).about.length <= 500, h);
+  }
+  assert.ok(facts.size > 85, `turli maʼlumotlar: ${facts.size}`);
+  const d = placeInfo('uskuna-dutor'), st = {};
+  assert.match(localAnswer('Rubob haqida ayt', d).text, /Rubob/);
+  assert.match(localAnswer('alla nima?', d).text, /uxlat/);
+  assert.equal(localAnswer('nega osmon koʻk', d, {}), null, 'bilmagan savolga toʻqib javob bermaydi');
+  const r = localAnswer('Topishmoq ayt', d, st); assert.match(r.text, /Men kimman|kimmiz|U kim/);
+  assert.match(localAnswer('Javobini ayt', d, st).text, /Javobi/);
+  assert.ok(localTexts().length > 80);
+  const a = chatPrompt({ hero: 'barchin', page: pageForAI(d), message: 'x' }).system, b = chatPrompt({ hero: 'barchin', page: pageForAI(placeInfo('ustaxona')), message: 'x' }).system;
+  assert.ok(a.includes('«Dutor»') && b.includes('«Ustaxona»') && !b.includes('ertak xaritasida'));
+});
+
+test('ovoz oʻxshashligi: tutuq belgisi va tinish belgilari hisobga olinmaydi', async () => {
+  const { similarity, sameText } = await import('../supabase/functions/_shared/livetts.js');
+  assert.equal(similarity('Oʻrtasiga ur — bum!', "o'rtasiga ur, bum"), 1);
+  assert.ok(!sameText('Salom, doʻstim, qalaysan?', 'Salom'));
 });
 
 test('ovoz paketi: kalitlar barqaror, har qahramonning oʻz ovozi, manifestdagi fayllar mavjud', async () => {
