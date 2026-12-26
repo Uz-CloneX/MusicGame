@@ -85,7 +85,7 @@ export function mountAuth(el, { role, mode = 'login', onSignedIn }) {
   }
 
   function render() {
-    el.innerHTML = `<div class="auth"><div class="auth-side"><a class="logo" href="${page('')}">${LOGO}<span>Musiqiy ertaklar<br>olamiga sayohat</span></a><h1>${esc(R.title)}</h1><p>${esc(R.lead)}</p><a class="chip" href="${page(R.other[0])}">${esc(R.other[1])} →</a></div>
+    el.innerHTML = `<div class="auth"><div class="auth-side"><a class="logo" href="${page('')}">${LOGO}<span><b>Musiqa Olami</b><small>Musiqiy ertaklar olamiga sayohat</small></span></a><h1>${esc(R.title)}</h1><p>${esc(R.lead)}</p><a class="chip" href="${page(R.other[0])}">${esc(R.other[1])} →</a></div>
       <div class="auth-card card">${form()}</div></div>`;
     const f = el.querySelector('input');
     if (f && !busy) f.focus();

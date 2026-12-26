@@ -8,6 +8,7 @@ import '../styles/work.css';
 import '../styles/tasks3.css';
 import '../styles/kuy.css';
 import '../styles/guide.css';
+import '../styles/milliy.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings, cacheGet, cacheSet, NET, reachable } from '../lib/supabase.js';
 import { $, esc, modal, close, toast, errText, isModalOpen } from '../lib/util.js';
 import { SND, HER, RTOK, toks, DEF, DEF_MAPS, MAPS, MAP, mapOf, WELCOME, PRAISE, starsOf, taskSpeech, AVATARS, PIN_ICONS, INSTR, learnOf } from '../lib/content.js';
@@ -17,6 +18,7 @@ import { IC, icon, sndIcon, STAR, CHK, CRS, ric, hero, setHeroImages, heroFrames
 import { ac, stopAll, play, playPattern, bell, osc, pluck, clap, stomp, PLAY } from '../lib/audio.js';
 import { playNote, playHit, loadSampleList, loadInstrument, BELL_ID } from '../lib/instsound.js';
 import { INST, instArt } from '../lib/instruments.js';
+import { SCENE_REGISTON, SCENE_BUXORO, SCENE_XIVA, panorama, SILUET, logoFull, gate, BRAND, TAGLINE } from '../lib/milliy.js';
 import { voice } from '../lib/voice.js';
 import { heroKey } from '../lib/guidehero.js';
 import { initHeroAnim, joy } from '../lib/heroanim.js';
@@ -35,16 +37,19 @@ import { createOutbox, isNetErr } from '../lib/outbox.js';
 import { installErrorLog } from '../lib/errlog.js';
 installErrorLog('oyin');
 
+// boʻlimlar: manzil, nom, belgi, rang, qisqa taʼrif (menyu va bosh sahifadagi darvozalar)
+const NAVS = [['xarita', 'Sayohat', 'qush', '#0b7a93', 'Ertaklar boʻylab topshiriqlar'], ['uskunalar', 'Uskunalar', 'dutor', '#c2610c', '50 ta cholgʻu va DJ uskunalari'], ['organish', 'Oʻrganish', 'nota', '#2a7d45', 'Mavzular, chalish va kuy darslari'], ['ustaxona', 'Ustaxona', 'doira', '#b8295a', 'Oʻz kuyingni yasa']];
+const secOfRoute = h => (h.startsWith('uskuna') ? 'uskunalar' : /^(organish|mavzu|chal|djmaktab|kuyyarat)/.test(h) ? 'organish' : h.startsWith('ustaxona') ? 'ustaxona' : 'sayohat');
 document.body.innerHTML = `
 <a class="skip" href="#app">Asosiy qismga oʻtish</a>
 <header class="top"><div class="wrap">
-  <a class="logo" href="#xarita">${LOGO}<span>Musiqiy ertaklar<br>olamiga sayohat</span></a>
-  <nav class="nav" id="nav" aria-label="Asosiy"><a href="#xarita">Sayohat</a><a href="#uskunalar">Uskunalar</a><a href="#organish">Oʻrganish</a><a href="#ustaxona">Ustaxona</a></nav>
+  <a class="logo" href="#xarita">${LOGO}<span><b>${BRAND}</b><small>${TAGLINE}</small></span></a>
+  <nav class="nav" id="nav" aria-label="Asosiy">${NAVS.map(([h, n, i]) => `<a href="#${h}">${icon(i, '')}${n}</a>`).join('')}</nav>
   <button class="chip" data-act="voice" id="voice" hidden aria-pressed="false"></button>
   <button class="chip" data-act="who" id="who">Oʻyinchi: …</button>
 </div>${IKAT}</header>
 <main id="app" class="band" tabindex="-1"><div class="wrap"><h1>Musiqiy ertaklar olamiga sayohat</h1><p>Yuklanmoqda…</p></div></main>
-<footer class="band"><div class="wrap">Magistrlik tadqiqoti doirasida yaratilgan interaktiv musiqiy-didaktik kvest-oʻyin · Maktabgacha taʼlimda xalq va zamonaviy qoʻshiqlar vositasida bolalarning etnomadaniy komponentlarini rivojlantirish.</div></footer>
+<footer class="band">${SILUET}<div class="wrap">Magistrlik tadqiqoti doirasida yaratilgan interaktiv musiqiy-didaktik kvest-oʻyin · Maktabgacha taʼlimda xalq va zamonaviy qoʻshiqlar vositasida bolalarning etnomadaniy komponentlarini rivojlantirish.</div></footer>
 <button class="chatfab" id="chatfab" data-act="chat" hidden aria-label="Ertak qahramoni bilan suhbat">${hero('guide')}<span>Suhbat</span></button>
 <div id="ov"></div>`;
 const app = $('#app');
@@ -172,11 +177,11 @@ function isLocked(i, L) { if (!S.set.lock) return false; const n = L.findIndex(s
 
 // Har bir sayohatning manzarasi (oʻng tomondagi bino yoki tabiat)
 const LAND = {
-  saroy: '<rect x="40" y="60" width="160" height="60" fill="#e9d3a6"/><path d="M100 60a20 26 0 0 1 40 0z" fill="#2f5fb3"/><rect x="20" y="30" width="16" height="90" fill="#e9d3a6"/><rect x="204" y="30" width="16" height="90" fill="#e9d3a6"/><path d="M16 30h24l-12-12zM200 30h24l-12-12z" fill="#0f8b8d"/><path d="M104 120v-36a16 16 0 0 1 32 0v36z" fill="#2f5fb3"/>',
-  gumbaz: '<rect x="60" y="62" width="150" height="58" fill="#f1e2c4"/><path d="M80 62a55 50 0 0 1 110 0z" fill="#3b6fd1"/><path d="M135 12v6" stroke="#f2b21c" stroke-width="3"/><circle cx="135" cy="10" r="4" fill="#f2b21c"/><rect x="30" y="24" width="18" height="96" fill="#e7cf9f"/><rect x="222" y="24" width="18" height="96" fill="#e7cf9f"/><path d="M27 24a12 12 0 0 1 24 0zM219 24a12 12 0 0 1 24 0z" fill="#0f8b8d"/><path d="M118 120V92a17 17 0 0 1 34 0v28z" fill="#7b3fa0"/><path d="M60 74h150" stroke="#2f5fb3" stroke-width="4" stroke-dasharray="6 4"/>',
+  saroy: SCENE_REGISTON,
+  gumbaz: SCENE_BUXORO,
   qishloq: '<rect x="30" y="76" width="70" height="44" fill="#e9c999"/><path d="M24 78h82l-6-10H30z" fill="#b5651d"/><rect x="56" y="94" width="16" height="26" fill="#8a4b20"/><rect x="130" y="68" width="90" height="52" fill="#f1d8ae"/><path d="M124 70h102l-8-12H132z" fill="#a0522d"/><rect x="146" y="84" width="16" height="14" fill="#7fc4e8"/><rect x="186" y="84" width="16" height="14" fill="#7fc4e8"/><rect x="246" y="70" width="8" height="50" fill="#8a4b20"/><circle cx="250" cy="58" r="26" fill="#3a9d4a"/><circle cx="240" cy="54" r="4" fill="#d7263d"/><circle cx="260" cy="64" r="4" fill="#d7263d"/>',
   tog: '<path d="M0 120L70 30l70 90z" fill="#a1764b"/><path d="M52 53l18-23 18 23-9 6-9-6-9 6z" fill="#fff"/><path d="M110 120l80-100 80 100z" fill="#8a5c33"/><path d="M170 45l20-25 20 25-10 6-10-6-10 6z" fill="#fff"/><path d="M200 120l50-58 50 58z" fill="#b8875a"/>',
-  bayroq: '<path d="M30 120V14M270 120V14" stroke="#8a4b20" stroke-width="5"/><path d="M30 20Q150 60 270 20" fill="none" stroke="#5a3410" stroke-width="2"/><path d="M50 27l10 22 10-18zM90 38l10 22 10-19zM130 43l10 22 10-22zM170 43l10 22 10-22zM210 37l10 22 10-21zM244 28l8 20 10-22z" fill="#d7263d"/><path d="M70 31l10 22 10-20zM110 41l10 22 10-21zM150 44l10 22 10-22zM190 41l10 22 10-21zM228 33l8 21 10-21z" fill="#f2b21c"/><circle cx="100" cy="90" r="14" fill="#2f5fb3"/><circle cx="130" cy="80" r="14" fill="#3a9d4a"/><circle cx="160" cy="92" r="14" fill="#e94f8a"/><path d="M100 104v16M130 94v26M160 106v14" stroke="#5a3410"/>',
+  bayroq: '<g opacity=".8">' + SCENE_XIVA + '</g>' + '<path d="M30 120V14M270 120V14" stroke="#8a4b20" stroke-width="5"/><path d="M30 20Q150 60 270 20" fill="none" stroke="#5a3410" stroke-width="2"/><path d="M50 27l10 22 10-18zM90 38l10 22 10-19zM130 43l10 22 10-22zM170 43l10 22 10-22zM210 37l10 22 10-21zM244 28l8 20 10-22z" fill="#d7263d"/><path d="M70 31l10 22 10-20zM110 41l10 22 10-21zM150 44l10 22 10-22zM190 41l10 22 10-21zM228 33l8 21 10-21z" fill="#f2b21c"/><circle cx="100" cy="90" r="14" fill="#2f5fb3"/><circle cx="130" cy="80" r="14" fill="#3a9d4a"/><circle cx="160" cy="92" r="14" fill="#e94f8a"/><path d="M100 104v16M130 94v26M160 106v14" stroke="#5a3410"/>',
   kosmos: '<circle cx="70" cy="60" r="34" fill="#7986cb"/><ellipse cx="70" cy="60" rx="56" ry="10" fill="none" stroke="#f2b21c" stroke-width="5" transform="rotate(-14 70 60)"/><circle cx="58" cy="50" r="7" fill="#9fa8da"/><circle cx="240" cy="30" r="12" fill="#ef9a9a"/><path d="M180 112l14-60 14 60z" fill="#eceff1"/><path d="M188 52q6-26 12 0z" fill="#d7263d"/><path d="M180 112l-10 8h20zM208 112l10 8h-20z" fill="#d7263d"/><circle cx="194" cy="82" r="6" fill="#4fc3f7"/><path d="M188 122q6 14 12 0" fill="#f2b21c"/><path d="M120 20l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1zM270 80l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1zM20 20l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="#fff59d"/>',
   zal: '<rect x="30" y="50" width="240" height="70" fill="#f1e2c4"/><path d="M20 52h260l-130-38z" fill="#8d3b2f"/><rect x="50" y="60" width="12" height="60" fill="#fff"/><rect x="90" y="60" width="12" height="60" fill="#fff"/><rect x="198" y="60" width="12" height="60" fill="#fff"/><rect x="238" y="60" width="12" height="60" fill="#fff"/><path d="M124 120V86a26 26 0 0 1 52 0v34z" fill="#5d4037"/><text x="150" y="44" font-size="18" text-anchor="middle" fill="#f2b21c">♪ ♫ ♪</text>',
   sahna: '<path d="M10 120h280v-26H10z" fill="#5d4037"/><path d="M10 94V18h22v76zM268 94V18h22v76z" fill="#c2185b"/><path d="M10 18h280v12H10z" fill="#880e4f"/><path d="M60 30l-30 64h60zM150 30l-28 64h56zM240 30l-30 64h60z" fill="#fff59d" opacity=".45"/><rect x="138" y="62" width="4" height="32" fill="#37474f"/><circle cx="140" cy="60" r="6" fill="#37474f"/><path d="M196 94l8-26 22 4-6 22z" fill="#ef6c00"/><circle cx="80" cy="84" r="10" fill="#1e88e5"/><circle cx="80" cy="84" r="4" fill="#eceff1"/>',
@@ -202,9 +207,12 @@ function vMap(m = 'asosiy') {
     return `<button ${lk ? 'disabled aria-disabled="true"' : ''} class="stn ${r ? 'done' : ''} ${lk ? 'lock' : ''} ${i === nextI ? 'next' : ''}" style="left:${P[i][0]}%;top:${P[i][1]}%;--c:${esc(s.color)}" data-act="go" data-h="bekat-${esc(s.id)}" aria-label="${i + 1}-bekat: ${esc(s.title)}${r ? `, ${st} yulduz` : ''}${lk ? ', yopiq' : ''}"><span class="med"><span class="num">${i + 1}</span>${icon(IC[s.icon] ? s.icon : 'nota', '')}${r ? `<span class="stars">${[1, 2, 3].map(k => STAR(k <= st)).join('')}</span>` : ''}</span><span class="lab">${esc(s.title)}</span></button>`;
   }).join('');
   const fin = finHash(m);
-  app.innerHTML = `<div class="wrap"><div class="hero"><div><h1>${main ? 'Musiqiy ertaklar olamiga sayohat' : esc(M.n)}</h1><p class="mut">${esc(M.d)}</p></div><div class="row">${!main ? '<button class="btn ghost" data-act="go" data-h="xarita">← Asosiy xarita</button>' : ''}${done === L.length && L.length ? `<button class="btn pom" data-act="go" data-h="${fin}">Mukofotni koʻrish</button>` : ''}<button class="btn tq" data-act="go" data-h="${nextI < 0 ? fin : 'bekat-' + esc(L[nextI]?.id || '')}">${done ? 'Davom etish' : 'Sayohatni boshlash'}</button></div></div>
+  const go = `<button class="btn ${main ? '' : 'tq'}" data-act="go" data-h="${nextI < 0 ? fin : 'bekat-' + esc(L[nextI]?.id || '')}">${done ? 'Davom etish' : 'Sayohatni boshlash'}</button>`;
+  const home = !main ? '' : `<section class="home"><h1>${BRAND}: ${TAGLINE}</h1>${panorama()}<div class="home-t">${logoFull()}<p>${TAGLINE}</p>${go}</div></section>
+  <nav class="gates" aria-label="Boʻlimlar">${NAVS.map(([h, n, i, c, d]) => gate({ href: h === 'xarita' ? '#xarita' : '#' + h, c, n, d, pic: icon(i, '') }).replace('class="gate"', h === 'xarita' ? 'class="gate" data-act="toMap"' : 'class="gate"')).join('')}</nav>`;
+  app.innerHTML = `<div class="wrap">${home}<div class="hero" id="xaritaH"><div>${main ? '<h2>Ertaklar xaritasi</h2>' : `<h1>${esc(M.n)}</h1>`}<p class="mut">${esc(M.d)}</p></div><div class="row">${!main ? '<button class="btn ghost" data-act="go" data-h="xarita">← Asosiy xarita</button>' : ''}${done === L.length && L.length ? `<button class="btn pom" data-act="go" data-h="${fin}">Mukofotni koʻrish</button>` : ''}${main ? '' : go}</div></div>
   <div class="map scene-${esc(M.scene)}" style="${sky}${mob ? `height:${L.length * 150 + 40}px` : ''}"><span class="sun"></span><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 72Q25 56 50 70T100 64V100H0Z" fill="var(--hill)"/><path d="M0 86Q30 74 60 86T100 80V100H0Z" fill="var(--hill2)"/><path d="${curve(P)}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".85"/><path d="${curve(P)}" fill="none" stroke="#e0a419" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-  <svg viewBox="0 0 300 120" preserveAspectRatio="xMaxYMax meet" style="width:min(40%,360px);height:auto;inset:auto 2% 18% auto" aria-hidden="true"><g opacity=".75">${LAND[M.scene] || LAND.saroy}</g></svg>
+  <svg class="landsc" viewBox="0 0 300 120" aria-hidden="true"><g opacity=".8">${LAND[M.scene] || LAND.saroy}</g></svg>
   ${meds}<div class="guide">${hero(M.hero)}</div>${welcome ? `<div class="bubble">${spk(welcome, M.hero)}${esc(welcome)}</div>` : ''}</div>
   ${main && isKid() ? coachCard() : ''}
   ${tripsCard(m)}
@@ -289,7 +297,7 @@ function taskBar(h) {
     + '<button class="tbx" data-act="tbClose" aria-label="Yopish">✕</button>';
 }
 function scene(st, mini, lines, sp) {
-  return `<div class="scene ${mini ? 'mini' : ''}" style="--c:${esc(st.color)}">${hero(st.hero)}<div class="talk">${lines.map(l => `<div class="bubble">${spk(sp || l, st.hero)}${esc(l)}</div>`).join('')}</div></div>`;
+  return `<div class="scene ${mini ? 'mini' : ''}" style="--c:${esc(st.color)}">${mini ? '' : `<svg class="sc-land" viewBox="0 0 300 120" aria-hidden="true">${LAND[MAP[mapOf(st)]?.scene] || LAND.saroy}</svg>`}${hero(st.hero)}<div class="talk">${lines.map(l => `<div class="bubble">${spk(sp || l, st.hero)}${esc(l)}</div>`).join('')}</div></div>`;
 }
 const tipAllowed = () => aiEnabled && isKid();
 function fbHtml() {
@@ -637,6 +645,7 @@ async function chatSend(text) {
 /* ---------- hodisalar ---------- */
 const ACT = {
   go: b => { location.hash = b.dataset.h; },
+  toMap: (b, e) => { e.preventDefault(); document.getElementById('xaritaH')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   chat: () => { C.err = ''; chatModal(); },
   chatClose: () => { if (C.mic) { C.mic.stop(); C.mic = null; } voice.stop(); close(); },
   chatChip: b => chatSend(b.dataset.t),
@@ -833,6 +842,7 @@ document.addEventListener('keydown', e => {
 let lastRoute = '';
 function route(force) {
   const h = location.hash.slice(1) || 'xarita';
+  document.documentElement.dataset.sec = secOfRoute(h);
   if (h !== lastRoute) voice.stop();
   if (!h.startsWith('ustaxona')) wStop();
   if (h !== lastRoute) workExtraStop();

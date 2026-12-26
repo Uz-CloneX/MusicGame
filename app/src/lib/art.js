@@ -1,6 +1,7 @@
 // SVG rasmlar: cholgʻu belgilari, qahramonlar, yulduzlar, mozaika.
 import { HER, RTOK } from './content.js';
 import { heroKey } from './guidehero.js';
+import { LOGO, FRIZ as IKAT } from './milliy.js';
 import { guideSvg, isGuideArt } from './guideart.js';
 
 const IC={
@@ -87,7 +88,6 @@ function mosaic(list,doneFn,size=200){const n=Math.max(list.length,1),R=92,r=30,
   s+=`<path d="${d}" fill="${done?PAL[i%PAL.length]:'var(--empty)'}" stroke="var(--bg)" stroke-width="4"/>`;
   s+=done?`<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)}) rotate(${(am*180/Math.PI+90).toFixed(0)})"><path d="M0 -16q12 10 0 26q-12-16 0-26z" fill="#fff" opacity=".85"/><circle r="4" cy="-2" fill="${PAL[(i+2)%PAL.length]}"/></g>`:`<text x="${mx.toFixed(1)}" y="${(my+6).toFixed(1)}" text-anchor="middle" font-size="18" font-weight="800" fill="var(--mut)">?</text>`});
  return s+`<circle cx="100" cy="100" r="26" fill="var(--sun)"/><g transform="translate(76 76) scale(.48)">${IC.doira}</g></svg>`}
-const LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#f2b21c"/><circle cx="50" cy="50" r="34" fill="#fff"/><g fill="#d7263d"><circle cx="38" cy="66" r="9"/><circle cx="64" cy="60" r="9"/><path d="M44 66V30l26-6v36h-5V31l-16 4v31z"/></g></svg>';
-const IKAT = '<svg class="ikat" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="ik" width="24" height="14" patternUnits="userSpaceOnUse"><rect width="24" height="14" fill="#f2b21c"/><path d="M0 14L6 2l6 12 6-12 6 12" fill="#d7263d"/><path d="M3 14l3-6 3 6m6 0l3-6 3 6" fill="#fff"/></pattern></defs><rect width="120" height="14" fill="url(#ik)"/></svg>';
+// logotip va koshin hoshiya — milliy.js (eski nomlar bilan ham ishlatiladi)
 
 export { IC, icon, sndIcon, STAR, CHK, CRS, RIC, ric, hero, setHeroImages, heroFrames, mosaic, LOGO, IKAT };

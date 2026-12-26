@@ -1,6 +1,7 @@
 // Ota-onalar kabineti (ota-ona.html): farzand natijalari, pedagog bahosi va tavsiyalari.
 // Farzand pedagog bergan 8 belgili kod bilan ulanadi (link_parent). Faqat oʻz farzandlari koʻrinadi (RLS).
 import '../styles/app.css';
+import '../styles/milliy.css';
 import { sb, configured, mapResult, getProfile, loadStations } from '../lib/supabase.js';
 import { esc, ask, toast, page, errText, fdShort } from '../lib/util.js';
 import { CRIT, LV, starsOf, MAPS, mapOf } from '../lib/content.js';
@@ -65,7 +66,7 @@ function kidCard(k) {
 }
 
 function render() {
-  root.innerHTML = `<header class="top"><div class="wrap"><a class="logo" href="${page('')}">${LOGO}<span>Musiqiy ertaklar<br>olamiga sayohat</span></a><span class="chip">${esc(S.prof.full_name)}</span><button class="chip" data-act="out">Chiqish</button></div>${IKAT}</header>
+  root.innerHTML = `<header class="top"><div class="wrap"><a class="logo" href="${page('')}">${LOGO}<span><b>Musiqa Olami</b><small>Musiqiy ertaklar olamiga sayohat</small></span></a><span class="chip">${esc(S.prof.full_name)}</span><button class="chip" data-act="out">Chiqish</button></div>${IKAT}</header>
   <main class="band" id="main"><div class="wrap" style="display:grid;gap:20px">
   <div class="hero"><div><h1>Ota-onalar kabineti</h1><p class="mut">Farzandingizning musiqiy sayohatdagi yutuqlari, pedagog bahosi va izohlari.</p></div></div>
   <form class="card row" id="linkF"><label class="f" style="flex:1 1 260px">Farzandni ulash: pedagog bergan 8 belgili kod<input type="text" name="code" required minlength="8" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" class="codein" placeholder="ABCD2345"></label><button class="btn tq" style="align-self:end">Ulash</button></form>

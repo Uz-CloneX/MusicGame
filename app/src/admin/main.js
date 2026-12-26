@@ -3,6 +3,7 @@
 // Pedagog: oʻz guruhlari, bolalari, natijalar, baholash. Administrator: barcha guruhlar,
 // foydalanuvchilarni tasdiqlash, bekatlar (kontent) va sozlamalar. Ruxsatlarni RLS taʼminlaydi.
 import '../styles/app.css';
+import '../styles/milliy.css';
 import { sb, configured, mapResult, getProfile, loadStations, loadSettings } from '../lib/supabase.js';
 import { $, esc, modal, close, ask, toast, page, errText, fdt, fdShort, p2, downloadCsv } from '../lib/util.js';
 import { SND, HER, CRIT, CRIT_DESC, CRIT_HOW, LV, DEF, DEF_MAPS, MAPS, MAP, mapOf, INST_NAME, ECHO_INST, NOTE_NAME, WELCOME, starsOf, AVATARS, AV_NAME, PIN_ICONS, toks, RTOK, cleanTask, TYPES, INSTR, taskCrit, CMP_K, PLAY_INST, BEAT_INST, INST_ALL, taskGoal, learnOf } from '../lib/content.js';

@@ -1,0 +1,135 @@
+/* «Musiqa Olami» uslubi: logotip ranglari + oʻzbek milliy meʼmorchiligi
+   (koshin, girih, peshtoq ravogʻi, ayvon ustunlari). app.css dan keyin yuklanadi. */
+:root{
+  --bg:light-dark(#fff9ec,#0d1b30);--ink:light-dark(#21364f,#f5efe2);--mut:light-dark(#5a6675,#b4bccb);
+  --card:light-dark(#fffefa,#15294a);--line:light-dark(#ecdcb8,#2c4570);
+  --tq:#0b7a93;--tq-ink:light-dark(#0b7088,#6fd3e4);--sun:#ffc83d;--pom:#cf2f63;--blue:#1f5b9e;--grn:#2f8f4e;
+  --sky1:light-dark(#8fdcec,#14305a);--sky2:light-dark(#fdf3d3,#2a4a7c);--empty:light-dark(#f1e5c9,#24395f);
+  --kb:#1f5b9e;--kbd:#173f73;--qum:#efd6a2;--yog:#8a4b20;
+  --sec:#0b7a93;--sec-d:#075567;
+  --ravoq:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 116' preserveAspectRatio='none'%3E%3Cpath d='M0 110V46C0 20 30 10 50 0C70 10 100 20 100 46V110Q100 116 94 116H6Q0 116 0 110Z'/%3E%3C/svg%3E");
+  --girih:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='none' stroke='%23b98a2e' stroke-width='1.2'%3E%3Cpath d='M48 24l7 17 17-7-7 14 17 0-17 7 7 17-17-7-7 17-7-17-17 7 7-17-17 0 17-7-7-14 17 7z'/%3E%3Cpath d='M48 0v24M48 82v14M0 48h14M82 48h14M0 0l24 34M96 0L72 34M0 96l24-24M96 96L72 72'/%3E%3C/svg%3E")}
+:root[data-sec=uskunalar]{--sec:#b4540a;--sec-d:#7d3904}
+:root[data-sec=organish]{--sec:#2a7d45;--sec-d:#1a552d}
+:root[data-sec=ustaxona]{--sec:#b8295a;--sec-d:#7f1739}
+
+body{position:relative}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:var(--girih);opacity:.13;pointer-events:none}
+h1,h2,h3{color:light-dark(#17487c,#fbeecb);letter-spacing:.005em}
+
+/* ---------- sarlavha: koshinkor peshtoq ---------- */
+.top{background:linear-gradient(180deg,var(--sec),var(--sec-d));z-index:5}
+.top:before{content:"";position:absolute;inset:0 0 26px;background:var(--girih);filter:brightness(3) saturate(.4);opacity:.22;pointer-events:none}
+.top .wrap{position:relative;padding-block:8px 6px}
+.friz{display:block;margin-bottom:-14px;position:relative}
+.logo{gap:8px;font-size:24px}
+.logo .lmark{width:auto;height:66px;margin-block:-4px -10px;filter:drop-shadow(0 3px 4px #0004)}
+.logo span b{display:block;font:800 25px/1 "Baloo 2",sans-serif;color:#fff}
+.logo span small{display:block;font:700 12px/1.2 Nunito,sans-serif;color:#fff;margin-top:3px}
+.nav a,.chip{border-radius:18px 18px 12px 12px}
+.nav a{gap:7px}
+.nav a svg{width:28px;height:28px;flex:none;background:#fff;border-radius:50%;padding:3px;margin-left:-4px}
+.top .wrap{max-width:1360px;gap:10px;padding-inline:max(2.4vw,14px)}
+.nav a,.top .chip{padding-inline:12px}
+#who{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:26px}
+.nav a:hover{background:#ffffff24}
+.nav a[aria-current]{background:var(--bg);color:var(--sec-d);box-shadow:0 0 0 2px var(--sun)}
+:root .nav a[aria-current]{background:#fff9ec}
+.chip{background:#0003}
+main.band{padding-top:clamp(30px,3.6vw,48px)}
+
+/* ---------- tugma va kartalar ---------- */
+.btn{border-radius:18px;background:linear-gradient(180deg,#ffdc73,var(--sun) 55%,#f7b51f);box-shadow:0 4px 0 #b9850c,inset 0 2px 0 #fff8}
+.btn.tq{background:linear-gradient(180deg,color-mix(in srgb,var(--sec) 86%,#fff),var(--sec) 45%);box-shadow:0 4px 0 var(--sec-d),inset 0 2px 0 #fff5}
+.btn.pom{background:linear-gradient(180deg,#d9447a,var(--pom) 45%);box-shadow:0 4px 0 #8a1a3e,inset 0 2px 0 #fff5}
+.btn.ghost{background:var(--card);box-shadow:0 0 0 2px var(--line) inset,0 3px 0 var(--line)}
+.btn.tq:active,.btn.pom:active,.btn.ghost:active{box-shadow:none}
+.card{border-radius:26px;box-shadow:0 0 0 2px var(--line) inset,0 6px 18px #7a5a1a14;position:relative}
+.modal{border-top:10px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,repeating-linear-gradient(90deg,var(--sun) 0 10px,var(--kb) 10px 30px,var(--tq) 30px 40px) border-box}
+.bubble{box-shadow:0 0 0 2px #efdcae,0 4px 0 #e3cc93}
+.bubble:after{filter:drop-shadow(0 3px 0 #e3cc93)}
+.spk{background:var(--sec);box-shadow:0 3px 0 var(--sec-d)}
+.play,.mic{background:var(--pom);box-shadow:0 5px 0 #8a1a3e}
+
+/* ---------- bosh sahifa ---------- */
+.home{position:relative;border-radius:34px;overflow:hidden;min-height:clamp(300px,31vw,390px);display:flex;align-items:center;box-shadow:0 0 0 4px var(--sun),0 0 0 11px var(--kb),0 0 0 14px var(--sun),0 18px 30px #1f3a5c33;margin:14px 14px 30px}
+.home .pano{position:absolute;inset:0;width:100%;height:100%}
+.home-t{position:relative;display:grid;justify-items:start;gap:10px;padding:22px clamp(16px,3vw,40px);max-width:min(440px,100%)}
+.home-t .lfull{width:clamp(180px,21vw,250px);height:auto;filter:drop-shadow(0 6px 8px #17487c3d)}
+.home h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home p{margin:0;font:800 clamp(16px,1.6vw,20px)/1.25 "Baloo 2",sans-serif;color:#17487c;background:#fffbeede;border-radius:14px;padding:6px 14px}
+.home .btn{font-size:20px;padding:14px 26px}
+.gates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,24px);margin:0 0 34px}
+.gate{display:grid;justify-items:center;gap:2px;text-align:center;text-decoration:none;color:var(--ink);transition:transform .15s}
+.gate:hover,.gate:focus-visible{transform:translateY(-5px)}
+.gate b{font:800 clamp(17px,2vw,24px)/1.1 "Baloo 2",sans-serif;color:light-dark(color-mix(in srgb,var(--c) 78%,#000),#fbeecb);margin-top:8px}
+.gate small{color:var(--mut);font-weight:700;font-size:14px;line-height:1.3}
+.gate-a,.med{position:relative;isolation:isolate}
+.gate-a{display:grid;place-items:end center;width:100%;max-width:230px;aspect-ratio:1/1.02;filter:drop-shadow(0 7px 0 color-mix(in srgb,var(--c) 45%,#0000))}
+/* ravoq: oltin hoshiya → koshin → rangli tokcha */
+.gate-a:before,.gate-a:after,.med:before,.med:after{content:"";position:absolute;-webkit-mask:var(--ravoq) center/100% 100% no-repeat;mask:var(--ravoq) center/100% 100% no-repeat}
+.gate-a:before,.med:before{inset:0;z-index:-2;background:radial-gradient(circle,var(--sun) 0 2.6px,#0000 3px) 0 0/13px 13px,var(--kb)}
+.gate-a:after,.med:after{inset:10px 10px 6px;z-index:-1;background:radial-gradient(ellipse at 50% 80%,color-mix(in oklab,var(--c) 30%,#fff2c2),color-mix(in oklab,var(--c) 88%,#fff) 80%)}
+.gate-i{display:grid;place-items:center;width:62%;height:66%;margin-bottom:9%}
+.gate-i svg{width:100%;height:100%;filter:drop-shadow(0 3px 3px #0003)}
+
+/* ---------- xarita: bekatlar — peshtoq ravoqlari ---------- */
+.map{border-radius:30px;box-shadow:0 0 0 4px var(--sun),0 0 0 9px var(--kb),0 14px 24px #1f3a5c2e;margin:9px}
+.med{background:none;border:0;border-radius:0;box-shadow:none;aspect-ratio:1/1.08;filter:drop-shadow(0 6px 0 #0003);padding-top:12%}
+.med:after{inset:7px 7px 5px}
+.med svg.ic,.med>svg{width:56%;height:56%}
+.stn .lab{border-radius:12px;box-shadow:0 0 0 2px #efdcae,0 4px 0 #e3cc93;color:#17487c}
+.num{top:6px;left:-4px;background:var(--pom);z-index:2}
+.stars{z-index:2}
+.trip{border-radius:22px 22px 16px 16px}
+.scene{border-radius:30px;box-shadow:0 0 0 3px var(--sun) inset}
+.scene:after{content:"";position:absolute;inset:0;background:var(--girih);filter:brightness(4);opacity:.12;pointer-events:none}
+
+.map .guide{left:2.5%;bottom:2%}.map .bubble{left:12.5%;bottom:4%;width:29%}.map .bubble:after{left:-10px;bottom:40%;border:10px solid transparent;border-right-color:#fff;border-left:0;filter:none}
+.map>svg.landsc{inset:auto auto 20% 50%;width:min(56%,620px);height:auto;transform:translateX(-50%)}
+.sc-land{position:absolute;right:0;bottom:-2px;width:min(74%,640px);height:auto;opacity:.3;pointer-events:none}
+.scene>.hero-svg,.scene>.talk{z-index:1}
+
+/* ---------- cholgʻu boʻlimlari: darvoza kartalar ---------- */
+.usec{position:relative;padding:30px 20px 18px;border-radius:120px 120px 24px 24px/84px 84px 24px 24px;box-shadow:0 0 0 4px var(--c) inset,0 0 0 8px color-mix(in srgb,var(--sun) 75%,var(--card)) inset,0 7px 0 color-mix(in srgb,var(--c) 60%,#000);justify-items:center;text-align:center}
+.usec .ucount{justify-self:center}
+.ucols{width:86%}.ucols img{height:auto}
+.ucard .uimg{position:relative}.ucard .uimg img{position:absolute;inset:0;width:100%;height:100%}
+.ucard{border-radius:44px 44px 20px 20px;padding-top:18px;box-shadow:0 0 0 2px var(--line) inset,0 5px 0 var(--line)}
+.uimg{border-radius:34px 34px 12px 12px}
+
+/* ---------- cholgʻu sahnasi: oʻymakor ustunli ayvon ---------- */
+.usk-stage{border:0;border-radius:20px;padding:58px 70px 24px;overflow:hidden;box-shadow:0 0 0 3px var(--yog),0 12px 24px #5a34102e;
+  background:var(--ay-l) left bottom/54px 100% no-repeat,var(--ay-r) right bottom/54px 100% no-repeat,var(--ay-t) top/64px 46px repeat-x,radial-gradient(ellipse at 50% 45%,light-dark(#fffdf5,#20385f) 30%,light-dark(#fbeccb,#15294a) 100%);
+  --ay-l:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 600' preserveAspectRatio='none'%3E%3Cg fill='%238a4b20'%3E%3Cpath d='M4 40h46l-9 26q-14 8-28 0z'/%3E%3Cpath d='M17 66h20l4 380H13z'/%3E%3Cpath d='M13 446h28q8 30-3 52H16q-11-22-3-52z'/%3E%3Cpath d='M8 540h38l5 60H3z' fill='%23d9b877'/%3E%3Cpath d='M16 498h22v42H16z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23e2a55b' stroke-width='2.4'%3E%3Cpath d='M15 120q12-16 24 0q-12 16-24 0M15 170q12-16 24 0q-12 16-24 0M15 220q12-16 24 0q-12 16-24 0M15 270q12-16 24 0q-12 16-24 0M15 320q12-16 24 0q-12 16-24 0M15 370q12-16 24 0q-12 16-24 0M15 420q12-16 24 0q-12 16-24 0'/%3E%3Cpath d='M12 472q15 14 30 0M10 48h34M14 84h26M8 562h38'/%3E%3C/g%3E%3C/svg%3E");
+  --ay-r:var(--ay-l);
+  --ay-t:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='46'%3E%3Cpath d='M0 0h64v26Q48 28 44 40Q32 46 20 40Q16 28 0 26z' fill='%238a4b20'/%3E%3Cpath d='M0 0h64v7H0z' fill='%231f5b9e'/%3E%3Cpath d='M0 7h64' stroke='%23ffc83d' stroke-width='2.500'/%3E%3Cpath d='M22 24q10-14 20 0q-10 14-20 0zM-6 17q6-7 12 0q-6 7-12 0zM58 17q6-7 12 0q-6 7-12 0z' fill='none' stroke='%23e2a55b' stroke-width='2'/%3E%3Ccircle cx='32' cy='24' r='2.600' fill='%23ffc83d'/%3E%3C/svg%3E")}
+.ukey{border-radius:18px 18px 14px 14px;box-shadow:0 5px 0 color-mix(in srgb,var(--kc) 60%,#000),inset 0 3px 0 #fff5}
+
+/* ---------- sahifa osti: shahar silueti ---------- */
+footer.band{position:relative;margin-top:60px;padding-top:150px;background:var(--kbd);color:#e8eef7}
+.siluet{position:absolute;left:0;right:0;top:0;width:100%;height:130px;background:linear-gradient(var(--bg),light-dark(#bfe7ee,#1d3b68))}
+footer .wrap{color:#e8eef7}
+:root.has-yb body{padding-bottom:0}:root.has-yb footer.band{padding-bottom:120px}
+.chatfab{background:var(--pom);box-shadow:0 6px 0 #8a1a3e,0 10px 24px #0003}
+
+/* ---------- kirish, pedagog va ota-ona sahifalari: faqat logotip va rang ---------- */
+.slogo .lmark{width:auto;height:46px}
+.side{background:linear-gradient(180deg,var(--kbd),#0f2c52)}.side nav a[aria-current]{color:var(--kbd)}
+.auth-side .lmark{height:84px}.auth-side .logo span b,.auth-side .logo span small{color:var(--tq-ink)}
+
+@media(max-width:760px){
+  .gates{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home{margin-inline:12px;align-items:flex-start;min-height:470px;justify-content:center}
+  .home-t{justify-items:center;text-align:center;padding-top:14px}
+  .home-t .lfull{width:190px}
+  .home .pano{height:100%}
+  .usk-stage{padding:52px 34px 20px;background-size:26px 100%,26px 100%,64px 46px,auto}
+}
+@media(max-width:560px){
+  .logo .lmark{height:44px;margin-block:0 -4px}
+  .nav{order:3;width:100%;justify-content:space-between;gap:2px}.nav a{padding:6px 9px;font-size:15px}.nav a svg{display:none}
+  .logo{margin-right:auto}.top .chip{padding:6px 10px;font-size:14px;min-height:40px}#who{max-width:150px}
+  .usec{border-radius:80px 80px 22px 22px/64px 64px 22px 22px}
+}
+@media print{.friz,.siluet,body:before{display:none}footer.band{padding-top:0;background:none}.usk-stage{background:none}}
