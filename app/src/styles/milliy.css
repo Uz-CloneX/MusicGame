@@ -1,7 +1,7 @@
 /* «Musiqa Olami» uslubi: logotip ranglari + oʻzbek milliy meʼmorchiligi
    (koshin, girih, peshtoq ravogʻi, ayvon ustunlari). app.css dan keyin yuklanadi. */
 :root{
-  --bg:light-dark(#fff9ec,#0d1b30);--ink:light-dark(#21364f,#f5efe2);--mut:light-dark(#5a6675,#b4bccb);
+  --bg:light-dark(#fff9ec,#0d1b30);--ink:light-dark(#21364f,#f5efe2);--mut:light-dark(#525e6d,#b4bccb);
   --card:light-dark(#fffefa,#15294a);--line:light-dark(#ecdcb8,#2c4570);
   --tq:#0b7a93;--tq-ink:light-dark(#0b7088,#6fd3e4);--sun:#ffc83d;--pom:#cf2f63;--blue:#1f5b9e;--grn:#2f8f4e;
   --sky1:light-dark(#8fdcec,#14305a);--sky2:light-dark(#fdf3d3,#2a4a7c);--empty:light-dark(#f1e5c9,#24395f);
