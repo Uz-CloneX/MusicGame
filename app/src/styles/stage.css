@@ -17,6 +17,8 @@ html[data-spk="alpomish"][data-m="1"] .rg[data-hero="alpomish"] .rg-m1,html[data
 
 .stg{position:relative;height:clamp(250px,27vw,330px);margin:14px 0 18px;border-radius:26px;overflow:hidden;isolation:isolate;box-shadow:0 0 0 4px var(--sun),0 0 0 9px var(--kb),0 12px 22px #2a2a5c2e;margin-inline:9px}
 .stg.mini{height:clamp(200px,20vw,240px)}
+/* sahna, cholgʻu va tugmalar bitta ekranga sigʻsin: bola bosadi va qahramonni bir vaqtda koʻradi */
+.stg~.usk-stage .uart svg{max-height:27vh}
 .stg-back{position:absolute;inset:0;z-index:-1;background:
   radial-gradient(ellipse 34% 90% at 32% 100%,#fff8,#0000 70%),radial-gradient(ellipse 34% 90% at 68% 100%,#fff8,#0000 70%),
   linear-gradient(90deg,#c4246c 0 3%,#e8568f 3% 5%,#c4246c 5% 7%,#0000 7% 93%,#c4246c 93% 95%,#e8568f 95% 97%,#c4246c 97%),
